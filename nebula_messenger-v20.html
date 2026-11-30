@@ -1,0 +1,1029 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>NEBULA — Личный узел связи</title>
+<style>
+  :root {
+    --bg: #000000;
+    --card: #08090e;
+    --card-2: #0f111a;
+    --border: rgba(255, 255, 255, 0.1);
+    --text: #f3f5ff;
+    --muted: #8a92b2;
+    --accent: #38bdf8;
+    --accent-2: #818cf8;
+    --danger: #fb7185;
+    --ok: #34d399;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+    font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  }
+
+  html, body {
+    background: #000000;
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Чистый CSS звездопад на самом нижнем слое */
+  .space-bg {
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(circle at 80% 10%, rgba(56, 189, 248, 0.08), transparent 40%),
+                radial-gradient(circle at 15% 85%, rgba(129, 140, 248, 0.08), transparent 45%),
+                #000000;
+    z-index: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .star {
+    position: absolute;
+    width: 2px;
+    height: 2px;
+    background: #fff;
+    border-radius: 50%;
+    opacity: 0.4;
+    animation: twinkle 3s infinite ease-in-out;
+  }
+
+  .meteor {
+    position: absolute;
+    width: 110px;
+    height: 1.5px;
+    background: linear-gradient(90deg, rgba(255,255,255,0.95), rgba(56,189,248,0.4), transparent);
+    transform: rotate(-35deg);
+    opacity: 0;
+    animation: fall 5s infinite linear;
+  }
+
+  .meteor:nth-child(1) { top: 8%; left: 85%; animation-delay: 0.5s; }
+  .meteor:nth-child(2) { top: 22%; left: 95%; animation-delay: 2.3s; animation-duration: 4.2s; }
+  .meteor:nth-child(3) { top: 45%; left: 80%; animation-delay: 3.8s; animation-duration: 5.5s; }
+  .meteor:nth-child(4) { top: 12%; left: 55%; animation-delay: 6.1s; }
+
+  .space-bg.boost .meteor {
+    animation-duration: 1.6s !important;
+  }
+
+  @keyframes twinkle {
+    0%, 100% { opacity: 0.2; }
+    50% { opacity: 0.85; }
+  }
+
+  @keyframes fall {
+    0% { transform: translate(0, 0) rotate(-35deg); opacity: 0; }
+    10% { opacity: 1; }
+    70% { opacity: 0.9; }
+    100% { transform: translate(-420px, 300px) rotate(-35deg); opacity: 0; }
+  }
+
+  .app {
+    position: relative;
+    z-index: 10;
+    max-width: 480px;
+    margin: 0 auto;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    padding: 14px 16px 28px;
+  }
+
+  /* Верхняя панель */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 8px 4px 16px;
+  }
+
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    font-weight: 800;
+    letter-spacing: 0.16em;
+    font-size: 15px;
+  }
+
+  .status-dot {
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: var(--ok);
+    box-shadow: 0 0 10px var(--ok);
+  }
+
+  .cloud-pill {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 7px 12px;
+    border-radius: 999px;
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .cloud-pill.online {
+    border-color: rgba(52, 211, 153, 0.45);
+    color: var(--ok);
+  }
+
+  /* Карточки */
+  .card {
+    background: rgba(10, 12, 19, 0.92);
+    border: 1px solid var(--border);
+    border-radius: 22px;
+    padding: 20px 18px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.85);
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    margin-bottom: 6px;
+  }
+
+  .sub {
+    color: var(--muted);
+    font-size: 13.5px;
+    line-height: 1.45;
+    margin-bottom: 18px;
+  }
+
+  /* Вкладки */
+  .tabs {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    background: #040508;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 4px;
+    margin-bottom: 18px;
+  }
+
+  .tab-btn {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    padding: 10px 8px;
+    border-radius: 10px;
+    font-size: 13.5px;
+    font-weight: 600;
+    cursor: pointer;
+  }
+
+  .tab-btn.active {
+    background: #141826;
+    color: #fff;
+  }
+
+  .field {
+    margin-bottom: 14px;
+  }
+
+  .field label {
+    display: block;
+    font-size: 12.5px;
+    color: var(--muted);
+    margin-bottom: 6px;
+    font-weight: 500;
+  }
+
+  .input {
+    width: 100%;
+    background: #05060a;
+    border: 1px solid var(--border);
+    border-radius: 13px;
+    padding: 13px 14px;
+    color: #fff;
+    font-size: 15px;
+    outline: none;
+  }
+
+  .input:focus {
+    border-color: var(--accent);
+  }
+
+  /* Выбор цвета */
+  .colors {
+    display: flex;
+    gap: 10px;
+    margin-top: 6px;
+    margin-bottom: 18px;
+  }
+
+  .color-btn {
+    width: 42px;
+    height: 42px;
+    border-radius: 13px;
+    border: 2px solid transparent;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #000;
+    font-weight: 900;
+    font-size: 16px;
+  }
+
+  .color-btn.selected {
+    border-color: #ffffff;
+    transform: scale(1.06);
+  }
+
+  .primary-btn {
+    width: 100%;
+    border: none;
+    border-radius: 14px;
+    padding: 15px;
+    font-size: 15.5px;
+    font-weight: 700;
+    color: #ffffff;
+    background: linear-gradient(90deg, #38bdf8, #818cf8);
+    cursor: pointer;
+    box-shadow: 0 8px 25px rgba(56, 189, 248, 0.25);
+  }
+
+  .primary-btn:active {
+    opacity: 0.85;
+    transform: scale(0.99);
+  }
+
+  .msg-box {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 12px;
+    font-size: 13px;
+    display: none;
+  }
+
+  .msg-box.err {
+    display: block;
+    background: rgba(251, 113, 133, 0.14);
+    border: 1px solid rgba(251, 113, 133, 0.4);
+    color: #fecdd3;
+  }
+
+  .msg-box.ok {
+    display: block;
+    background: rgba(52, 211, 153, 0.14);
+    border: 1px solid rgba(52, 211, 153, 0.4);
+    color: #a7f3d0;
+  }
+
+  .hidden {
+    display: none !important;
+  }
+
+  /* Экран мессенджера */
+  .user-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 12px 14px;
+    margin-bottom: 12px;
+  }
+
+  .user-info {
+    display: flex;
+    align-items: center;
+    gap: 11px;
+  }
+
+  .avatar {
+    width: 40px;
+    height: 40px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: #030712;
+  }
+
+  .icon-btn {
+    background: var(--card-2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    width: 36px;
+    height: 36px;
+    border-radius: 11px;
+    cursor: pointer;
+    font-size: 15px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .actions-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+
+  .action-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 15px;
+    padding: 12px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    text-align: center;
+  }
+
+  .chat-list {
+    display: flex;
+    flex-direction: column;
+    gap: 9px;
+  }
+
+  .chat-item {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 13px 14px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+  }
+
+  .empty-state {
+    text-align: center;
+    padding: 36px 16px;
+    color: var(--muted);
+    font-size: 13.5px;
+    border: 1px dashed var(--border);
+    border-radius: 18px;
+    line-height: 1.5;
+  }
+
+  /* Окно диалога */
+  .chat-screen {
+    display: flex;
+    flex-direction: column;
+    height: calc(100vh - 82px);
+  }
+
+  .chat-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 10px 12px;
+    margin-bottom: 10px;
+  }
+
+  .messages-area {
+    flex: 1;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 6px 2px 12px;
+  }
+
+  .bubble {
+    max-width: 80%;
+    padding: 10px 13px;
+    border-radius: 16px;
+    font-size: 14.5px;
+    line-height: 1.4;
+    word-break: break-word;
+  }
+
+  .bubble.me {
+    align-self: flex-end;
+    background: linear-gradient(135deg, #0284c7, #4f46e5);
+    color: #fff;
+    border-bottom-right-radius: 4px;
+  }
+
+  .bubble.other {
+    align-self: flex-start;
+    background: #111420;
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-bottom-left-radius: 4px;
+  }
+
+  .bubble-meta {
+    font-size: 10.5px;
+    opacity: 0.72;
+    margin-bottom: 3px;
+  }
+
+  .composer {
+    display: flex;
+    gap: 8px;
+    padding-top: 8px;
+  }
+
+  .send-btn {
+    background: linear-gradient(135deg, #38bdf8, #818cf8);
+    border: none;
+    border-radius: 13px;
+    padding: 0 18px;
+    color: #fff;
+    font-weight: 700;
+    font-size: 16px;
+    cursor: pointer;
+  }
+
+  /* Модальное окно */
+  .modal-backdrop {
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.82);
+    z-index: 50;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 420px;
+    background: #0b0d15;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 18px;
+  }
+</style>
+</head>
+<body>
+
+<div class="space-bg" id="spaceBg">
+  <div class="meteor"></div>
+  <div class="meteor"></div>
+  <div class="meteor"></div>
+  <div class="meteor"></div>
+  <div class="star" style="top:14%;left:20%;"></div>
+  <div class="star" style="top:28%;left:72%;"></div>
+  <div class="star" style="top:52%;left:15%;"></div>
+  <div class="star" style="top:68%;left:84%;"></div>
+  <div class="star" style="top:81%;left:36%;"></div>
+</div>
+
+<div class="app">
+  <!-- Шапка -->
+  <div class="topbar">
+    <div class="brand">
+      <span class="status-dot"></span>
+      <span>NEBULA</span>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;">
+      <button type="button" class="icon-btn" id="btnBoost" title="Звездопад">✦</button>
+      <button type="button" class="cloud-pill" id="btnCloud">☁ Облако: Локально</button>
+    </div>
+  </div>
+
+  <!-- ЭКРАН 1: АВТОРИЗАЦИЯ -->
+  <div id="authView" class="card">
+    <h1>Личный узел связи</h1>
+    <p class="sub">Регистрация по Email. Никаких лишних каналов — только общение с друзьями.</p>
+
+    <div class="tabs">
+      <button type="button" class="tab-btn active" id="tabReg">Регистрация</button>
+      <button type="button" class="tab-btn" id="tabLogin">Вход по Email</button>
+    </div>
+
+    <!-- Форма регистрации -->
+    <div id="regBox">
+      <div class="field">
+        <label>Ваш Email</label>
+        <input type="email" id="regEmail" class="input" placeholder="friend@mail.ru" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Ваше имя (позывной)</label>
+        <input type="text" id="regName" class="input" placeholder="Например: Алекс">
+      </div>
+      <div class="field">
+        <label>Придумайте пароль (от 4 символов)</label>
+        <input type="password" id="regPass" class="input" placeholder="••••••">
+      </div>
+      <div class="field">
+        <label>Цвет профиля</label>
+        <div class="colors" id="colorPicker">
+          <button type="button" class="color-btn selected" data-color="#38bdf8" style="background:#38bdf8;">✓</button>
+          <button type="button" class="color-btn" data-color="#a78bfa" style="background:#a78bfa;"></button>
+          <button type="button" class="color-btn" data-color="#34d399" style="background:#34d399;"></button>
+          <button type="button" class="color-btn" data-color="#fbbf24" style="background:#fbbf24;"></button>
+          <button type="button" class="color-btn" data-color="#fb7185" style="background:#fb7185;"></button>
+        </div>
+      </div>
+      <button type="button" class="primary-btn" id="btnDoRegister">Создать аккаунт по Email</button>
+    </div>
+
+    <!-- Форма входа -->
+    <div id="loginBox" class="hidden">
+      <div class="field">
+        <label>Ваш Email</label>
+        <input type="email" id="logEmail" class="input" placeholder="friend@mail.ru" autocomplete="email">
+      </div>
+      <div class="field">
+        <label>Пароль</label>
+        <input type="password" id="logPass" class="input" placeholder="••••••">
+      </div>
+      <button type="button" class="primary-btn" id="btnDoLogin">Войти в аккаунт</button>
+    </div>
+
+    <div id="authNotice" class="msg-box"></div>
+  </div>
+
+  <!-- ЭКРАН 2: СПИСОК ЧАТОВ -->
+  <div id="hubView" class="hidden">
+    <div class="user-header">
+      <div class="user-info">
+        <div class="avatar" id="myAvatar">A</div>
+        <div>
+          <div style="font-weight:700;font-size:15px;" id="myNameTitle">Пользователь</div>
+          <div style="font-size:12px;color:var(--muted);" id="myEmailTitle">email@mail.ru</div>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="btnLogout" title="Выйти">⎋</button>
+    </div>
+
+    <div class="actions-grid">
+      <button type="button" class="action-card" id="btnOpenDirect">✉ Чат по Email</button>
+      <button type="button" class="action-card" id="btnOpenRoom">＋ Комната по коду</button>
+    </div>
+
+    <div id="chatList" class="chat-list"></div>
+  </div>
+
+  <!-- ЭКРАН 3: ПЕРЕПИСКА -->
+  <div id="chatView" class="chat-screen hidden">
+    <div class="chat-top">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <button type="button" class="icon-btn" id="btnBack">←</button>
+        <div>
+          <div style="font-weight:700;font-size:14.5px;" id="chatTitle">Чат</div>
+          <div style="font-size:11.5px;color:var(--muted);" id="chatSub">Личный канал</div>
+        </div>
+      </div>
+      <button type="button" class="icon-btn" id="btnClearChat" title="Очистить">⌫</button>
+    </div>
+
+    <div class="messages-area" id="messagesArea"></div>
+
+    <div class="composer">
+      <input type="text" id="msgInput" class="input" placeholder="Сообщение...">
+      <button type="button" class="send-btn" id="btnSend">➤</button>
+    </div>
+  </div>
+</div>
+
+<!-- МОДАЛЬНОЕ ОКНО: ДОБАВИТЬ ЧАТ / КОМНАТУ / ОБЛАКО -->
+<div id="modalWrap" class="modal-backdrop hidden">
+  <div class="modal-card">
+    <h3 id="modalTitle" style="margin-bottom:8px;font-size:18px;">Новый канал</h3>
+    <p id="modalDesc" style="color:var(--muted);font-size:13px;margin-bottom:14px;"></p>
+    <div class="field">
+      <input type="text" id="modalInput1" class="input" placeholder="">
+    </div>
+    <div class="field hidden" id="modalField2">
+      <input type="text" id="modalInput2" class="input" placeholder="">
+    </div>
+    <div style="display:flex;gap:8px;margin-top:10px;">
+      <button type="button" class="action-card" style="flex:1;" id="btnModalCancel">Отмена</button>
+      <button type="button" class="primary-btn" style="flex:1;padding:12px;" id="btnModalOk">Готово</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function() {
+  var memStore = {};
+  function getStore(k) {
+    try { return window.localStorage.getItem(k); } catch (e) { return memStore[k] || null; }
+  }
+  function setStore(k, v) {
+    memStore[k] = v;
+    try { window.localStorage.setItem(k, v); } catch (e) {}
+  }
+
+  var state = {
+    selectedColor: "#38bdf8",
+    user: null,
+    users: {},
+    chats: [],
+    activeChatId: null,
+    firebaseUrl: "",
+    modalMode: ""
+  };
+
+  try {
+    state.users = JSON.parse(getStore("nb_users") || "{}");
+    state.chats = JSON.parse(getStore("nb_chats") || "[]");
+    state.user = JSON.parse(getStore("nb_session") || "null");
+    state.firebaseUrl = getStore("nb_fb_url") || "";
+  } catch (e) {}
+
+  function el(id) { return document.getElementById(id); }
+
+  function showNotice(text, isOk) {
+    var box = el("authNotice");
+    box.textContent = text;
+    box.className = "msg-box " + (isOk ? "ok" : "err");
+  }
+
+  function hideNotice() {
+    el("authNotice").className = "msg-box";
+  }
+
+  function saveAll() {
+    setStore("nb_users", JSON.stringify(state.users));
+    setStore("nb_chats", JSON.stringify(state.chats));
+    setStore("nb_session", JSON.stringify(state.user));
+    setStore("nb_fb_url", state.firebaseUrl);
+  }
+
+  function updateCloudBadge() {
+    var b = el("btnCloud");
+    if (state.firebaseUrl) {
+      b.textContent = "☁ Облако: Подключено";
+      b.classList.add("online");
+    } else {
+      b.textContent = "☁ Облако: Локально";
+      b.classList.remove("online");
+    }
+  }
+
+  // Переключение вкладок
+  el("tabReg").addEventListener("click", function() {
+    el("tabReg").classList.add("active");
+    el("tabLogin").classList.remove("active");
+    el("regBox").classList.remove("hidden");
+    el("loginBox").classList.add("hidden");
+    hideNotice();
+  });
+
+  el("tabLogin").addEventListener("click", function() {
+    el("tabLogin").classList.add("active");
+    el("tabReg").classList.remove("active");
+    el("loginBox").classList.remove("hidden");
+    el("regBox").classList.add("hidden");
+    hideNotice();
+  });
+
+  // Выбор цвета
+  var colorBtns = el("colorPicker").querySelectorAll(".color-btn");
+  for (var i = 0; i < colorBtns.length; i++) {
+    colorBtns[i].addEventListener("click", function() {
+      for (var j = 0; j < colorBtns.length; j++) {
+        colorBtns[j].classList.remove("selected");
+        colorBtns[j].textContent = "";
+      }
+      this.classList.add("selected");
+      this.textContent = "✓";
+      state.selectedColor = this.getAttribute("data-color");
+    });
+  }
+
+  // Регистрация
+  el("btnDoRegister").addEventListener("click", function() {
+    var email = el("regEmail").value.trim().toLowerCase();
+    var name = el("regName").value.trim();
+    var pass = el("regPass").value.trim();
+
+    if (!email || email.indexOf("@") === -1) {
+      showNotice("Введите корректный Email (например, alex@mail.ru)", false);
+      return;
+    }
+    if (!name) {
+      showNotice("Введите ваше имя (позывной)", false);
+      return;
+    }
+    if (pass.length < 4) {
+      showNotice("Пароль должен быть не короче 4 символов", false);
+      return;
+    }
+    if (state.users[email]) {
+      showNotice("Этот Email уже зарегистрирован. Перейдите во вкладку «Вход по Email».", false);
+      return;
+    }
+
+    var account = {
+      email: email,
+      name: name,
+      pass: pass,
+      color: state.selectedColor
+    };
+
+    state.users[email] = account;
+    state.user = account;
+    saveAll();
+    syncUserToCloud(account);
+    enterHub();
+  });
+
+  // Вход
+  el("btnDoLogin").addEventListener("click", function() {
+    var email = el("logEmail").value.trim().toLowerCase();
+    var pass = el("logPass").value.trim();
+
+    if (!email || !pass) {
+      showNotice("Введите Email и пароль", false);
+      return;
+    }
+
+    var acc = state.users[email];
+    if (!acc) {
+      showNotice("Аккаунт с таким Email не найден. Создайте его во вкладке «Регистрация».", false);
+      return;
+    }
+    if (acc.pass !== pass) {
+      showNotice("Неверный пароль", false);
+      return;
+    }
+
+    state.user = acc;
+    saveAll();
+    enterHub();
+  });
+
+  // Вход в хаб
+  function enterHub() {
+    el("authView").classList.add("hidden");
+    el("chatView").classList.add("hidden");
+    el("hubView").classList.remove("hidden");
+
+    el("myNameTitle").textContent = state.user.name;
+    el("myEmailTitle").textContent = state.user.email;
+    el("myAvatar").textContent = state.user.name.charAt(0).toUpperCase();
+    el("myAvatar").style.background = state.user.color;
+    renderChats();
+  }
+
+  el("btnLogout").addEventListener("click", function() {
+    state.user = null;
+    saveAll();
+    el("hubView").classList.add("hidden");
+    el("chatView").classList.add("hidden");
+    el("authView").classList.remove("hidden");
+    hideNotice();
+  });
+
+  // Список чатов
+  function renderChats() {
+    var list = el("chatList");
+    list.innerHTML = "";
+    var myChats = state.chats.filter(function(c) {
+      return c.owner === state.user.email || c.type === "room";
+    });
+
+    if (myChats.length === 0) {
+      list.innerHTML = '<div class="empty-state">У вас пока нет активных диалогов.<br>Нажмите <b>«✉ Чат по Email»</b> или <b>«＋ Комната по коду»</b>, чтобы начать общение с друзьями.</div>';
+      return;
+    }
+
+    myChats.forEach(function(chat) {
+      var item = document.createElement("div");
+      item.className = "chat-item";
+      item.innerHTML = '<div><div style="font-weight:700;font-size:14.5px;">' + escapeHtml(chat.title) + '</div>' +
+                       '<div style="font-size:12px;color:var(--muted);margin-top:2px;">' + escapeHtml(chat.sub) + '</div></div>' +
+                       '<div style="color:var(--accent);font-size:13px;">Открыть →</div>';
+      item.addEventListener("click", function() { openChat(chat.id); });
+      list.appendChild(item);
+    });
+  }
+
+  // Модальные окна
+  function openModal(mode) {
+    state.modalMode = mode;
+    el("modalInput1").value = "";
+    el("modalInput2").value = "";
+    el("modalField2").classList.add("hidden");
+
+    if (mode === "direct") {
+      el("modalTitle").textContent = "Личный чат по Email";
+      el("modalDesc").textContent = "Введите Email друга, чтобы открыть личный канал связи.";
+      el("modalInput1").placeholder = "friend@mail.ru";
+    } else if (mode === "room") {
+      el("modalTitle").textContent = "Комната по секретному коду";
+      el("modalDesc").textContent = "Придумайте название и общий код для друзей.";
+      el("modalInput1").placeholder = "Название комнаты (например: Космос)";
+      el("modalField2").classList.remove("hidden");
+      el("modalInput2").placeholder = "Секретный код (например: 777)";
+    } else if (mode === "cloud") {
+      el("modalTitle").textContent = "Облачная база Firebase";
+      el("modalDesc").textContent = "Вставьте URL вашей Firebase Realtime Database для переписки с разных телефонов (оставьте пустым для локального режима).";
+      el("modalInput1").placeholder = "https://ваш-проект-default-rtdb.firebaseio.com";
+      el("modalInput1").value = state.firebaseUrl;
+    }
+    el("modalWrap").classList.remove("hidden");
+  }
+
+  el("btnOpenDirect").addEventListener("click", function() { openModal("direct"); });
+  el("btnOpenRoom").addEventListener("click", function() { openModal("room"); });
+  el("btnCloud").addEventListener("click", function() { openModal("cloud"); });
+  el("btnModalCancel").addEventListener("click", function() { el("modalWrap").classList.add("hidden"); });
+
+  el("btnModalOk").addEventListener("click", function() {
+    var v1 = el("modalInput1").value.trim();
+    var v2 = el("modalInput2").value.trim();
+
+    if (state.modalMode === "direct") {
+      var targetEmail = v1.toLowerCase();
+      if (!targetEmail || targetEmail.indexOf("@") === -1) return;
+      var pair = [state.user.email, targetEmail].sort().join("__");
+      var existing = state.chats.find(function(c) { return c.id === pair; });
+      if (!existing) {
+        existing = {
+          id: pair,
+          type: "direct",
+          owner: state.user.email,
+          title: targetEmail,
+          sub: "Личный диалог по Email"
+        };
+        state.chats.unshift(existing);
+        saveAll();
+      }
+      el("modalWrap").classList.add("hidden");
+      renderChats();
+      openChat(existing.id);
+    } else if (state.modalMode === "room") {
+      if (!v1 || !v2) return;
+      var roomId = "room_" + v2.toLowerCase().replace(/[^a-z0-9а-яё]/gi, "");
+      var room = state.chats.find(function(c) { return c.id === roomId; });
+      if (!room) {
+        room = {
+          id: roomId,
+          type: "room",
+          owner: state.user.email,
+          title: v1,
+          sub: "Код комнаты: " + v2
+        };
+        state.chats.unshift(room);
+        saveAll();
+      }
+      el("modalWrap").classList.add("hidden");
+      renderChats();
+      openChat(room.id);
+    } else if (state.modalMode === "cloud") {
+      state.firebaseUrl = v1.replace(/\/+$/, "");
+      saveAll();
+      updateCloudBadge();
+      el("modalWrap").classList.add("hidden");
+    }
+  });
+
+  // Диалог и сообщения
+  var pollTimer = null;
+
+  function openChat(chatId) {
+    state.activeChatId = chatId;
+    var chat = state.chats.find(function(c) { return c.id === chatId; });
+    if (!chat) return;
+
+    el("hubView").classList.add("hidden");
+    el("chatView").classList.remove("hidden");
+    el("chatTitle").textContent = chat.title;
+    el("chatSub").textContent = chat.sub;
+    loadMessages();
+
+    if (pollTimer) clearInterval(pollTimer);
+    if (state.firebaseUrl) {
+      pollTimer = setInterval(loadMessages, 2500);
+    }
+  }
+
+  el("btnBack").addEventListener("click", function() {
+    if (pollTimer) clearInterval(pollTimer);
+    state.activeChatId = null;
+    enterHub();
+  });
+
+  el("btnClearChat").addEventListener("click", function() {
+    if (!state.activeChatId) return;
+    setStore("nb_msgs_" + state.activeChatId, "[]");
+    renderMessages([]);
+  });
+
+  function sendMessage() {
+    var text = el("msgInput").value.trim();
+    if (!text || !state.activeChatId) return;
+    el("msgInput").value = "";
+
+    var msg = {
+      sender: state.user.name,
+      email: state.user.email,
+      text: text,
+      time: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+    };
+
+    var key = "nb_msgs_" + state.activeChatId;
+    var list = [];
+    try { list = JSON.parse(getStore(key) || "[]"); } catch (e) {}
+    list.push(msg);
+    setStore(key, JSON.stringify(list));
+    renderMessages(list);
+
+    if (state.firebaseUrl) {
+      fetch(state.firebaseUrl + "/chats/" + encodeURIComponent(state.activeChatId) + "/messages.json", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(msg)
+      }).catch(function() {});
+    }
+  }
+
+  el("btnSend").addEventListener("click", sendMessage);
+  el("msgInput").addEventListener("keydown", function(e) {
+    if (e.key === "Enter") sendMessage();
+  });
+
+  function loadMessages() {
+    if (!state.activeChatId) return;
+    var key = "nb_msgs_" + state.activeChatId;
+    var localList = [];
+    try { localList = JSON.parse(getStore(key) || "[]"); } catch (e) {}
+    renderMessages(localList);
+
+    if (state.firebaseUrl) {
+      fetch(state.firebaseUrl + "/chats/" + encodeURIComponent(state.activeChatId) + "/messages.json")
+        .then(function(r) { return r.json(); })
+        .then(function(data) {
+          if (!data) return;
+          var arr = Object.keys(data).map(function(k) { return data[k]; });
+          setStore(key, JSON.stringify(arr));
+          renderMessages(arr);
+        })
+        .catch(function() {});
+    }
+  }
+
+  function renderMessages(list) {
+    var area = el("messagesArea");
+    area.innerHTML = "";
+    if (!list || list.length === 0) {
+      area.innerHTML = '<div class="empty-state" style="margin:auto;">Напишите первое сообщение в этот канал связи.</div>';
+      return;
+    }
+    list.forEach(function(m) {
+      var isMe = m.email === state.user.email;
+      var div = document.createElement("div");
+      div.className = "bubble " + (isMe ? "me" : "other");
+      div.innerHTML = '<div class="bubble-meta">' + escapeHtml(m.sender) + ' · ' + escapeHtml(m.time || "") + '</div>' +
+                      '<div>' + escapeHtml(m.text) + '</div>';
+      area.appendChild(div);
+    });
+    area.scrollTop = area.scrollHeight;
+  }
+
+  function syncUserToCloud(acc) {
+    if (!state.firebaseUrl) return;
+    var safeKey = acc.email.replace(/\./g, "_");
+    fetch(state.firebaseUrl + "/users/" + encodeURIComponent(safeKey) + ".json", {
+      method: "PUT",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: acc.email, name: acc.name, color: acc.color })
+    }).catch(function() {});
+  }
+
+  // Звездопад boost
+  el("btnBoost").addEventListener("click", function() {
+    var bg = el("spaceBg");
+    bg.classList.add("boost");
+    setTimeout(function() { bg.classList.remove("boost"); }, 3500);
+  });
+
+  function escapeHtml(str) {
+    return String(str).replace(/[&<>"']/g, function(s) {
+      return ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[s];
+    });
+  }
+
+  updateCloudBadge();
+  if (state.user && state.user.email) {
+    enterHub();
+  }
+})();
+</script>
+</body>
+</html>
