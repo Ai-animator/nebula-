@@ -1,0 +1,56 @@
+name: Grant NEBULA admin claim
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  grant-admin:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install Firebase Admin SDK
+        run: npm install --no-save firebase-admin@^13
+      - name: Grant admin to the NEBULA owner
+        env:
+          FIREBASE_SERVICE_ACCOUNT: ${{ secrets.FIREBASE_SERVICE_ACCOUNT }}
+        run: |
+          node <<'NODE'
+          const admin = require('firebase-admin');
+
+          if (!process.env.FIREBASE_SERVICE_ACCOUNT) {
+            throw new Error('Missing GitHub Actions secret FIREBASE_SERVICE_ACCOUNT');
+          }
+
+          const serviceAccount = JSON.parse(process.env.FIREBASE_SERVICE_ACCOUNT);
+          if (serviceAccount.project_id !== 'nebula-59d6f') {
+            throw new Error('Service account belongs to the wrong Firebase project');
+          }
+
+          admin.initializeApp({
+            credential: admin.credential.cert(serviceAccount),
+            projectId: 'nebula-59d6f'
+          });
+
+          (async () => {
+            const uid = 'RfdyLdpBdPgcUgZKYQUgy2n6Ew52';
+            const user = await admin.auth().getUser(uid);
+            await admin.auth().setCustomUserClaims(uid, {
+              ...(user.customClaims || {}),
+              admin: true
+            });
+            const updated = await admin.auth().getUser(uid);
+            if (updated.customClaims?.admin !== true) {
+              throw new Error('Admin claim verification failed');
+            }
+            console.log('Admin claim successfully set for the configured NEBULA account.');
+          })().catch(error => {
+            console.error(error.message);
+            process.exitCode = 1;
+          }).finally(() => admin.app().delete());
+          NODE
