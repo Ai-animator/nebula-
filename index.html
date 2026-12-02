@@ -3017,7 +3017,19 @@ async function novaApi(path, data) {
   });
   let result;
   try { result = await response.json(); } catch (_) { throw new Error("Worker вернул непонятный ответ"); }
-  if (!response.ok) throw new Error(result.error || "Ошибка NOVA API (" + response.status + ")");
+  if (!response.ok) {
+    let message = result.error || "Ошибка NOVA API (" + response.status + ")";
+    // Подробности ошибки показываем только владельцу с Firebase admin claim.
+    if (result.details) {
+      try {
+        const tokenInfo = await user.getIdTokenResult();
+        if (tokenInfo.claims && tokenInfo.claims.admin === true) {
+          message += ": " + String(result.details).slice(0, 500);
+        }
+      } catch (_) {}
+    }
+    throw new Error(message);
+  }
   return result;
 }
 function novaSetStatus(t, admin=false) { const el=$(admin?"nova-admin-status":"nova-status"); if(el) el.textContent=t||""; }
