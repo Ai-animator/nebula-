@@ -276,15 +276,22 @@ async function listGiftForSale(DB, uid, body) {
   const listingId = crypto.randomUUID();
   const now = Math.floor(Date.now() / 1000);
   const results = await DB.batch([
+    DB.prepare("DELETE FROM user_gifts WHERE user_id = ? AND gift_id = ? AND quantity <= 0").bind(uid, giftId),
     DB.prepare("UPDATE user_gifts SET quantity = quantity - 1 WHERE user_id = ? AND gift_id = ? AND quantity > 0").bind(uid, giftId),
     DB.prepare(`
       INSERT INTO gift_market_listings (listing_id, seller_id, gift_id, price, status, created_at)
-      SELECT ?, ?, ?, ?, 'active', ? WHERE changes() = 1
-    `).bind(listingId, uid, giftId, price, now),
-    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'gift_listed', 0, ? WHERE changes() = 1").bind(uid, giftId),
+      SELECT ?, ?, ?, ?, 'active', ?
+      WHERE EXISTS (SELECT 1 FROM user_gifts WHERE user_id = ? AND gift_id = ? AND quantity >= 0)
+    `).bind(listingId, uid, giftId, price, now, uid, giftId),
+    DB.prepare(`
+      INSERT INTO transactions (user_id, type, amount, gift_id)
+      SELECT ?, 'gift_listed', 0, ? WHERE EXISTS (
+        SELECT 1 FROM gift_market_listings WHERE listing_id = ? AND seller_id = ? AND status = 'active'
+      )
+    `).bind(uid, giftId, listingId, uid),
     DB.prepare("DELETE FROM user_gifts WHERE user_id = ? AND gift_id = ? AND quantity <= 0").bind(uid, giftId)
   ]);
-  if (!results[0]?.meta?.changes) return json({ error: "Этого подарка нет в вашей коллекции" }, 400);
+  if (!results[2]?.meta?.changes) return json({ error: "Этого подарка нет в вашей коллекции" }, 400);
   return json({ success: true, listingId, wallet: await getWallet(DB, uid) });
 }
 
@@ -316,6 +323,7 @@ async function buyMarketGift(DB, buyerId, body) {
   await ensureUser(DB, listing.seller_id);
   await ensureUser(DB, DEV_UID);
   const now = Math.floor(Date.now() / 1000);
+  const sold = "EXISTS (SELECT 1 FROM gift_market_listings WHERE listing_id = ? AND status = 'sold' AND buyer_id = ?)";
   const results = await DB.batch([
     DB.prepare(`
       UPDATE gift_market_listings SET status = 'sold', buyer_id = ?, sold_at = ?
@@ -327,28 +335,31 @@ async function buyMarketGift(DB, buyerId, body) {
       SET promo_stars = promo_stars - MIN(promo_stars, ?),
           purchased_stars = purchased_stars - MAX(0, ? - promo_stars),
           nova_stars = nova_stars - ?
-      WHERE user_id = ? AND changes() = 1
-    `).bind(price, price, price, buyerId),
+      WHERE user_id = ? AND nova_stars >= ? AND ${sold}
+    `).bind(price, price, price, buyerId, price, listingId, buyerId),
     DB.prepare(`
       UPDATE users SET purchased_stars = purchased_stars + ?, nova_stars = nova_stars + ?
-      WHERE user_id = ? AND changes() = 1
-    `).bind(sellerAmount, sellerAmount, listing.seller_id),
+      WHERE user_id = ? AND ${sold}
+    `).bind(sellerAmount, sellerAmount, listing.seller_id, listingId, buyerId),
     DB.prepare(`
       UPDATE users SET purchased_stars = purchased_stars + ?, nova_stars = nova_stars + ?
-      WHERE user_id = ? AND changes() = 1
-    `).bind(commission, commission, DEV_UID),
+      WHERE user_id = ? AND ${sold}
+    `).bind(commission, commission, DEV_UID, listingId, buyerId),
     DB.prepare(`
       INSERT INTO user_gifts (user_id, gift_id, quantity)
-      SELECT ?, ?, 1 WHERE changes() = 1
+      SELECT ?, ?, 1 WHERE ${sold}
       ON CONFLICT(user_id, gift_id) DO UPDATE SET quantity = quantity + 1
-    `).bind(buyerId, listing.gift_id),
+    `).bind(buyerId, listing.gift_id, listingId, buyerId),
     DB.prepare(`
       INSERT INTO gift_transfers (sender_id, receiver_id, gift_id)
-      SELECT ?, ?, ? WHERE changes() = 1
-    `).bind(listing.seller_id, buyerId, listing.gift_id),
-    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_purchase', ?, ? WHERE changes() = 1").bind(buyerId, -price, listing.gift_id),
-    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_sale', ?, ? WHERE changes() = 1").bind(listing.seller_id, sellerAmount, listing.gift_id),
-    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_commission', ?, ? WHERE changes() = 1").bind(DEV_UID, commission, listing.gift_id)
+      SELECT ?, ?, ? WHERE ${sold}
+    `).bind(listing.seller_id, buyerId, listing.gift_id, listingId, buyerId),
+    DB.prepare(`INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_purchase', ?, ? WHERE ${sold}`)
+      .bind(buyerId, -price, listing.gift_id, listingId, buyerId),
+    DB.prepare(`INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_sale', ?, ? WHERE ${sold}`)
+      .bind(listing.seller_id, sellerAmount, listing.gift_id, listingId, buyerId),
+    DB.prepare(`INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_commission', ?, ? WHERE ${sold}`)
+      .bind(DEV_UID, commission, listing.gift_id, listingId, buyerId)
   ]);
   if (!results[0]?.meta?.changes) {
     const wallet = await getWallet(DB, buyerId);
