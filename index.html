@@ -4087,7 +4087,7 @@ function novaMountGift3D(el,type){
     if(!el.isConnected)return;
     const w=Math.max(80,el.clientWidth||180),h=Math.max(70,el.clientHeight||180);
     const mini=el.classList.contains("message-gift-model")||el.classList.contains("picker-gift-model")||el.classList.contains("shop-gift-model")||el.classList.contains("collection-gift-model");
-    const scene=new T.Scene(),camera=new T.PerspectiveCamera(mini?31:34,w/h,.1,100);camera.position.set(0,.12,mini?5.25:6.2);camera.lookAt(0,0,0);
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(mini?34:34,w/h,.1,100);camera.position.set(0,.08,mini?5.85:6.2);camera.lookAt(0,0,0);
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=mini?1.32:1.12;
     renderer.setClearColor(0x000000,0);el.appendChild(renderer.domElement);el.classList.add("nova-gift-3d-ready");
@@ -4101,20 +4101,30 @@ function novaMountGift3D(el,type){
     const halo=new T.Mesh(new T.TorusGeometry(1.48,.014,8,96),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.26}));halo.rotation.set(.95,.18,.22);halo.position.z=-.48;scene.add(halo);
     const object=novaBuildGiftMesh(T,type);
     if(mini){
-      // В маленьких превью физические блики съедают цвет — переводим непрозрачные материалы в насыщенный Phong.
+      // Миниатюры рендерим без зависимости от света: насыщенный базовый цвет не выгорает в iOS WebGL.
       object.traverse(o=>{
         if(!o.isMesh||!o.material)return;
         const convert=m=>{
-          if(!m||m.isMeshBasicMaterial||m.transparent)return m;
-          const color=m.color?m.color.clone():new T.Color(0x8b5cf6);
-          const emissive=m.emissive?m.emissive.clone():new T.Color(0x000000);
-          return new T.MeshPhongMaterial({color,specular:0x554477,shininess:34,emissive,emissiveIntensity:Math.min(.22,m.emissiveIntensity||0),flatShading:!!m.flatShading,side:m.side});
+          if(!m)return m;
+          const basic=new T.MeshBasicMaterial({
+            color:m.color?m.color.clone():new T.Color(0x8b5cf6),
+            transparent:!!m.transparent,
+            opacity:m.opacity===undefined?1:m.opacity,
+            side:m.side===undefined?T.FrontSide:m.side,
+            depthWrite:m.depthWrite===undefined?!m.transparent:m.depthWrite,
+            vertexColors:!!m.vertexColors,
+            wireframe:!!m.wireframe
+          });
+          if(m.map)basic.map=m.map;
+          if(m.alphaMap)basic.alphaMap=m.alphaMap;
+          basic.needsUpdate=true;
+          return basic;
         };
         o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);
       });
     }
     scene.add(object);
-    const scale=mini?Math.min(1.22,Math.max(1.02,h/92)):Math.min(1.48,Math.max(.78,h/170));object.scale.setScalar(scale);
+    const scale=mini?Math.min(1.12,Math.max(.94,h/98)):Math.min(1.48,Math.max(.78,h/170));object.scale.setScalar(scale);
     let frame=0,alive=true,base=0;
     const draw=()=>{
       if(!alive)return;
