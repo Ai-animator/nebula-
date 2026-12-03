@@ -4100,6 +4100,7 @@ function novaBuildGiftMesh(T,type){
    Off-screen gift previews release their GPU resources and remount when visible. */
 const novaGiftRenderers=new Map();
 const novaGiftPending=new Set();
+const novaGiftLoading=new Set();
 let novaGiftObserver=null;
 const NOVA_GIFT_MAX_RENDERERS=4;
 
@@ -4129,14 +4130,27 @@ function novaGiftDispose(el){
 }
 
 function novaGiftStartPending(){
-  if(novaGiftRenderers.size>=NOVA_GIFT_MAX_RENDERERS)return;
+  if(novaGiftRenderers.size+novaGiftLoading.size>=NOVA_GIFT_MAX_RENDERERS)return;
   for(const el of Array.from(novaGiftPending)){
-    if(novaGiftRenderers.size>=NOVA_GIFT_MAX_RENDERERS)break;
+    if(novaGiftRenderers.size+novaGiftLoading.size>=NOVA_GIFT_MAX_RENDERERS)break;
     if(!el.isConnected||!el._novaGiftVisible){novaGiftPending.delete(el);continue;}
     const rect=el.getBoundingClientRect();
     if(rect.width<8||rect.height<8)continue;
     novaGiftPending.delete(el);
-    novaGiftCreateRenderer(el,el.dataset.novaGift3d||"mystery");
+    novaGiftLoading.add(el);el.dataset.webglMounted="loading";
+    novaLoadThree().then(()=>{
+      novaGiftLoading.delete(el);
+      if(!el.isConnected||!el._novaGiftVisible){el.dataset.webglMounted="";novaGiftStartPending();return;}
+      el.dataset.webglMounted="";
+      novaGiftCreateRenderer(el,el.dataset.novaGift3d||"mystery");
+      novaGiftStartPending();
+    }).catch(err=>{
+      novaGiftLoading.delete(el);
+      el.dataset.webglMounted="failed";
+      el.classList.add("nova-gift-3d-fallback");
+      console.warn("NOVA 3D fallback:",err);
+      novaGiftStartPending();
+    });
   }
 }
 
@@ -4236,7 +4250,7 @@ function novaGiftCreateRenderer(el,type){
 }
 
 function novaMountGift3D(el,type){
-  if(!el||el.dataset.webglMounted==="1"||el.dataset.webglMounted==="failed"||novaGiftPending.has(el))return;
+  if(!el||el.dataset.webglMounted==="1"||el.dataset.webglMounted==="loading"||el.dataset.webglMounted==="failed"||novaGiftPending.has(el)||novaGiftLoading.has(el))return;
   el.dataset.novaGift3d=type||el.dataset.novaGift3d||"mystery";
   if(!novaGiftObserver&&"IntersectionObserver"in window){
     novaGiftObserver=new IntersectionObserver(entries=>{
