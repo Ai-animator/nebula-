@@ -1632,7 +1632,7 @@ function openPeerModal() {
   peerProfileTab("gifts");
 }
 let peerProfileCurrentTab = "gifts";
-function peerProfileTab(tab) {
+async function peerProfileTab(tab) {
   const peer = activeChat && activeChat.peerId && directory[activeChat.peerId];
   if (!peer) return;
   peerProfileCurrentTab = tab;
