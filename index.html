@@ -1525,7 +1525,7 @@ function openProfileSection(key) {
     const permission=("Notification" in window)?Notification.permission:"unsupported";
     const permissionText=permission==="granted"?"Разрешены":permission==="denied"?"Запрещены в настройках браузера":permission==="default"?"Ещё не запрошены":"Не поддерживаются";
     const notifyChats=Object.values(chats||{}).filter(c=>c&&c.id&&c.type!=="saved").sort((a,b)=>(a.title||"").localeCompare(b.title||""));
-    html='<div style="font-weight:750;margin-bottom:10px">Общие настройки</div><label class="remember-row"><span>🔔 Уведомления о сообщениях</span><input type="checkbox" '+(me.notif!==false?'checked':'')+' onchange="setPref(\'notif\',this.checked)"></label><label class="remember-row"><span>🔊 Звуки уведомлений и звонков</span><input type="checkbox" '+(me.sound!==false?'checked':'')+' onchange="setPref(\'sound\',this.checked)"></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><button type="button" class="btn btn-ghost" style="width:auto;flex:1" onclick="requestNotificationPermission()">Разрешить уведомления</button><button type="button" class="btn btn-ghost" style="width:auto;flex:1" onclick="testNotificationSound()">Тест звука</button></div><p style="color:var(--muted);font-size:12px;margin-bottom:18px">Разрешение устройства: <b>'+permissionText+'</b>. Если уведомления запрещены, включи их в настройках Safari/iOS.</p><div style="font-weight:750;margin:8px 0">Отключение отдельных чатов</div><p style="color:var(--muted);font-size:12px;margin-bottom:10px">Отключённые чаты не будут присылать уведомления и звуки. Переписка продолжит работать.</p>';
+    html='<div style="font-weight:750;margin-bottom:10px">Общие настройки</div><label class="remember-row"><span>🔔 Уведомления о сообщениях</span><input type="checkbox" '+(me.notif!==false?'checked':'')+' onchange="setPref(\\'notif\\',this.checked)"></label><label class="remember-row"><span>🔊 Звуки уведомлений и звонков</span><input type="checkbox" '+(me.sound!==false?'checked':'')+' onchange="setPref(\\'sound\\',this.checked)"></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><button type="button" class="btn btn-ghost" style="width:auto;flex:1" onclick="requestNotificationPermission()">Разрешить уведомления</button><button type="button" class="btn btn-ghost" style="width:auto;flex:1" onclick="testNotificationSound()">Тест звука</button></div><p style="color:var(--muted);font-size:12px;margin-bottom:10px">Разрешение устройства: <b>'+permissionText+'</b>.</p><div id="section-push-box" style="margin:10px 0 18px"></div><div style="font-weight:750;margin:8px 0">Отключение отдельных чатов</div><p style="color:var(--muted);font-size:12px;margin-bottom:10px">Отключённые чаты не будут присылать уведомления и звуки. Переписка продолжит работать.</p>'
     html+=notifyChats.length?notifyChats.map(c=>'<label class="remember-row"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc((c.peerId&&directory[c.peerId]&&directory[c.peerId].name)||c.title||"Чат")+'</span><input type="checkbox" '+(!c.muted?'checked':'')+' onchange="setChatNotifications('+ja(c.id)+',this.checked)"></label>').join(""):'<p style="color:var(--muted);font-size:13px;padding:8px 0">Пока нет чатов</p>';
   } else if(key==="privacy") {
     html='<div class="remember-row"><span>🔒 Скрыть телефон и email от других</span><input type="checkbox" '+(!!me.hideContact?'checked':'')+' onchange="setPref(\'hideContact\',this.checked)"></div><p style="color:var(--muted);font-size:13px;line-height:1.5">Скрытие контактных данных применяется к публичной карточке профиля. Не отправляйте другим пользователям пароли и коды подтверждения.</p>';
@@ -2433,8 +2433,15 @@ function setPref(k, v) {
 }
 async function requestNotificationPermission(){
   if(!("Notification" in window))return toast("Уведомления не поддерживаются этим браузером");
-  try{const p=await Notification.requestPermission();toast(p==="granted"?"Уведомления разрешены ✓":p==="denied"?"Разрешение запрещено в настройках устройства":"Разрешение не выдано");openProfileSection("notifications");}
-  catch(e){toast("Не удалось запросить разрешение");}
+  try{
+    me.notif=true;persistState();
+    const p=await Notification.requestPermission();
+    if(p==="granted"){
+      await ensureWebPush(true);
+      toast(wpState==="ok"?"Push-уведомления подключены ✓":"Разрешение включено; проверяем push-соединение");
+    }else toast(p==="denied"?"Разрешение запрещено в настройках устройства":"Разрешение не выдано");
+    openProfileSection("notifications");
+  }catch(e){toast("Не удалось подключить push-уведомления");openProfileSection("notifications");}
 }
 function testNotificationSound(){
   if(me&&me.sound!==false){try{beep();toast("Тестовый звук");}catch(e){toast("Не удалось воспроизвести звук");}}
