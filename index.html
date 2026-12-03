@@ -2559,7 +2559,7 @@ function resumeApp() { if (!me || document.hidden || Date.now() - lastRes < 2500
 document.addEventListener("visibilitychange", resumeApp);
 window.addEventListener("pageshow", resumeApp); window.addEventListener("online", resumeApp); window.addEventListener("focus", resumeApp);
 
-// ===== v33: Telegram-функции =====
+// ===== v33: NEBULA-функции =====
 function fmtT(ts) { const d = new Date(ts), n = new Date(); return d.toDateString() === n.toDateString() ? String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") : d.getDate() + "." + String(d.getMonth() + 1).padStart(2, "0"); }
 function togglePass() { const i = $("auth-pass"), sh = i.type === "password"; i.type = sh ? "text" : "password"; $("eye-btn").textContent = sh ? "🙈" : "👁"; }
 function toggleReact(m, e, uid) {
