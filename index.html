@@ -317,7 +317,7 @@
   .st-bars i{flex:1;height:3px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden} .st-bars i b{display:block;height:100%;width:0;background:#fff} .st-bars i.done b{width:100%}
   @keyframes stfill{to{width:100%}}
   .st-bottom{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.78));display:flex;flex-direction:column;gap:12px}
-  .st-reactions{display:flex;justify-content:space-between;gap:7px;max-width:430px;margin:0 auto;width:100%}
+  .st-reply{display:flex;gap:8px;max-width:430px;width:100%;margin:0 auto}.st-reply input{flex:1;min-width:0;height:42px;border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:0 15px;background:rgba(20,20,20,.62);color:#fff;font-size:14px;outline:none;backdrop-filter:blur(12px)}.st-reply input::placeholder{color:rgba(255,255,255,.68)}.st-reply button{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:var(--accent);color:#071018;font-size:19px;font-weight:800}.st-reactions{display:flex;justify-content:space-between;gap:7px;max-width:430px;margin:0 auto;width:100%}
   .st-reactions button{width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(12px);font-size:21px;cursor:pointer;transition:transform .18s,background .18s}
   .st-reactions button:active{transform:scale(.82);background:rgba(255,255,255,.28)}
   .st-stats{min-height:16px;text-align:center;color:rgba(255,255,255,.82);font-size:11px;text-shadow:0 1px 5px #000}
@@ -770,7 +770,7 @@
 <input type="file" id="music-in" accept="audio/*" class="hidden" onchange="uploadMusic(this)">
 <input type="file" id="chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('chat', this)">
 <input type="file" id="global-chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('global', this)">
-<div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div><div class="st-bottom" id="st-bottom"><div class="st-reactions"><button type="button" onclick="reactStory(this.textContent)">❤️</button><button type="button" onclick="reactStory(this.textContent)">😂</button><button type="button" onclick="reactStory(this.textContent)">🔥</button><button type="button" onclick="reactStory(this.textContent)">👏</button><button type="button" onclick="reactStory(this.textContent)">😮</button><button type="button" onclick="reactStory(this.textContent)">😢</button></div><div class="st-stats" id="st-stats"></div></div></div>
+<div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div><div class="st-bottom" id="st-bottom"><div class="st-reply"><input id="st-reply-input" type="text" maxlength="500" placeholder="Ответить на историю…" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();sendStoryReply()}"><button type="button" onclick="sendStoryReply()" aria-label="Отправить ответ">➤</button></div><div class="st-reactions"><button type="button" onclick="reactStory(this.textContent)">❤️</button><button type="button" onclick="reactStory(this.textContent)">😂</button><button type="button" onclick="reactStory(this.textContent)">🔥</button><button type="button" onclick="reactStory(this.textContent)">👏</button><button type="button" onclick="reactStory(this.textContent)">😮</button><button type="button" onclick="reactStory(this.textContent)">😢</button></div><div class="st-stats" id="st-stats"></div></div></div>
 
 <div class="profile-section-page hidden" id="profile-section-page"><div class="profile-section-head"><button type="button" onclick="closeProfileSection()" aria-label="Назад">←</button><strong id="profile-section-title">Раздел</strong></div><div class="profile-section-body" id="profile-section-body"></div></div>
 <div class="modal-back hidden" id="modal-peer" onclick="if(event.target===this)this.classList.add('hidden')">
@@ -2961,6 +2961,21 @@ function showStory() {
 }
 function storyPause(){if(!sv||storyPaused)return;storyPaused=true;if(sv.tm)clearTimeout(sv.tm);if(storyRemaining&&storyStarted)storyRemaining=Math.max(0,storyRemaining-(Date.now()-storyStarted));const b=$("stb-"+sv.i);if(b)b.style.animationPlayState="paused";const v=$("st-media").querySelector("video");if(v)v.pause();}
 function storyResume(){if(!sv||!storyPaused)return;storyPaused=false;const b=$("stb-"+sv.i);if(b)b.style.animationPlayState="running";const v=$("st-media").querySelector("video");if(v){v.play().catch(()=>{});return;}storyStarted=Date.now();sv.tm=setTimeout(()=>stStep(1),storyRemaining||100);}
+async function sendStoryReply(){
+  if(!sv||!me)return;
+  const inp=$("st-reply-input"),text=inp.value.trim();
+  if(!text)return;
+  const story=sv.list[sv.i];
+  if(!story||story.fromId===me.id)return toast("На свою историю ответить нельзя");
+  if(isBlocked(story.fromId))return toast("Нельзя отправить ответ этому пользователю");
+  const peer=directory[story.fromId]||{id:story.fromId,name:story.name||"Пользователь"};
+  const id=dmTopic(me.id,story.fromId);
+  let chat=chats[id];
+  if(!chat){chat=chats[id]={id,type:"dm",peerId:story.fromId,title:peer.name,messages:[],updatedAt:Date.now()};}
+  inp.value="";
+  await sendBody({kind:"text",text:"↩ Ответ на вашу историю:\n"+text,storyReply:{storyId:story.id,storyOwner:story.fromId,storyTs:story.ts}},chat);
+  toast("Ответ отправлен");
+}
 async function reactStory(emoji){if(!sv||sv.list[sv.i].fromId===me.id)return;const s=sv.list[sv.i],ts=Date.now();await publishPacket(STORY_TOPIC,{type:"story_react",storyId:s.id,ownerId:s.fromId,fromId:me.id,emoji,ts});const arr=storyReactions.get(s.id)||[];arr.push({fromId:me.id,emoji,ts});storyReactions.set(s.id,arr);$("st-stats").textContent="Вы отправили реакцию "+emoji+" ✓";toast("Реакция отправлена "+emoji);}
 function stStep(d){if(!sv)return;clearTimeout(sv.tm);const v=$("st-media").querySelector("video");if(v)v.pause();sv.i=Math.max(0,sv.i+d);if(sv.i>=sv.list.length)return closeStories();showStory();}
 async function deleteStory() {
