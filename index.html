@@ -730,6 +730,140 @@
 .nova-own-profile-gift-open b{display:block;font-size:12px}
 .nova-own-profile-gift-open small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 .nova-profile-gift-visibility{width:100%;margin-top:8px;padding:7px 5px;border:1px solid #a78bfa55;border-radius:9px;background:#8b5cf61a;color:#cfc1ff;font-size:10px;font-weight:800}
+
+
+/* NEBULA visual pass — premium gift cards, collection and profile surfaces */
+.nova-send-gift-panel{
+  border-color:rgba(185,164,255,.28);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(118,83,214,.22),transparent 38%),
+    radial-gradient(ellipse at 100% 20%,rgba(51,125,190,.12),transparent 35%),
+    linear-gradient(155deg,#17182b 0%,#0b0d19 62%,#111027 100%);
+}
+.nova-send-gift-head h2{letter-spacing:-.65px}
+.nova-send-gift-kicker{letter-spacing:2.4px;color:#b9a2ff;text-shadow:0 0 18px #9b7bff66}
+.nova-send-gift-balance{
+  border:1px solid rgba(184,164,255,.2);
+  background:linear-gradient(100deg,rgba(139,92,246,.16),rgba(70,105,190,.08));
+  box-shadow:inset 0 1px rgba(255,255,255,.06),0 8px 24px #0002;
+}
+.nova-send-gift-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(190,174,255,.2);
+  background:linear-gradient(150deg,rgba(35,31,61,.98),rgba(11,14,27,.98) 72%);
+  box-shadow:inset 0 1px rgba(255,255,255,.075),0 10px 24px rgba(0,0,0,.2);
+}
+.nova-send-gift-card:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(160,129,255,.19),transparent 62%);
+  opacity:.8;transition:opacity .25s ease;
+}
+.nova-send-gift-card:after{
+  content:"✦";position:absolute;right:13px;top:10px;color:#d9ceff;
+  font-size:11px;text-shadow:0 0 12px #b69cff;opacity:.65;pointer-events:none;
+}
+.nova-send-gift-card:active{transform:scale(.985);border-color:#b9a2ff88}
+.nova-send-gift-art{
+  position:relative;border:1px solid rgba(195,177,255,.09);
+  background:radial-gradient(ellipse at 50% 62%,rgba(126,97,240,.2),rgba(26,25,54,.05) 62%,transparent 78%);
+}
+.nova-send-gift-art .nova-gift-2d{filter:drop-shadow(0 10px 14px rgba(7,5,25,.6))}
+.nova-send-gift-info b{font-size:14px;letter-spacing:-.15px}
+.nova-send-gift-info small{color:#aaa9c4;line-height:1.4}
+.nova-send-gift-meta{
+  display:inline-flex;align-items:center;min-height:23px;margin:7px 0 9px;
+  padding:4px 8px;border:1px solid rgba(185,164,255,.16);border-radius:999px;
+  background:rgba(139,92,246,.1);font-size:10px;font-weight:750;
+}
+.nova-send-gift-action{
+  min-height:38px;border:1px solid rgba(255,255,255,.1);
+  background:linear-gradient(110deg,#8b5cf6,#6654d9 58%,#4c70c9);
+  box-shadow:0 5px 16px rgba(104,79,220,.2),inset 0 1px rgba(255,255,255,.2);
+  transition:filter .2s,transform .2s,box-shadow .2s;
+}
+.nova-send-gift-action:not(:disabled):active{transform:translateY(1px) scale(.98);filter:brightness(1.12)}
+.nova-send-gift-action:disabled{background:linear-gradient(110deg,#38334d,#282b3c);border-color:#ffffff0b;box-shadow:none}
+.nova-gift-anon-option{border-color:rgba(173,146,255,.28);background:linear-gradient(110deg,rgba(139,92,246,.16),rgba(61,102,178,.09));box-shadow:inset 0 1px rgba(255,255,255,.045)}
+.nova-gift-anon-option b{font-size:12px}
+.nova-gift-anon-option small{font-size:11px}
+
+.nova-public-gifts-grid{gap:11px}
+.nova-public-gift-card,.nova-own-profile-gift-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(190,174,255,.22);
+  border-radius:18px;
+  background:
+    radial-gradient(ellipse at 50% -8%,rgba(143,111,245,.25),transparent 62%),
+    linear-gradient(155deg,rgba(32,29,55,.98),rgba(10,13,25,.99) 76%);
+  box-shadow:inset 0 1px rgba(255,255,255,.075),0 9px 22px rgba(0,0,0,.2);
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease;
+}
+.nova-public-gift-card:before,.nova-own-profile-gift-card:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.38;
+  background-image:radial-gradient(circle at 14% 20%,#fff 0 1px,transparent 1.7px),radial-gradient(circle at 82% 17%,#c9b8ff 0 1px,transparent 1.8px),radial-gradient(circle at 74% 66%,#fff 0 .8px,transparent 1.6px);
+  background-size:74px 68px,91px 83px,63px 77px;
+}
+.nova-public-gift-card:active,.nova-own-profile-gift-card:active{transform:scale(.985);border-color:rgba(196,181,253,.55)}
+.nova-profile-gift-art{
+  position:relative;height:112px;margin:0 -2px 7px;
+  border-radius:13px;
+  background:radial-gradient(ellipse at 50% 65%,rgba(132,103,244,.19),rgba(37,34,72,.06) 62%,transparent 78%);
+}
+.nova-profile-gift-art:after{
+  content:"";position:absolute;left:20%;right:20%;bottom:3px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(196,181,253,.5),transparent);
+}
+.nova-profile-gift-art .nova-gift-2d{
+  height:108px;min-height:108px;width:100%;
+  filter:drop-shadow(0 10px 13px rgba(6,5,20,.62));
+}
+.nova-public-gift-card b,.nova-own-profile-gift-open b{
+  display:block;font-size:12px;line-height:1.35;letter-spacing:.05px;
+}
+.nova-profile-gift-sender{
+  display:inline-block;max-width:100%;margin-top:7px;padding:4px 7px;
+  border:1px solid rgba(185,164,255,.17);border-radius:999px;
+  background:rgba(139,92,246,.1);color:#d8cbff;
+  font-size:10px;line-height:1.35;overflow-wrap:anywhere;
+}
+.nova-public-gift-card small,.nova-own-profile-gift-open small{
+  display:inline-flex;align-items:center;justify-content:center;min-width:28px;
+  margin-top:8px;padding:4px 8px;border:1px solid rgba(255,255,255,.1);
+  border-radius:999px;background:rgba(255,255,255,.055);
+  color:#e7e1ff;font-size:10px;font-weight:800;
+}
+.nova-own-profile-gift-card{padding:9px 8px 10px}
+.nova-own-profile-gift-open{position:relative;z-index:1}
+.nova-own-profile-gift-open .nova-profile-gift-art{height:108px}
+.nova-profile-gift-visibility{
+  position:relative;z-index:1;min-height:32px;margin-top:9px;
+  border-color:rgba(173,146,255,.22);border-radius:10px;
+  background:linear-gradient(100deg,rgba(139,92,246,.14),rgba(76,99,170,.1));
+  color:#d9ceff;font-size:10px;transition:background .2s,border-color .2s;
+}
+.nova-profile-gift-visibility:active{background:rgba(139,92,246,.28);border-color:#b9a2ff88}
+.nova-gift-detail-card{
+  border:1px solid rgba(190,174,255,.28)!important;
+  box-shadow:0 24px 80px #000b,0 0 42px rgba(139,92,246,.14)!important;
+}
+.nova-gift-detail-model{background:radial-gradient(circle,rgba(139,92,246,.3),rgba(65,91,170,.08) 48%,transparent 72%)}
+@media(hover:hover){
+  .nova-send-gift-card:hover,.nova-public-gift-card:hover,.nova-own-profile-gift-card:hover{
+    transform:translateY(-3px);border-color:rgba(196,181,253,.48);
+    box-shadow:inset 0 1px rgba(255,255,255,.09),0 15px 32px rgba(0,0,0,.28),0 0 22px rgba(139,92,246,.1);
+  }
+  .nova-send-gift-card:hover:before{opacity:1}
+}
+@media(max-width:380px){
+  .nova-send-gift-panel{padding:15px;border-radius:22px}
+  .nova-send-gift-art{height:100px!important;min-height:100px!important}
+  .nova-public-gifts-grid{gap:8px}
+  .nova-public-gift-card,.nova-own-profile-gift-card{border-radius:15px;padding-left:6px;padding-right:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .nova-send-gift-card,.nova-public-gift-card,.nova-own-profile-gift-card,.nova-send-gift-action{transition:none!important}
+}
+
 </style>
 </head>
 <body>
