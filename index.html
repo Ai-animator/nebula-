@@ -3577,14 +3577,16 @@ async function novaLoadGiftCatalog(){
 }
 
 let novaGiftViewMode="collection";
-async function novaCurrentUid(){const f=await fbReady;return f&&f.auth&&f.auth.currentUser?f.auth.currentUser.uid:"";}\nasync function novaLoadMarket(){
+async function novaCurrentUid(){const f=await fbReady;return f&&f.auth&&f.auth.currentUser?f.auth.currentUser.uid:"";}
+async function novaLoadMarket(){
   const box=$("nova-market-list");if(!box)return;
   box.innerHTML='<div class="nova-muted" style="padding:12px">Загружаем объявления…</div>';
   try{
     const r=await novaApi("/market"),rows=Array.isArray(r.listings)?r.listings:[];
+    const currentUid=await novaCurrentUid();
     box.innerHTML=rows.length?rows.map(x=>{
       const item=novaGiftCatalog.find(g=>g.gift_id===x.gift_id)||{};
-      const mine=String(x.seller_id)===String(await novaCurrentUid());
+      const mine=String(x.seller_id)===String(currentUid);
       const seller=(directory&&directory[x.seller_id]&&directory[x.seller_id].name)||"Пользователь NEBULA";
       const net=Number(x.price)-Math.floor(Number(x.price)*.13);
       return '<article style="display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px solid #ffffff18;border-radius:16px;background:linear-gradient(135deg,#24204488,#0d101b)"><div style="width:58px;height:58px;display:grid;place-items:center;border-radius:15px;font-size:31px;background:radial-gradient(circle,#6551a455,#151525)">'+esc(item.icon||"🎁")+'</div><div style="min-width:0;flex:1"><b style="font-size:13px">'+esc(x.name||item.name||x.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin:3px 0">Продавец: '+esc(seller)+'</div><b style="color:#c4b5fd;font-size:13px">'+Number(x.price).toLocaleString("ru-RU")+' ✦</b>'+(mine?'<div style="font-size:10px;color:var(--muted)">Вы получите '+net.toLocaleString("ru-RU")+' ✦</div>':'')+'</div>'+(mine?'<span style="font-size:11px;color:var(--muted)">Ваше</span>':'<button type="button" onclick="novaBuyMarketListing('+ja(x.listing_id)+')" style="border:0;border-radius:10px;padding:9px 11px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:white;font-weight:800">Купить</button>')+'</article>';
@@ -3628,8 +3630,8 @@ async function novaSendOwnedGift(giftId){
   const username=prompt("Введите @username получателя");if(!username)return;
   const clean=username.trim().replace(/^@/,"").toLowerCase();
   const entry=Object.values(directory||{}).find(u=>String(u.username||"").toLowerCase()===clean);
-  if(!entry)return toast("Пользователь не найден среди ваших контактов");
-  try{await novaApi("/gifts/send",{receiverId:entry.id,giftId});const r=await novaApi("/wallet");novaWalletCache=r;novaRenderWallet(r);toast("Подарок отправлен 🎁");}
+  if(!entry||!entry.uid)return toast("Пользователь не найден среди ваших контактов");
+  try{await novaApi("/gifts/send",{receiverId:entry.uid,giftId});const r=await novaApi("/wallet");novaWalletCache=r;novaRenderWallet(r);toast("Подарок отправлен 🎁");}
   catch(e){toast(e.message||"Не удалось отправить подарок");}
 }
 async function novaListGift(giftId){
