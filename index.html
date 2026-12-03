@@ -882,6 +882,56 @@
  .nova-gift-2d.ng-bloom .ng-petal{animation:none!important;transform:none!important}
  .nebula-gift-overlay.motion-comet .nebula-gift-hero{animation:none!important}
 }
+
+/* Smooth settings navigation: keep the page mounted while it slides */
+.profile-section-page{
+  display:flex!important;
+  transform:translate3d(100%,0,0);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:transform .56s cubic-bezier(.22,.72,.18,1),opacity .42s ease,visibility 0s linear .56s;
+  will-change:transform,opacity;
+}
+.profile-section-page:not(.hidden){
+  transform:translate3d(0,0,0);
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transition:transform .62s cubic-bezier(.2,.72,.18,1),opacity .46s ease,visibility 0s;
+}
+.profile-section-page.hidden{
+  display:flex!important;
+  transform:translate3d(100%,0,0);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.profile-section-head,.profile-section-body{
+  transition:transform .48s cubic-bezier(.22,.72,.18,1),opacity .4s ease;
+}
+.profile-section-page:not(.hidden) .profile-section-head{
+  animation:settingsHeadIn .48s cubic-bezier(.2,.72,.18,1) both;
+}
+.profile-section-page:not(.hidden) .profile-section-body{
+  animation:settingsBodyIn .58s cubic-bezier(.2,.72,.18,1) both;
+}
+.profile-section-page:not(.hidden) .profile-section-body>*{
+  animation:settingsItemIn .42s cubic-bezier(.2,.72,.18,1) both;
+}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(2){animation-delay:.035s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(3){animation-delay:.07s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(4){animation-delay:.105s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(5){animation-delay:.14s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(6){animation-delay:.175s}
+.profile-menu button{transition:background-color .32s ease,color .32s ease,transform .32s cubic-bezier(.2,.72,.18,1),opacity .32s ease}
+.profile-menu button:active{transform:scale(.985);opacity:.8}
+@keyframes settingsHeadIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes settingsBodyIn{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes settingsItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ .profile-section-page,.profile-section-page:not(.hidden),.profile-section-head,.profile-section-body,.profile-menu button{transition:none!important;animation:none!important}
+}
 </style>
 </head>
 <body>
