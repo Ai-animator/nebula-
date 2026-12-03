@@ -711,6 +711,11 @@
 .nebula-gift-overlay.motion-comet .nebula-gift-hero .nova-gift-2d svg{animation:nova2dComet 2.8s ease-in-out infinite}
 @keyframes novaCometEnter{0%{transform:translate3d(-125vw,18vh,0) rotate(-28deg) scale(.42);opacity:0}65%{opacity:1}100%{transform:translate3d(0,0,0) rotate(0) scale(1);opacity:1}}
 @media(prefers-reduced-motion:reduce){.nebula-gift-overlay.motion-comet .nebula-gift-hero{animation:none!important}.nova-gift-2d.ng-bloom .ng-petal{animation:none!important;transform:none!important}}
+
+.nova-gift-anon-option{display:flex;align-items:center;gap:11px;margin:10px 0 14px;padding:12px;border:1px solid #a78bfa55;border-radius:13px;background:linear-gradient(110deg,#8b5cf61b,#4f8cff12);color:#fff;font-size:12px}
+.nova-gift-anon-option input{width:18px;height:18px;accent-color:#9b7bff;flex:0 0 auto}
+.nova-gift-anon-option span{display:flex;flex-direction:column;gap:3px}
+.nova-gift-anon-option small{color:#aaa5c5;font-size:10px;line-height:1.35}
 </style>
 </head>
 <body>
@@ -2638,11 +2643,11 @@ async function sendNovaGiftFromPicker(giftId){
   }
   document.querySelectorAll(".nova-send-gift-action").forEach(b=>b.disabled=true);
   try{
-    const transfer=await novaApi("/gifts/send",{receiverId,giftId});
+    const anonymous=!!novaGiftSendAnonymous;const senderName=me&&(me.username||me.name||me.displayName)||"Участник";const transfer=await novaApi("/gifts/send",{receiverId,giftId,anonymous,senderName:anonymous?null:senderName});
     novaWalletCache=transfer&&transfer.wallet?transfer.wallet:await novaApi("/wallet");novaRenderWallet(novaWalletCache);
-    const delivered=await sendBody({kind:"gift",giftId,giftName:gift.name,giftIcon:gift.icon||"🎁"});
+    const delivered=await sendBody({kind:"gift",giftId,giftName:gift.name,giftIcon:gift.icon||"🎁",giftAnonymous:anonymous,giftSenderName:anonymous?null:senderName});
     closeNovaGiftPicker();
-    if(delivered){novaGiftFly(giftId,gift.name,gift.icon||"🎁","Ты отправил подарок");toast("Подарок отправлен: "+gift.name);}
+    if(delivered){novaGiftSendAnonymous=false;novaGiftFly(giftId,gift.name,gift.icon||"🎁","Ты отправил подарок");toast("Подарок отправлен: "+gift.name);}
     else toast("Подарок уже передан получателю, но сообщение не доставлено. Он найдёт его в своей коллекции.");
   }catch(e){toast(e.message||"Не удалось отправить подарок");renderNovaGiftPicker();}
 }
@@ -4052,19 +4057,21 @@ function novaGiftFly(giftId="nova-comet",giftName="Космические ком
   // Закрытие только по явному нажатию на крестик.
   // Подарок остаётся открытым, пока пользователь сам не нажмёт крестик.
 }
+let novaGiftSendAnonymous=false;
 function closeNovaGiftPicker(){const el=$("nova-send-picker");if(el)el.remove();}
 function renderNovaGiftPicker(){
   const root=$("nova-send-picker");if(!root)return;
   const rows=Array.isArray(novaWalletCache&&novaWalletCache.gifts)?novaWalletCache.gifts:[];
   const owned={};rows.forEach(g=>owned[g.gift_id]=Number(g.quantity||0));
   const balance=Number(novaWalletCache&&novaWalletCache.promoStars||0)+Number(novaWalletCache&&novaWalletCache.purchasedStars||0);
+  const anonymousOption='<label class="nova-gift-anon-option"><input type="checkbox" '+(novaGiftSendAnonymous?"checked":"")+' onchange="novaGiftSendAnonymous=this.checked"><span><b>Отправить анонимно</b><small>Твоё имя не будет показано в профиле получателя</small></span></label>';
   const cards=novaGiftCatalog.map(g=>{
     const id=String(g.gift_id||""),count=owned[id]||0,price=Number(g.price||0);
     const action=count>0?"Отправить из коллекции":"Купить и отправить · "+price.toLocaleString("ru-RU")+" ✦";
     const disabled=count===0&&balance<price;
     return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'">'+novaGift2DMarkup(id,g.name,g.icon,"picker-gift-model")+'</div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
   }).join("");
-  root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Выбери подарок для собеседника</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div><div class="nova-send-gift-balance">Твой баланс <b>'+balance.toLocaleString("ru-RU")+' ✦</b></div><div class="nova-send-gift-grid">'+(cards||'<div class="nova-send-gift-empty">Каталог подарков пока пуст</div>')+'</div><div class="nova-send-gift-foot">Подарок появится в коллекции получателя</div></div>';
+  root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Выбери подарок для собеседника</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div><div class="nova-send-gift-balance">Твой баланс <b>'+balance.toLocaleString("ru-RU")+' ✦</b></div>'+anonymousOption+'<div class="nova-send-gift-grid">'+(cards||'<div class="nova-send-gift-empty">Каталог подарков пока пуст</div>')+'</div><div class="nova-send-gift-foot">Подарок появится в коллекции получателя</div></div>';
 }
 </script>
 
