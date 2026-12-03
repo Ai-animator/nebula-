@@ -621,6 +621,34 @@
 .nebula-gift-hero .nova-gift-3d canvas{filter:drop-shadow(0 18px 18px #0008)}
 .nova-gift-3d-ready>span,.nova-gift-3d-ready>.nebula-gift-hero-emoji{opacity:0!important}
 
+
+/* NOVA gift polish: richer materials, cinematic color and model-only presentation */
+.nova-send-gift-card{background:linear-gradient(145deg,rgba(27,24,49,.96),rgba(8,12,25,.98) 62%,rgba(22,16,43,.96));border-color:rgba(184,164,255,.2);box-shadow:inset 0 1px rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.24);transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}
+.nova-send-gift-card:active{transform:translateY(-2px) scale(.985);border-color:rgba(196,181,253,.55);box-shadow:0 12px 30px #8b5cf633}
+.nova-send-gift-art{height:112px!important;min-height:112px!important;filter:none!important;animation:none!important;border-radius:15px;background:radial-gradient(ellipse at 50% 65%,rgba(124,92,246,.17),transparent 68%)}
+.nova-gift-object{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.nova-gift-3d canvas{filter:drop-shadow(0 12px 14px rgba(4,5,20,.62)) saturate(1.2) contrast(1.04)}
+.nova-send-gift-art .nova-gift-3d canvas{filter:drop-shadow(0 9px 10px rgba(4,5,20,.7)) saturate(1.22)}
+.nova-shop-card{display:flex;align-items:center;gap:12px;padding:10px;margin:9px 0;border:1px solid rgba(184,164,255,.18);border-radius:17px;background:linear-gradient(120deg,rgba(31,27,54,.9),rgba(9,12,23,.96));box-shadow:inset 0 1px rgba(255,255,255,.05)}
+.nova-shop-model{position:relative;flex:0 0 88px;width:88px;height:88px;overflow:hidden;border-radius:15px;background:radial-gradient(circle at 50% 55%,rgba(139,92,246,.24),rgba(16,18,35,.12) 68%,transparent)}
+.nova-shop-model .nova-gift-3d{inset:0}
+.nova-collection-gift{min-width:0;position:relative;overflow:hidden;text-align:center;padding:10px 7px 12px;border:1px solid rgba(184,164,255,.2);border-radius:16px;background:linear-gradient(150deg,rgba(47,37,78,.75),rgba(11,14,27,.98));color:white;box-shadow:inset 0 1px rgba(255,255,255,.06)}
+.nova-collection-model{position:relative;height:100px;margin-bottom:4px;background:radial-gradient(circle,rgba(139,92,246,.18),transparent 70%)}
+.nova-collection-model .nova-gift-3d{inset:0}
+.nova-gift-detail-model{position:relative;width:100%;height:190px;margin:0 auto 8px;background:radial-gradient(circle,rgba(139,92,246,.22),transparent 70%)}
+.nova-gift-detail-model .nova-gift-3d{inset:0}
+.nova-gift-detail-card{background:linear-gradient(145deg,#19142b,#090d18)!important;border-color:rgba(196,181,253,.24)!important}
+.message-gift-model{position:relative;width:100%;height:116px}
+.message-gift-model canvas{filter:drop-shadow(0 12px 16px rgba(139,92,246,.3)) saturate(1.2)}
+.hero-gift-model{position:absolute;inset:0}
+.nebula-gift-hero{filter:drop-shadow(0 0 34px rgba(139,92,246,.38))}
+.nebula-gift-aura{background:radial-gradient(circle,rgba(139,92,246,.34),rgba(56,189,248,.11) 42%,transparent 72%)}
+.nebula-gift-orbit{border-color:rgba(167,139,250,.42);box-shadow:0 0 30px rgba(139,92,246,.18),inset 0 0 20px rgba(139,92,246,.1)}
+.nebula-gift-orbit.orbit-b{border-color:rgba(103,232,249,.25)}
+.nova-send-gift-info b{letter-spacing:.1px}
+.nova-send-gift-meta{color:#d5c7ff}
+@media(max-width:390px){.nova-send-gift-art{height:94px!important;min-height:94px!important}.nova-shop-model{flex-basis:78px;width:78px;height:78px}}
+
 </style>
 </head>
 <body>
@@ -2374,7 +2402,7 @@ function renderMessages() {
   const key = html.replace(/ new" data-id/g, '" data-id');
   list.forEach(m => sh.add(m.id));
   if (!forced && box._k === key) return;
-  box._k = key; box.innerHTML = html;
+  box._k = key; box.innerHTML = html; novaMountGift3DIn(box);
   if (near) {
     if (forced) { box.style.scrollBehavior = "auto"; box.scrollTop = box.scrollHeight; }
     else box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
@@ -2520,11 +2548,12 @@ function sendSticker(e) { $("emoji-panel").classList.add("hidden"); sendBody({ k
 function attachMenu() { sheet([["🎁 Отправить подарок", openNovaGiftPicker], ["🖼 Фото, видео, GIF, документ", () => $("file-in").click()], ["🔥 Исчезающее фото/видео", vanishMenu], ["📊 Опрос", pollForm], ["📍 Геолокация", sendGeo]]); }
 const NOVA_COMET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-75 -40 630 420\" role=\"img\" aria-label=\"Космические кометы\"><defs><linearGradient id=\"nf\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#fff5a8\"/><stop offset=\".48\" stop-color=\"#ffb52e\"/><stop offset=\"1\" stop-color=\"#ff542d\"/></linearGradient><linearGradient id=\"nh\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#e4dcff\"/><stop offset=\".55\" stop-color=\"#9d8be8\"/><stop offset=\"1\" stop-color=\"#5944a8\"/></linearGradient><linearGradient id=\"ny\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop stop-color=\"#fffbd0\"/><stop offset=\"1\" stop-color=\"#ffd84d\"/></linearGradient></defs><g stroke=\"#40266f\" stroke-width=\"5\" stroke-linejoin=\"round\"><g transform=\"translate(280 12) rotate(9)\"><path fill=\"url(#nf)\" d=\"M-25 45 Q20 10 92 33 Q165 58 246 154 Q164 119 117 117 Q38 119 -25 78Z\"/><path fill=\"url(#ny)\" stroke=\"none\" d=\"M-15 58 Q42 28 91 56 Q142 82 190 130 Q122 101 81 105 Q28 100 -15 76Z\"/><path fill=\"url(#nh)\" d=\"M-87 5 Q-53 -35 -10 -12 Q28 7 15 62 Q4 112 -43 105 Q-91 96 -98 52 Q-103 25 -87 5Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" d=\"M-68 20q10 -22 27 -25\"/><ellipse cx=\"-7\" cy=\"33\" rx=\"8\" ry=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-57\" cy=\"65\" r=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-24\" cy=\"79\" r=\"4\" fill=\"#8d7bd4\"/></g><g transform=\"translate(40 122) rotate(13)\"><path fill=\"url(#nf)\" d=\"M-15 48 Q42 0 120 29 Q196 58 279 150 Q202 119 148 123 Q59 128 -15 83Z\"/><path fill=\"url(#ny)\" stroke=\"none\" d=\"M-7 58 Q48 26 111 53 Q169 77 218 129 Q149 101 103 107 Q41 103 -7 78Z\"/><path fill=\"url(#nh)\" d=\"M-80 2 Q-43 -36 -5 -11 Q31 13 13 66 Q-2 112 -48 102 Q-91 92 -94 51 Q-96 23 -80 2Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" d=\"M-63 20q10 -22 27 -25\"/><ellipse cx=\"-8\" cy=\"37\" rx=\"9\" ry=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-59\" cy=\"66\" r=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-27\" cy=\"80\" r=\"4\" fill=\"#8d7bd4\"/></g><g transform=\"translate(180 226) rotate(9) scale(.83)\"><path fill=\"url(#nf)\" d=\"M-20 46 Q36 2 113 31 Q187 59 274 150 Q195 119 143 122 Q53 126 -20 81Z\"/><path fill=\"url(#ny)\" stroke=\"none\" d=\"M-10 57 Q48 25 109 53 Q168 78 217 128 Q148 102 101 106 Q39 101 -10 77Z\"/><path fill=\"url(#nh)\" d=\"M-82 1 Q-46 -36 -7 -12 Q30 12 13 66 Q-2 111 -49 102 Q-92 92 -96 50 Q-98 23 -82 1Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" d=\"M-65 19q10 -22 27 -25\"/><path fill=\"none\" stroke=\"#483276\" stroke-width=\"5\" d=\"M-53 47l17 0 0 10 15 0m-28 15 13 0 4 9 15 -2\"/><circle cx=\"-8\" cy=\"36\" r=\"5\" fill=\"#8d7bd4\"/></g></g><g fill=\"#ffc15a\" stroke=\"#f36a35\" stroke-width=\"2\"><circle cx=\"526\" cy=\"176\" r=\"5\"/><circle cx=\"502\" cy=\"150\" r=\"4\"/><circle cx=\"455\" cy=\"139\" r=\"4\"/><circle cx=\"246\" cy=\"283\" r=\"5\"/><circle cx=\"266\" cy=\"305\" r=\"4\"/><circle cx=\"300\" cy=\"329\" r=\"4\"/><circle cx=\"538\" cy=\"244\" r=\"3\"/><circle cx=\"16\" cy=\"266\" r=\"4\"/></g></svg>";
 const novaGiftFxSeen = new Set();
+function novaGift3DMarkup(giftId,name,icon,extra=""){const type=novaGiftMotionClass(giftId,name,icon);return '<div class="nova-gift-3d nova-gift-object '+extra+'" data-gift-id="'+esc(giftId||"")+'" data-nova-gift-3d="'+type+'"></div>';}
 function novaGiftMessageMarkup(m,isMe){
   const gift=novaGiftCatalog.find(g=>g.gift_id===m.giftId)||{};
   const name=m.giftName||gift.name||"Подарок NEBULA",icon=m.giftIcon||gift.icon||"🎁";
   const motion=novaGiftMotionClass(m.giftId,name,icon);
-  const art=m.giftId==="nova-comet"?NOVA_COMET_SVG:'<span class="nebula-gift-msg-emoji">'+esc(icon)+'</span>';
+  const art=novaGift3DMarkup(m.giftId,name,icon,"message-gift-model");
   const caption=isMe?"Вы отправили подарок":"Вам отправили подарок";
   return '<button type="button" class="nebula-gift-message motion-'+motion+'" onclick="event.stopPropagation();novaGiftFly('+ja(m.giftId)+','+ja(name)+','+ja(icon)+','+ja(caption)+')"><span class="nebula-gift-msg-art">'+art+'</span><b>'+esc(name)+'</b><small>Подарок NOVA · нажмите, чтобы открыть</small></button>';
 }
@@ -2545,7 +2574,7 @@ function novaGiftFly(giftId="nova-comet",giftName="Космические ком
   const old=document.querySelector(".nebula-gift-overlay");if(old)old.remove();
   const motion=novaGiftMotionClass(giftId,giftName,giftIcon);
   const layer=document.createElement("div");layer.className="nebula-gift-overlay motion-"+motion;
-  const art='<span class="nebula-gift-hero-emoji">'+esc(giftIcon||"🎁")+'</span><div class="nova-gift-3d" data-nova-gift-3d="'+motion+'" data-gift-id="'+esc(giftId)+'"></div>';
+  const art=novaGift3DMarkup(giftId,giftName,giftIcon,"hero-gift-model");
   layer.innerHTML='<div class="nebula-gift-scene motion-'+motion+'"><button type="button" class="nebula-gift-close" aria-label="Закрыть">×</button><div class="nebula-gift-aura"></div><div class="nebula-gift-orbit orbit-a"></div><div class="nebula-gift-orbit orbit-b"></div><div class="nebula-gift-particles"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div><div class="nebula-gift-hero">'+art+'</div><div class="nebula-gift-reveal-title">'+esc(giftName)+'</div><div class="nebula-gift-reveal-sub">'+esc(caption)+'</div><div class="nebula-gift-sign">NEBULA <span>✦</span> NOVA</div></div>';
   document.body.appendChild(layer);
   const hero3d=layer.querySelector("[data-nova-gift-3d]");if(hero3d)novaMountGift3D(hero3d,motion);
@@ -2565,7 +2594,7 @@ function renderNovaGiftPicker(){
     const id=String(g.gift_id||""),count=owned[id]||0,price=Number(g.price||0);
     const action=count>0?"Отправить из коллекции":"Купить и отправить · "+price.toLocaleString("ru-RU")+" ✦";
     const disabled=count===0&&balance<price;
-    return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'"><span>'+esc(g.icon||"🎁")+'</span><div class="nova-gift-3d" data-gift-id="'+esc(id)+'" data-nova-gift-3d="'+novaGiftMotionClass(id,g.name,g.icon)+'"></div></div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
+    return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'">'+novaGift3DMarkup(id,g.name,g.icon,"picker-gift-model")+'</div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
   }).join("");
   root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Выбери подарок для собеседника</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div><div class="nova-send-gift-balance">Твой баланс <b>'+balance.toLocaleString("ru-RU")+' ✦</b></div><div class="nova-send-gift-grid">'+(cards||'<div class="nova-send-gift-empty">Каталог подарков пока пуст</div>')+'</div><div class="nova-send-gift-foot">Подарок появится в коллекции получателя</div></div>';
   root.querySelectorAll('.nova-send-gift-card').forEach(card=>{const host=card.querySelector('[data-nova-gift-3d]');if(host)novaMountGift3D(host,host.dataset.novaGift3d||'mystery');});
@@ -3808,13 +3837,14 @@ function novaRenderGifts(){
   const owned={};gifts.forEach(g=>owned[g.gift_id]=Number(g.quantity||1));
   const cards=novaGiftCatalog.map(g=>{
     const id=String(g.gift_id||""),price=Number(g.price||0);
-    return '<article class="nova-shop-card"><div style="width:76px;height:76px;flex:0 0 76px;border-radius:17px;display:grid;place-items:center;font-size:38px;background:radial-gradient(circle at 30% 25%,#ffffff33,#6366f144 55%,#0a0c14);border:1px solid #ffffff20">'+esc(g.icon||"🎁")+'</div><div class="nova-shop-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+' · В коллекции: '+(owned[id]||0)+'</small><button class="nova-shop-buy" id="nova-buy-'+esc(id)+'" onclick="novaBuyGift('+ja(id)+')">Купить за '+price.toLocaleString("ru-RU")+' ✦</button></div></article>';
+    return '<article class="nova-shop-card"><div class="nova-shop-model motion-'+novaGiftMotionClass(id,g.name,g.icon)+'">'+novaGift3DMarkup(id,g.name,g.icon,"shop-gift-model")+'</div><div class="nova-shop-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+' · В коллекции: '+(owned[id]||0)+'</small><button class="nova-shop-buy" id="nova-buy-'+esc(id)+'" onclick="novaBuyGift('+ja(id)+')">Купить за '+price.toLocaleString("ru-RU")+' ✦</button></div></article>';
   }).join("");
   const collection=gifts.length?gifts.map(g=>{
     const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
-    return '<button type="button" onclick="novaShowGiftDetail('+ja(g.gift_id)+',true)" style="text-align:center;padding:13px 7px;border:1px solid #ffffff1b;border-radius:16px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:white"><div style="font-size:36px;margin-bottom:5px">'+esc(item.icon||"🎁")+'</div><b style="display:block;font-size:12px">'+esc(item.name||g.name||g.gift_id)+'</b><small style="display:block;color:var(--muted);margin-top:4px">×'+Number(g.quantity||1)+' · нажми</small></button>';
+    return '<button type="button" class="nova-collection-gift" onclick="novaShowGiftDetail('+ja(g.gift_id)+',true)"><div class="nova-collection-model">'+novaGift3DMarkup(g.gift_id,item.name||g.name,item.icon||"","collection-gift-model")+'</div><b style="display:block;font-size:12px">'+esc(item.name||g.name||g.gift_id)+'</b><small style="display:block;color:var(--muted);margin-top:4px">×'+Number(g.quantity||1)+' · нажми</small></button>';
   }).join(""):'<div class="nova-muted" style="padding:10px 0">Подарков пока нет.</div>';
   box.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px"><button type="button" class="tab-btn '+(novaGiftViewMode==="collection"?"active":"")+'" onclick="novaGiftMode(\'collection\')">🎁 Коллекция</button><button type="button" class="tab-btn '+(novaGiftViewMode==="market"?"active":"")+'" onclick="novaGiftMode(\'market\')">🛍 Биржа</button></div><div id="nova-collection-view" '+(novaGiftViewMode==="market"?'class="hidden"':'')+'><div style="font-weight:850;margin:4px 0 8px">Магазин подарков</div><div class="nova-muted" style="margin-bottom:8px">Покупай подарки или открывай свою коллекцию. Бесплатные подарки — только по промокодам.</div>'+cards+'<div style="font-weight:800;margin:16px 0 8px">Моя коллекция</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">'+collection+'</div></div><div id="nova-market-view" '+(novaGiftViewMode==="collection"?'class="hidden"':'')+'><div style="font-weight:850;margin:4px 0 6px">Биржа подарков NEBULA</div><div class="nova-muted" style="margin-bottom:10px">Комиссия 13% поступает на DEV-баланс. Продавец получает 87%.</div><button type="button" class="nova-refresh" onclick="novaLoadMarket()">↻ Обновить объявления</button><div id="nova-market-list"></div></div>';
+  novaMountGift3DIn(box);
   if(novaGiftViewMode==="market")novaLoadMarket();
 }
 function novaGiftMode(mode){novaGiftViewMode=mode;novaRenderGifts();}
@@ -3826,14 +3856,15 @@ async function novaLoadOwnProfileGifts(){
       const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
       return '<button type="button" onclick="novaShowGiftDetail('+ja(g.gift_id)+',true)" style="padding:13px 6px;text-align:center;border:1px solid #ffffff20;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff"><div style="font-size:35px">'+esc(item.icon||"🎁")+'</div><b style="font-size:12px">'+esc(item.name||g.name||g.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin-top:4px">×'+Number(g.quantity||1)+'</div></button>';
     }).join(""):'<div style="grid-column:1/-1;color:var(--muted);text-align:center;padding:18px">Подарков пока нет</div>';
+    novaMountGift3DIn(box);
   }catch(e){box.innerHTML='<div style="grid-column:1/-1;color:var(--muted);padding:12px">'+esc(e.message||"Не удалось загрузить коллекцию")+'</div>';}
 }
 function novaShowGiftDetail(giftId,owned){
   const item=novaGiftCatalog.find(g=>g.gift_id===giftId)||{gift_id:giftId,name:giftId,icon:"🎁"};
   const qty=(novaWalletCache?.gifts||[]).find(g=>g.gift_id===giftId)?.quantity||1;
   const layer=document.createElement("div");layer.className="modal-back";layer.style.zIndex="100001";
-  layer.innerHTML='<div class="modal-card" style="text-align:center"><div style="font-size:76px;filter:drop-shadow(0 0 22px #8b5cf688)">'+esc(item.icon||"🎁")+'</div><h3 style="margin:8px 0">'+esc(item.name||giftId)+'</h3><p style="font-size:12px;color:var(--muted);margin-bottom:14px">'+esc(item.desc||"Особенный подарок NEBULA")+'</p>'+(owned?'<div style="font-size:12px;color:#c4b5fd;margin-bottom:12px">В вашей коллекции: '+qty+'</div><button class="btn btn-primary" onclick="novaSendOwnedGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Отправить подарок</button><button class="btn btn-ghost" style="margin-top:8px" onclick="novaListGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Выставить на продажу</button>':'<div style="color:var(--muted);font-size:12px">Подарок в коллекции пользователя</div>')+'<button class="btn btn-ghost" style="margin-top:8px" onclick="this.closest(\'.modal-back\').remove()">Закрыть</button></div>';
-  layer.addEventListener("click",e=>{if(e.target===layer)layer.remove();});document.body.appendChild(layer);
+  layer.innerHTML='<div class="modal-card nova-gift-detail-card" style="text-align:center"><div class="nova-gift-detail-model">'+novaGift3DMarkup(giftId,item.name,item.icon,"detail-gift-model")+'</div><h3 style="margin:8px 0">'+esc(item.name||giftId)+'</h3><p style="font-size:12px;color:var(--muted);margin-bottom:14px">'+esc(item.desc||"Особенный подарок NEBULA")+'</p>'+(owned?'<div style="font-size:12px;color:#c4b5fd;margin-bottom:12px">В вашей коллекции: '+qty+'</div><button class="btn btn-primary" onclick="novaSendOwnedGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Отправить подарок</button><button class="btn btn-ghost" style="margin-top:8px" onclick="novaListGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Выставить на продажу</button>':'<div style="color:var(--muted);font-size:12px">Подарок в коллекции пользователя</div>')+'<button class="btn btn-ghost" style="margin-top:8px" onclick="this.closest(\'.modal-back\').remove()">Закрыть</button></div>';
+  layer.addEventListener("click",e=>{if(e.target===layer)layer.remove();});document.body.appendChild(layer);novaMountGift3DIn(layer);
 }
 async function novaSendOwnedGift(giftId){
   const username=prompt("Введите @username получателя");if(!username)return;
@@ -4042,9 +4073,12 @@ function novaMountGift3D(el,type){
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;
     renderer.setClearColor(0x000000,0);el.appendChild(renderer.domElement);el.classList.add("nova-gift-3d-ready");
     scene.add(new T.HemisphereLight(0xddeeff,0x24113d,1.35));
-    const key=new T.DirectionalLight(0xffffff,2.1);key.position.set(3,4,5);scene.add(key);
-    const rim=new T.PointLight(0x9b7bff,2.2,12);rim.position.set(-3,1,2);scene.add(rim);
-    const fill=new T.PointLight(0x67e8f9,1.3,10);fill.position.set(2,-2,3);scene.add(fill);
+    const key=new T.DirectionalLight(0xffffff,2.45);key.position.set(3,4,5);scene.add(key);
+    const palette={crystal:0x9b7bff,bloom:0xff477e,heart:0xff3f78,rocket:0x39c8ff,comet:0xff9a55,crown:0xffd36b,planet:0x9b7bff,star:0xffd34d,castle:0x9b8bd0};
+    const accent=palette[type]||0x9b7bff;
+    const rim=new T.PointLight(accent,3.2,13);rim.position.set(-3,1,2);scene.add(rim);
+    const fill=new T.PointLight(0x67e8f9,1.8,11);fill.position.set(2,-2,3);scene.add(fill);
+    const halo=new T.Mesh(new T.TorusGeometry(1.48,.018,8,96),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.48}));halo.rotation.set(.95,.18,.22);halo.position.z=-.48;scene.add(halo);
     const object=novaBuildGiftMesh(T,type);scene.add(object);
     const scale=Math.min(1.48,Math.max(.78,h/170));object.scale.setScalar(scale);
     let frame=0,alive=true,base=0;
@@ -4053,14 +4087,20 @@ function novaMountGift3D(el,type){
       if(!el.isConnected){alive=false;renderer.dispose();return;}
       frame++;
       const t=frame*.016;
-      object.rotation.y=(type==="planet"?t*.52:Math.sin(t*.62)*.24);
+      halo.rotation.z=t*.22;halo.material.opacity=.3+Math.sin(t*1.6)*.12;
+      object.rotation.y=(type==="planet"?t*.52:type==="crystal"?t*.8:Math.sin(t*.62)*.24);
       object.rotation.x=Math.sin(t*.8)*.1;
       object.position.y=Math.sin(t*1.35)*.10;
-      if(type==="crystal")object.rotation.y=t*.8;
+      if(type==="crystal"){object.rotation.x=Math.sin(t*.8)*.16;object.rotation.z=Math.sin(t*.55)*.12;}
       if(type==="planet")object.rotation.z=.12;
+      if(type==="crown")object.rotation.z=Math.sin(t*.85)*.055;
+      if(type==="castle")object.rotation.y=Math.sin(t*.48)*.11;
+      if(type==="star")object.rotation.z=Math.sin(t*.7)*.09;
+      if(type==="comet")object.position.x=Math.sin(t*.8)*.08;
       if(type==="bloom"&&object.userData.blossom){object.userData.blossom.rotation.y=Math.sin(t*.8)*.2;object.userData.blossom.scale.setScalar(1+Math.sin(t*1.4)*.025);}
       if(type==="heart")object.scale.setScalar(scale*(1+Math.max(0,Math.sin(t*2.5))*.045));
-      if(type==="rocket")object.rotation.z=-.12+Math.sin(t*1.1)*.08;
+      if(type==="rocket"){object.rotation.z=-.12+Math.sin(t*1.1)*.08;object.position.y=Math.sin(t*2.2)*.14;}
+      if(type==="bloom")object.rotation.z=Math.sin(t*.65)*.035;
       if(type==="comet")object.rotation.z=Math.sin(t*.7)*.12;
       renderer.render(scene,camera);requestAnimationFrame(draw);
     };
