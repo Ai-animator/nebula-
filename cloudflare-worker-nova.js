@@ -375,7 +375,7 @@ export default {
         return json({ success: true, message: "Промокод создан" });
       }
 
-      return json({ error: "Маршрут не найден" }, 404);
+      return json({ error: "Маршрут не найден: " + request.method + " " + url.pathname }, 404);
     } catch (e) {
       return json({ error: e.message || "Ошибка сервера" }, 500);
     }
