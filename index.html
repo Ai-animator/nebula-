@@ -1625,10 +1625,10 @@ function applyChatBackground() {
   const box = $("msgs-box");
   if (!box) return;
   const src = activeChat && activeChat.chatBackground ? activeChat.chatBackground : (me && me.chatBackground ? me.chatBackground : "");
-  box.style.backgroundImage = src ? `linear-gradient(rgba(0,0,0,.24), rgba(0,0,0,.24)), url("${src}")` : "";
-  box.style.backgroundSize = src ? "cover" : "";
-  box.style.backgroundPosition = src ? "center" : "";
-  box.style.backgroundRepeat = src ? "no-repeat" : "";
+  box.style.setProperty("background-image", src ? `linear-gradient(rgba(0,0,0,.24), rgba(0,0,0,.24)), url("${src}")` : "none", "important");
+  box.style.setProperty("background-size", src ? "cover" : "auto", "important");
+  box.style.setProperty("background-position", src ? "center" : "initial", "important");
+  box.style.setProperty("background-repeat", src ? "no-repeat" : "repeat", "important");
 }
 function setChatBackground(scope, input) {
   const file = input && input.files && input.files[0];
