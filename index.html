@@ -114,6 +114,15 @@
 
   .err { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; text-align: center; }
 
+  .profile-menu { margin:14px 0 20px; padding:4px 12px; border:1px solid var(--border); border-radius:17px; background:rgba(255,255,255,.025); overflow:hidden; }
+  .profile-menu button { display:flex; align-items:center; gap:12px; width:100%; min-height:47px; padding:8px 2px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
+  .profile-menu button:last-child { border-bottom:0; }
+  .profile-menu button:active { opacity:.65; }
+  .profile-menu button>span { width:24px; text-align:center; font-size:18px; }
+  .profile-menu button>b { flex:1; font-size:13px; font-weight:600; }
+  .profile-menu button>small { color:var(--muted); font-size:11px; }
+  .profile-menu button>i { color:var(--muted); font-size:20px; font-style:normal; }
+  .profile-menu-gap { height:8px; border-bottom:1px solid var(--border); margin-bottom:5px; }
   .profile-cover { position:relative; width:100%; height:132px; border-radius:16px; overflow:hidden; margin:0 0 15px; border:1px solid var(--border); background:linear-gradient(120deg,#111827,#312e81 55%,#0f172a); background-size:cover; background-position:center; }
   .profile-cover:after { content:"NEBULA"; position:absolute; right:14px; bottom:10px; font-size:11px; font-weight:800; letter-spacing:3px; color:rgba(255,255,255,.62); text-shadow:0 1px 8px #000; pointer-events:none; }
   .profile-cover.small { height:112px; margin:0 0 12px; }
@@ -184,6 +193,8 @@
   @keyframes popIn { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
   @keyframes msgIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  body.energy-save .meteor, body.energy-save .space-bg { display:none !important; }
+  body.energy-save *, body.energy-save *:before, body.energy-save *:after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
   body.in-app .brand-title { display: none; }
@@ -585,6 +596,28 @@
   <div class="screen hidden" id="screen-profile">
     <div class="card">
       <button type="button" class="nova-launch" onclick="openNova()"><span class="nova-mark">✦</span><span><strong>NOVA Stars</strong><small>Промокоды, подарки и баланс</small></span><span class="nova-count" id="nova-profile-balance">— ✦</span></button>
+      <div class="profile-menu" aria-label="Разделы NEBULA">
+        <button type="button" onclick="profileMenuAction('favorites')"><span>⭐</span><b>Избранное</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('calls')"><span>📞</span><b>Недавние звонки</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('devices')"><span>📱</span><b>Устройства</b><small>1</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('folders')"><span>🗂</span><b>Папки с чатами</b><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('notifications')"><span>🔔</span><b>Уведомления и звуки</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('privacy')"><span>🔒</span><b>Конфиденциальность</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('data')"><span>💾</span><b>Данные и память</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('appearance')"><span>🎨</span><b>Оформление</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('energy')"><span>🔋</span><b>Энергосбережение</b><small id="energy-state">Выкл.</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('language')"><span>🌐</span><b>Язык</b><small>Русский</small><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('premium')"><span>✦</span><b>NEBULA Premium</b><i>›</i></button>
+        <button type="button" onclick="openNova()"><span>⭐</span><b>Мои звёзды</b><small id="menu-stars">—</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('business')"><span>💼</span><b>NEBULA для бизнеса</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('gift')"><span>🎁</span><b>Отправить подарок</b><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('help')"><span>❔</span><b>Помощь</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('faq')"><span>💬</span><b>Вопросы о NEBULA</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('features')"><span>✨</span><b>Возможности NEBULA</b><i>›</i></button>
+      </div>
       <div class="profile-cover" id="my-cover-preview">
         <button type="button" class="profile-cover-btn" onclick="$('profile-cover-in').click()">🖼 Обложка</button>
       </div>
@@ -1393,6 +1426,38 @@ function renderAvatar(el, userObj, fallbackName) {
   }
 }
 
+function profileMenuAction(key) {
+  const jump = id => { const el = $(id); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.animate([{ outline: "2px solid var(--accent)" }, { outline: "2px solid transparent" }], { duration: 1100 }); } };
+  if (key === "favorites") {
+    const id = "saved_" + me.id;
+    if (!chats[id]) chats[id] = { id, type: "saved", title: "Избранное", messages: [], updatedAt: Date.now() };
+    persistState(); openChatById(id); return;
+  }
+  if (key === "calls") { switchTab("calls"); return; }
+  if (key === "notifications") { jump("push-box"); return; }
+  if (key === "privacy") { jump("set-hide"); return; }
+  if (key === "appearance") { jump("theme-box"); return; }
+  if (key === "energy") {
+    me.energySave = !me.energySave; persistState();
+    document.body.classList.toggle("energy-save", !!me.energySave);
+    const el = $("energy-state"); if (el) el.textContent = me.energySave ? "Вкл." : "Выкл.";
+    toast(me.energySave ? "Энергосбережение включено" : "Энергосбережение выключено"); return;
+  }
+  const messages = {
+    devices: "Список подключённых устройств пока не подключён к серверу NEBULA.",
+    folders: "Папки чатов появятся в следующем обновлении.",
+    data: "Управление кэшем и памятью пока находится в разработке.",
+    language: "Сейчас доступен русский язык. Другие языки добавим позже.",
+    premium: "NEBULA Premium пока готовится к запуску.",
+    business: "NEBULA для бизнеса пока находится в разработке.",
+    gift: "Отправка подарков появится после подключения каталога NOVA Gifts.",
+    help: "Поддержка NEBULA: раздел помощи готовится.",
+    faq: "Ответы на частые вопросы скоро появятся здесь.",
+    features: "Новые возможности NEBULA добавляются постепенно."
+  };
+  toast(messages[key] || "Раздел скоро появится");
+}
+
 function fillProfileForm() {
   if (!me) return;
   renderAvatar(document.getElementById("my-avatar-preview"), me, me.name); renderAvatar($("nav-av"), me, me.name);
@@ -1410,6 +1475,8 @@ function fillProfileForm() {
   document.getElementById("set-sound").checked = me.sound !== false;
   document.getElementById("set-hide").checked = !!me.hideContact;
   renderThemeUI(); renderPushUI(); renderMusicUI(); pinUI();
+  document.body.classList.toggle("energy-save", !!me.energySave);
+  if ($("energy-state")) $("energy-state").textContent = me.energySave ? "Вкл." : "Выкл.";
 }
 
 function uploadAvatar(e) {
@@ -3275,6 +3342,7 @@ function novaTab(tab) { const gifts=tab==="gifts"; $("nova-tab-code").classList.
 function novaRenderWallet(w={}) {
   const promo=Number(w.promoStars||0), paid=Number(w.purchasedStars||0), total=promo+paid;
   $("nova-total").textContent=total.toLocaleString("ru-RU")+" ✦";
+  if ($("menu-stars")) $("menu-stars").textContent=total.toLocaleString("ru-RU")+" ✦";
   $("nova-promo-balance").textContent="Промо: "+promo.toLocaleString("ru-RU");
   $("nova-paid-balance").textContent="Покупки: "+paid.toLocaleString("ru-RU");
   $("nova-profile-balance").textContent=total.toLocaleString("ru-RU")+" ✦";
