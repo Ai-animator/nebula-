@@ -316,6 +316,14 @@
   .st-bars{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
   .st-bars i{flex:1;height:3px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden} .st-bars i b{display:block;height:100%;width:0;background:#fff} .st-bars i.done b{width:100%}
   @keyframes stfill{to{width:100%}}
+  .st-bottom{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.78));display:flex;flex-direction:column;gap:12px}
+  .st-reactions{display:flex;justify-content:space-between;gap:7px;max-width:430px;margin:0 auto;width:100%}
+  .st-reactions button{width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(12px);font-size:21px;cursor:pointer;transition:transform .18s,background .18s}
+  .st-reactions button:active{transform:scale(.82);background:rgba(255,255,255,.28)}
+  .st-stats{min-height:16px;text-align:center;color:rgba(255,255,255,.82);font-size:11px;text-shadow:0 1px 5px #000}
+  .st-head .back-btn{background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.2);color:#fff}
+  .st-media img,.st-media video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+  .st-media video{background:#000}
   .st-head{position:absolute;top:calc(22px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:3;text-shadow:0 1px 6px #000}
   .st-head .avatar{width:38px;height:38px;border-radius:50%!important;font-size:14px} .st-head>div:nth-child(2){flex:1;display:flex;flex-direction:column;font-size:14px} .st-head small{opacity:.75}
   /* звонок на весь экран */
@@ -762,7 +770,7 @@
 <input type="file" id="music-in" accept="audio/*" class="hidden" onchange="uploadMusic(this)">
 <input type="file" id="chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('chat', this)">
 <input type="file" id="global-chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('global', this)">
-<div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div></div>
+<div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div><div class="st-bottom" id="st-bottom"><div class="st-reactions"><button type="button" onclick="reactStory(this.textContent)">❤️</button><button type="button" onclick="reactStory(this.textContent)">😂</button><button type="button" onclick="reactStory(this.textContent)">🔥</button><button type="button" onclick="reactStory(this.textContent)">👏</button><button type="button" onclick="reactStory(this.textContent)">😮</button><button type="button" onclick="reactStory(this.textContent)">😢</button></div><div class="st-stats" id="st-stats"></div></div></div>
 
 <div class="profile-section-page hidden" id="profile-section-page"><div class="profile-section-head"><button type="button" onclick="closeProfileSection()" aria-label="Назад">←</button><strong id="profile-section-title">Раздел</strong></div><div class="profile-section-body" id="profile-section-body"></div></div>
 <div class="modal-back hidden" id="modal-peer" onclick="if(event.target===this)this.classList.add('hidden')">
@@ -2875,6 +2883,8 @@ window.addEventListener("hashchange", () => joinFromHash());
 const STORY_TOPIC = "nebula_stories_v1";
 let stories = [], stKey = "", sv = null;
 const delSt = new Set();
+const storyViews = new Map(), storyReactions = new Map();
+let storyPaused = false, storyRemaining = 0, storyStarted = 0;
 function canSeeStory(s) { if (!me || !s || delSt.has(s.id)) return false; if (s.fromId === me.id) return true; return !isBlocked(s.fromId) && Object.values(chats || {}).some(c => c && c.peerId === s.fromId); }
 const seenSt = new Set((() => { try { return JSON.parse(localStorage.getItem("nb_sst") || "[]"); } catch (e) { return []; } })());
 function storyForm() {
@@ -2908,9 +2918,12 @@ async function syncStories() {
   for (const p of pk) if (p && p.type === "story_del" && p.id && p.fromId && String(p.id).startsWith(p.fromId + "_")) delSt.add(p.id);
   if (stories.some(s => delSt.has(s.id))) { stories = stories.filter(s => !delSt.has(s.id)); ch = true; }
   for (const p of pk) {
-    if (!p || p.type !== "story" || !/^(image|video)\//.test(p.mime || "") || stories.some(s => s.id === p.id) || !canSeeStory(p)) continue;
-    const src = p.data ? URL.createObjectURL(new Blob([unb64(p.data)], { type: p.mime })) : (String(p.url).startsWith(RELAY + "/") ? p.url : "");
-    if (src) { stories.push({ id: p.id, fromId: p.fromId, name: p.name, ts: p.ts, kind: p.kind === "video" ? "video" : "image", src }); ch = true; }
+    if(!p)continue;
+    if(p.type==="story_view"&&p.storyId&&p.fromId&&p.fromId!==p.ownerId){const set=storyViews.get(p.storyId)||new Set();set.add(p.fromId);storyViews.set(p.storyId,set);}
+    if(p.type==="story_react"&&p.storyId&&p.fromId&&p.emoji){const arr=storyReactions.get(p.storyId)||[];arr.push({fromId:p.fromId,emoji:p.emoji,ts:p.ts||0});storyReactions.set(p.storyId,arr.slice(-100));}
+    if(p.type!=="story"||!/^(image|video)\//.test(p.mime||"")||stories.some(s=>s.id===p.id)||!canSeeStory(p))continue;
+    const src=p.data?URL.createObjectURL(new Blob([unb64(p.data)],{type:p.mime})):(String(p.url).startsWith(RELAY+"/")?p.url:"");
+    if(src){stories.push({id:p.id,fromId:p.fromId,name:p.name,ts:p.ts,kind:p.kind==="video"?"video":"image",src});ch=true;}
   }
   if (ch) renderStories();
 }
@@ -2932,14 +2945,24 @@ function openStories(uid) {
   $("story-ui").classList.remove("hidden"); showStory();
 }
 function showStory() {
-  clearTimeout(sv.tm); const s = sv.list[sv.i]; seenSt.add(s.id); try { localStorage.setItem("nb_sst", JSON.stringify([...seenSt].slice(-300))); } catch (e) {}
-  renderAvatar($("st-av"), directory[s.fromId] || { name: s.name, color: "#6366f1" }, s.name); $("st-name").textContent = s.fromId === me.id ? "Вы" : s.name; $("st-time").textContent = fmtT(s.ts); $("st-del").classList.toggle("hidden", s.fromId !== me.id);
-  $("st-bars").innerHTML = sv.list.map((x, k) => `<i class="${k < sv.i ? "done" : ""}"><b id="stb-${k}"></b></i>`).join("");
-  const m = $("st-media"), bar = $("stb-" + sv.i), go = d => { bar.style.animation = "stfill " + d + "s linear forwards"; };
-  if (s.kind === "video") { m.innerHTML = `<video src="${esc(s.src)}" autoplay playsinline></video>`; const v = m.firstChild; v.onloadedmetadata = () => go(v.duration || 8); v.onended = () => stStep(1); v.onerror = () => stStep(1); v.play().catch(() => {}); }
-  else { m.innerHTML = `<img src="${esc(s.src)}" alt="">`; go(5); sv.tm = setTimeout(() => stStep(1), 5000); }
+  clearTimeout(sv.tm);storyPaused=false;storyRemaining=0;storyStarted=0;
+  const s=sv.list[sv.i];seenSt.add(s.id);
+  try{localStorage.setItem("nb_sst",JSON.stringify([...seenSt].slice(-300)));}catch(e){}
+  if(s.fromId!==me.id)publishPacket(STORY_TOPIC,{type:"story_view",storyId:s.id,ownerId:s.fromId,fromId:me.id,ts:Date.now()});
+  renderAvatar($("st-av"),directory[s.fromId]||{name:s.name,color:"#6366f1"},s.name);
+  $("st-name").textContent=s.fromId===me.id?"Вы":s.name;$("st-time").textContent=fmtT(s.ts);$("st-del").classList.toggle("hidden",s.fromId!==me.id);
+  $("st-bars").innerHTML=sv.list.map((x,k)=>'<i class="'+(k<sv.i?"done":"")+'"><b id="stb-'+k+'"></b></i>').join("");
+  const views=storyViews.get(s.id),reactions=storyReactions.get(s.id)||[];
+  $("st-stats").textContent=s.fromId===me.id?"◉ "+(views?views.size:0)+" просмотров · "+reactions.length+" реакций":"Удерживайте экран, чтобы поставить на паузу";
+  const m=$("st-media"),bar=$("stb-"+sv.i);
+  const go=d=>{storyRemaining=d*1000;storyStarted=Date.now();bar.style.animation="stfill "+d+"s linear forwards";sv.tm=setTimeout(()=>stStep(1),storyRemaining);};
+  if(s.kind==="video"){m.innerHTML='<video src="'+esc(s.src)+'" autoplay playsinline></video>';const v=m.firstChild;v.onloadedmetadata=()=>{if(!storyPaused)go(Math.min(60,v.duration||8));};v.onended=()=>stStep(1);v.onerror=()=>stStep(1);v.play().catch(()=>{});}
+  else{m.innerHTML='<img src="'+esc(s.src)+'" alt="">';go(5);}
 }
-function stStep(d) { if (!sv) return; sv.i = Math.max(0, sv.i + d); if (sv.i >= sv.list.length) return closeStories(); showStory(); }
+function storyPause(){if(!sv||storyPaused)return;storyPaused=true;if(sv.tm)clearTimeout(sv.tm);if(storyRemaining&&storyStarted)storyRemaining=Math.max(0,storyRemaining-(Date.now()-storyStarted));const b=$("stb-"+sv.i);if(b)b.style.animationPlayState="paused";const v=$("st-media").querySelector("video");if(v)v.pause();}
+function storyResume(){if(!sv||!storyPaused)return;storyPaused=false;const b=$("stb-"+sv.i);if(b)b.style.animationPlayState="running";const v=$("st-media").querySelector("video");if(v){v.play().catch(()=>{});return;}storyStarted=Date.now();sv.tm=setTimeout(()=>stStep(1),storyRemaining||100);}
+async function reactStory(emoji){if(!sv||sv.list[sv.i].fromId===me.id)return;const s=sv.list[sv.i],ts=Date.now();await publishPacket(STORY_TOPIC,{type:"story_react",storyId:s.id,ownerId:s.fromId,fromId:me.id,emoji,ts});const arr=storyReactions.get(s.id)||[];arr.push({fromId:me.id,emoji,ts});storyReactions.set(s.id,arr);$("st-stats").textContent="Вы отправили реакцию "+emoji+" ✓";toast("Реакция отправлена "+emoji);}
+function stStep(d){if(!sv)return;clearTimeout(sv.tm);const v=$("st-media").querySelector("video");if(v)v.pause();sv.i=Math.max(0,sv.i+d);if(sv.i>=sv.list.length)return closeStories();showStory();}
 async function deleteStory() {
   if (!sv || !me) return; const s = sv.list[sv.i]; if (!s || s.fromId !== me.id) return;
   clearTimeout(sv.tm); if (!confirm("Удалить эту историю?")) { showStory(); return; }
@@ -2949,7 +2972,7 @@ async function deleteStory() {
   if (!sv.list.length) return closeStories();
   sv.i = Math.min(sv.i, sv.list.length - 1); showStory();
 }
-function closeStories() { if (sv) clearTimeout(sv.tm); sv = null; $("st-media").innerHTML = ""; $("story-ui").classList.add("hidden"); stKey = ""; renderStories(); }
+function closeStories(){if(sv)clearTimeout(sv.tm);const v=$("st-media").querySelector("video");if(v)v.pause();storyPaused=false;sv=null;$("st-media").innerHTML="";$("story-ui").classList.add("hidden");stKey="";renderStories();}
 
 /* ===== Музыка в профиле ===== */
 async function musicSrc(u) {
