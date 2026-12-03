@@ -610,6 +610,17 @@
 @keyframes novaMystery3D{0%,100%{transform:perspective(650px) translateY(2px) rotateX(-10deg) rotateY(-16deg)}50%{transform:perspective(650px) translateY(-12px) translateZ(25px) rotateX(10deg) rotateY(18deg) scale(1.08)}}
 @media(prefers-reduced-motion:reduce){.nebula-gift-hero-emoji,.nova-send-gift-art span,.nebula-gift-msg-emoji{animation:none!important}}
 
+
+/* Actual WebGL gift objects */
+.nova-gift-3d{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;perspective:none!important;transform:none!important}
+.nova-gift-3d canvas{display:block;width:100%;height:100%;outline:0}
+.nova-send-gift-art{height:94px!important;min-height:94px;overflow:visible!important}
+.nova-send-gift-art .nova-gift-3d{inset:0}
+.nebula-gift-hero{position:relative!important;overflow:visible}
+.nebula-gift-hero .nova-gift-3d{inset:0}
+.nebula-gift-hero .nova-gift-3d canvas{filter:drop-shadow(0 18px 18px #0008)}
+.nova-gift-3d-ready>span,.nova-gift-3d-ready>.nebula-gift-hero-emoji{opacity:0!important}
+
 </style>
 </head>
 <body>
@@ -2533,9 +2544,10 @@ function novaGiftFly(giftId="nova-comet",giftName="Космические ком
   const old=document.querySelector(".nebula-gift-overlay");if(old)old.remove();
   const motion=novaGiftMotionClass(giftId,giftName,giftIcon);
   const layer=document.createElement("div");layer.className="nebula-gift-overlay motion-"+motion;
-  const art=giftId==="nova-comet"?NOVA_COMET_SVG:'<span class="nebula-gift-hero-emoji">'+esc(giftIcon||"🎁")+'</span>';
+  const art='<span class="nebula-gift-hero-emoji">'+esc(giftIcon||"🎁")+'</span><div class="nova-gift-3d" data-nova-gift-3d="'+motion+'" data-gift-id="'+esc(giftId)+'"></div>';
   layer.innerHTML='<div class="nebula-gift-scene motion-'+motion+'"><button type="button" class="nebula-gift-close" aria-label="Закрыть">×</button><div class="nebula-gift-aura"></div><div class="nebula-gift-orbit orbit-a"></div><div class="nebula-gift-orbit orbit-b"></div><div class="nebula-gift-particles"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div><div class="nebula-gift-hero">'+art+'</div><div class="nebula-gift-reveal-title">'+esc(giftName)+'</div><div class="nebula-gift-reveal-sub">'+esc(caption)+'</div><div class="nebula-gift-sign">NEBULA <span>✦</span> NOVA</div></div>';
   document.body.appendChild(layer);
+  const hero3d=layer.querySelector("[data-nova-gift-3d]");if(hero3d)novaMountGift3D(hero3d,motion);
   const close=()=>layer.remove();layer.querySelector(".nebula-gift-close").addEventListener("click",close);
   layer.addEventListener("click",e=>{if(e.target===layer)close();});
   const onKey=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",onKey);}};
@@ -2552,9 +2564,10 @@ function renderNovaGiftPicker(){
     const id=String(g.gift_id||""),count=owned[id]||0,price=Number(g.price||0);
     const action=count>0?"Отправить из коллекции":"Купить и отправить · "+price.toLocaleString("ru-RU")+" ✦";
     const disabled=count===0&&balance<price;
-    return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'"><span>'+esc(g.icon||"🎁")+'</span></div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
+    return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'"><span>'+esc(g.icon||"🎁")+'</span><div class="nova-gift-3d" data-nova-gift-3d data-gift-id="'+esc(id)+'" data-nova-gift-3d="'+novaGiftMotionClass(id,g.name,g.icon)+'"></div></div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
   }).join("");
   root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Выбери подарок для собеседника</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div><div class="nova-send-gift-balance">Твой баланс <b>'+balance.toLocaleString("ru-RU")+' ✦</b></div><div class="nova-send-gift-grid">'+(cards||'<div class="nova-send-gift-empty">Каталог подарков пока пуст</div>')+'</div><div class="nova-send-gift-foot">Подарок появится в коллекции получателя</div></div>';
+  root.querySelectorAll('.nova-send-gift-card').forEach(card=>{const host=card.querySelector('[data-nova-gift-3d]');if(host)novaMountGift3D(host,host.dataset.novaGift3d||'mystery');});
 }
 async function openNovaGiftPicker(){
   if(!activeChat||!me)return toast("Сначала откройте чат");
@@ -3926,6 +3939,127 @@ async function createNovaPromo(){
     else if (!me) syncDirectory();
   });
 })();
+
+
+/* Procedural true-3D NOVA gifts (Three.js/WebGL) */
+let novaThreePromise=null;
+function novaLoadThree(){
+  if(window.THREE)return Promise.resolve(window.THREE);
+  if(novaThreePromise)return novaThreePromise;
+  novaThreePromise=new Promise((resolve,reject)=>{
+    const sc=document.createElement("script");sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";sc.async=true;
+    sc.onload=()=>window.THREE?resolve(window.THREE):reject(new Error("Three.js не загрузился"));
+    sc.onerror=()=>reject(new Error("Не удалось загрузить 3D-движок"));
+    document.head.appendChild(sc);
+  });
+  return novaThreePromise;
+}
+function novaBuildGiftMesh(T,type){
+  const root=new T.Group(),mat=(color,metalness=.15,roughness=.28,emissive=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive:color,emissiveIntensity:emissive});
+  const add=(geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);root.add(o);return o;};
+  const gold=mat(0xe9ad38,.78,.2,.08),lightGold=mat(0xffd979,.65,.18,.12),dark=mat(0x34204f,.45,.22,.12),glow=mat(0x7dd3fc,.25,.12,.55);
+  if(type==="crystal"){
+    const g=new T.IcosahedronGeometry(1.12,0),m=new T.MeshPhysicalMaterial({color:0x9b7bff,metalness:.22,roughness:.12,clearcoat:1,clearcoatRoughness:.05,emissive:0x4422aa,emissiveIntensity:.3,flatShading:true});
+    add(g,m,0,0,0,.12,.2,.08);add(new T.OctahedronGeometry(.25,0),mat(0xc9f6ff,.2,.08,.8),0,.1,.78);
+  } else if(type==="bloom"){
+    const stem=mat(0x28784b,.15,.55),leaf=mat(0x39a765,.1,.38),petals=[0xc71948,0xe52e59,0xf15b78,0x9e123f].map(c=>mat(c,.08,.3,.06));
+    add(new T.CylinderGeometry(.035,.055,1.7,10),stem,0,-.55,0,0,0,-.08);
+    for(let i=0;i<3;i++){const l=add(new T.SphereGeometry(1,16,12),leaf,(i%2?-.32:.3),-.55+i*.28,0,0,0,(i%2?-.65:.65));l.scale.set(.32,.11,.08);}
+    const blossom=new T.Group();root.add(blossom);
+    for(let layer=0;layer<3;layer++){
+      const n=layer===0?8:layer===1?7:5,rad=layer===0?.48:layer===1?.34:.2;
+      for(let i=0;i<n;i++){
+        const a=i*Math.PI*2/n+layer*.35;
+        const p=new T.Mesh(new T.SphereGeometry(1,18,14),petals[(i+layer)%petals.length]);
+        p.scale.set(layer===0?.28:.23,layer===0?.43:.34,.105);
+        p.position.set(Math.cos(a)*rad,.32+layer*.09,Math.sin(a)*rad);
+        p.rotation.set(-.25,0,-Math.cos(a)*.35);p.rotation.y=a;
+        blossom.add(p);
+      }
+    }
+    const core=new T.Mesh(new T.SphereGeometry(.19,20,16),mat(0xffc15c,.3,.22,.1));core.position.y=.56;blossom.add(core);
+    root.userData.blossom=blossom;
+  } else if(type==="heart"){
+    const sh=new T.Shape();sh.moveTo(0,-.8);sh.bezierCurveTo(-1.35,.05,-.9,1.15,-.12,.8);sh.bezierCurveTo(.35,1.35,1.35,1.05,1.05,.2);sh.bezierCurveTo(.9,-.2,.35,-.55,0,-.8);
+    const geo=new T.ExtrudeGeometry(sh,{depth:.38,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.12,bevelThickness:.12,curveSegments:24});
+    geo.center();add(geo,new T.MeshPhysicalMaterial({color:0xf32f69,metalness:.18,roughness:.16,clearcoat:1,emissive:0x9b123e,emissiveIntensity:.2}),0,0,0);
+  } else if(type==="rocket"||type==="comet"){
+    if(type==="comet"){
+      add(new T.SphereGeometry(.48,32,24),new T.MeshPhysicalMaterial({color:0xf9a8d4,metalness:.2,roughness:.16,emissive:0xe879f9,emissiveIntensity:.55}),.2,0,0);
+      const tail=add(new T.ConeGeometry(.38,1.65,32,1,true),new T.MeshBasicMaterial({color:0x8b5cf6,transparent:true,opacity:.38,side:T.DoubleSide}),-.75,-.05,0,0,0,Math.PI/2);
+      add(new T.ConeGeometry(.19,1.15,24,1,true),new T.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.48,side:T.DoubleSide}),-.62,-.05,0,0,0,Math.PI/2);
+    }else{
+      add(new T.CylinderGeometry(.34,.28,1.25,32),mat(0xb9c6e8,.72,.2),0,-.05,0);
+      add(new T.ConeGeometry(.34,.62,32),mat(0xf43f5e,.5,.2),0,.88,0);
+      add(new T.CylinderGeometry(.13,.25,.42,24),mat(0x38bdf8,.5,.18,.15),0,-.88,0);
+      for(let i=0;i<3;i++){const a=i*Math.PI*2/3;add(new T.ConeGeometry(.22,.62,3),mat(0x7c3aed,.45,.25),Math.cos(a)*.29,-.48,Math.sin(a)*.29,0,0,-a);}
+      add(new T.SphereGeometry(.16,24,16),glow,0,.18,.285);
+    }
+  } else if(type==="crown"){
+    add(new T.CylinderGeometry(.78,.86,.25,48,1,false),gold,0,-.42,0);
+    add(new T.TorusGeometry(.78,.07,12,48),lightGold,0,-.28,0);
+    for(let i=0;i<5;i++){const a=(i/5)*Math.PI*2;const x=Math.cos(a)*.65,z=Math.sin(a)*.65;
+      add(new T.ConeGeometry(.19,.8,5),gold,x,.02,z,0,0,-Math.cos(a)*.28);
+      add(new T.SphereGeometry(.12,18,14),mat(i%2?0x67e8f9:0xe879f9,.35,.12,.25),x,.45,z);
+    }
+    add(new T.CylinderGeometry(.72,.72,.16,48),lightGold,0,-.18,0);
+  } else if(type==="planet"){
+    add(new T.SphereGeometry(.78,48,36),new T.MeshPhysicalMaterial({color:0x6554c0,metalness:.22,roughness:.32,clearcoat:.6,emissive:0x24115e,emissiveIntensity:.25}));
+    const ring=add(new T.TorusGeometry(1.18,.105,16,100),new T.MeshStandardMaterial({color:0xf0b7ff,metalness:.72,roughness:.22,emissive:0x8b5cf6,emissiveIntensity:.25}),0,0,0,Math.PI/2.65,.18,.1);
+    const ring2=add(new T.TorusGeometry(1.36,.035,10,100),mat(0x7dd3fc,.65,.2,.3),0,0,0,Math.PI/2.65,.18,.1);
+  } else if(type==="star"){
+    const sh=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?1.12:.5,x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?sh.moveTo(x,y):sh.lineTo(x,y);}sh.closePath();
+    const geo=new T.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:true,bevelSegments:4,bevelSize:.09,bevelThickness:.08});geo.center();
+    add(geo,new T.MeshPhysicalMaterial({color:0xffd34d,metalness:.65,roughness:.19,clearcoat:1,emissive:0xffa500,emissiveIntensity:.2}));
+  } else {
+    add(new T.BoxGeometry(1.1,1.1,1.1),gold,0,0,0,.12,.2,.08);
+    add(new T.TorusGeometry(.78,.09,12,48),lightGold,0,.05,0);
+  }
+  root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
+  return root;
+}
+function novaMountGift3D(el,type){
+  if(!el||el.dataset.webglMounted==="1")return;
+  el.dataset.webglMounted="1";
+  novaLoadThree().then(T=>{
+    if(!el.isConnected)return;
+    const w=Math.max(80,el.clientWidth||180),h=Math.max(70,el.clientHeight||180);
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,w/h,.1,100);camera.position.set(0,.15,6.2);camera.lookAt(0,0,0);
+    const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;
+    renderer.setClearColor(0x000000,0);el.appendChild(renderer.domElement);el.classList.add("nova-gift-3d-ready");
+    scene.add(new T.HemisphereLight(0xddeeff,0x24113d,1.35));
+    const key=new T.DirectionalLight(0xffffff,2.1);key.position.set(3,4,5);scene.add(key);
+    const rim=new T.PointLight(0x9b7bff,2.2,12);rim.position.set(-3,1,2);scene.add(rim);
+    const fill=new T.PointLight(0x67e8f9,1.3,10);fill.position.set(2,-2,3);scene.add(fill);
+    const object=novaBuildGiftMesh(T,type);scene.add(object);
+    const scale=Math.min(1.48,Math.max(.78,h/170));object.scale.setScalar(scale);
+    let frame=0,alive=true,base=0;
+    const draw=()=>{
+      if(!alive)return;
+      if(!el.isConnected){alive=false;renderer.dispose();return;}
+      frame++;
+      const t=frame*.016;
+      object.rotation.y=(type==="planet"?t*.52:Math.sin(t*.62)*.24);
+      object.rotation.x=Math.sin(t*.8)*.1;
+      object.position.y=Math.sin(t*1.35)*.10;
+      if(type==="crystal")object.rotation.y=t*.8;
+      if(type==="planet")object.rotation.z=.12;
+      if(type==="bloom"&&object.userData.blossom){object.userData.blossom.rotation.y=Math.sin(t*.8)*.2;object.userData.blossom.scale.setScalar(1+Math.sin(t*1.4)*.025);}
+      if(type==="heart")object.scale.setScalar(scale*(1+Math.max(0,Math.sin(t*2.5))*.045));
+      if(type==="rocket")object.rotation.z=-.12+Math.sin(t*1.1)*.08;
+      if(type==="comet")object.rotation.z=Math.sin(t*.7)*.12;
+      renderer.render(scene,camera);requestAnimationFrame(draw);
+    };
+    draw();
+    if(window.ResizeObserver){const ro=new ResizeObserver(()=>{if(!el.isConnected){ro.disconnect();alive=false;renderer.dispose();return;}const nw=Math.max(80,el.clientWidth||w),nh=Math.max(70,el.clientHeight||h);camera.aspect=nw/nh;camera.updateProjectionMatrix();renderer.setSize(nw,nh,false);});ro.observe(el);}
+  }).catch(err=>{console.warn("NOVA 3D fallback:",err);el.dataset.webglMounted="";});
+}
+function novaMountGift3DIn(root){
+  if(!root)return;
+  root.querySelectorAll("[data-nova-gift-3d]").forEach(el=>novaMountGift3D(el,el.dataset.novaGift3d||"mystery"));
+}
+
 </script>
 
 <div class="nova-modal hidden" id="nova-modal" onclick="if(event.target===this)closeNova()"><section class="nova-panel">
