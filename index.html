@@ -114,6 +114,12 @@
 
   .err { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; text-align: center; }
 
+  .profile-section-page { position:fixed; z-index:140; inset:0; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 18px); background:var(--bg); overflow-y:auto; }
+  .profile-section-head { display:flex; align-items:center; gap:12px; padding:8px 0 18px; border-bottom:1px solid var(--border); margin-bottom:16px; }
+  .profile-section-head button { border:0; background:var(--surface-2); color:var(--text); border-radius:12px; width:40px; height:40px; font-size:22px; }
+  .profile-section-head strong { font-size:18px; }
+  .profile-section-body { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:15px; }
+  .profile-section-body .remember-row { margin:0 0 12px; }
   .profile-menu { margin:14px 0 20px; padding:4px 12px; border:1px solid var(--border); border-radius:17px; background:rgba(255,255,255,.025); overflow:hidden; }
   .profile-menu button { display:flex; align-items:center; gap:12px; width:100%; min-height:47px; padding:8px 2px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
   .profile-menu button:last-child { border-bottom:0; }
@@ -596,28 +602,6 @@
   <div class="screen hidden" id="screen-profile">
     <div class="card">
       <button type="button" class="nova-launch" onclick="openNova()"><span class="nova-mark">✦</span><span><strong>NOVA Stars</strong><small>Промокоды, подарки и баланс</small></span><span class="nova-count" id="nova-profile-balance">— ✦</span></button>
-      <div class="profile-menu" aria-label="Разделы NEBULA">
-        <button type="button" onclick="profileMenuAction('favorites')"><span>⭐</span><b>Избранное</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('calls')"><span>📞</span><b>Недавние звонки</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('devices')"><span>📱</span><b>Устройства</b><small>1</small><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('folders')"><span>🗂</span><b>Папки с чатами</b><i>›</i></button>
-        <div class="profile-menu-gap"></div>
-        <button type="button" onclick="profileMenuAction('notifications')"><span>🔔</span><b>Уведомления и звуки</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('privacy')"><span>🔒</span><b>Конфиденциальность</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('data')"><span>💾</span><b>Данные и память</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('appearance')"><span>🎨</span><b>Оформление</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('energy')"><span>🔋</span><b>Энергосбережение</b><small id="energy-state">Выкл.</small><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('language')"><span>🌐</span><b>Язык</b><small>Русский</small><i>›</i></button>
-        <div class="profile-menu-gap"></div>
-        <button type="button" onclick="profileMenuAction('premium')"><span>✦</span><b>NEBULA Premium</b><i>›</i></button>
-        <button type="button" onclick="openNova()"><span>⭐</span><b>Мои звёзды</b><small id="menu-stars">—</small><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('business')"><span>💼</span><b>NEBULA для бизнеса</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('gift')"><span>🎁</span><b>Отправить подарок</b><i>›</i></button>
-        <div class="profile-menu-gap"></div>
-        <button type="button" onclick="profileMenuAction('help')"><span>❔</span><b>Помощь</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('faq')"><span>💬</span><b>Вопросы о NEBULA</b><i>›</i></button>
-        <button type="button" onclick="profileMenuAction('features')"><span>✨</span><b>Возможности NEBULA</b><i>›</i></button>
-      </div>
       <div class="profile-cover" id="my-cover-preview">
         <button type="button" class="profile-cover-btn" onclick="$('profile-cover-in').click()">🖼 Обложка</button>
       </div>
@@ -671,6 +655,30 @@
       <label class="remember-row"><span>🔒 Скрыть телефон/email от других</span><input type="checkbox" id="set-hide" onchange="setPref('hideContact', this.checked)"></label>
       <div class="err" id="prof-msg" style="color:var(--ok);margin-bottom:10px;"></div>
       <button type="button" class="btn btn-primary" onclick="saveProfile()" style="margin-bottom:8px;">Сохранить профиль</button>
+
+      <div class="profile-menu" aria-label="Разделы NEBULA">
+        <button type="button" onclick="profileMenuAction('favorites')"><span>⭐</span><b>Избранное</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('calls')"><span>📞</span><b>Недавние звонки</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('devices')"><span>📱</span><b>Устройства</b><small>1</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('folders')"><span>🗂</span><b>Папки с чатами</b><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('notifications')"><span>🔔</span><b>Уведомления и звуки</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('privacy')"><span>🔒</span><b>Конфиденциальность</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('data')"><span>💾</span><b>Данные и память</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('appearance')"><span>🎨</span><b>Оформление</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('energy')"><span>🔋</span><b>Энергосбережение</b><small id="energy-state">Выкл.</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('language')"><span>🌐</span><b>Язык</b><small>Русский</small><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('premium')"><span>✦</span><b>NEBULA Premium</b><i>›</i></button>
+        <button type="button" onclick="openNova()"><span>⭐</span><b>Мои звёзды</b><small id="menu-stars">—</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('business')"><span>💼</span><b>NEBULA для бизнеса</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('gift')"><span>🎁</span><b>Отправить подарок</b><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('help')"><span>❔</span><b>Помощь</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('faq')"><span>💬</span><b>Вопросы о NEBULA</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('features')"><span>✨</span><b>Возможности NEBULA</b><i>›</i></button>
+      </div>
+
       <div class="section-label" style="margin-top:18px">🎵 Музыка в профиле</div><div id="music-box"></div>
       <div class="section-label" style="margin-top:18px">🎨 Оформление</div><div id="theme-box"></div>
       <div class="section-label" style="margin-top:18px">🖼 Фон всех чатов</div>
@@ -752,6 +760,8 @@
 <input type="file" id="chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('chat', this)">
 <input type="file" id="global-chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('global', this)">
 <div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div></div>
+
+<div class="profile-section-page hidden" id="profile-section-page"><div class="profile-section-head"><button type="button" onclick="closeProfileSection()" aria-label="Назад">←</button><strong id="profile-section-title">Раздел</strong></div><div class="profile-section-body" id="profile-section-body"></div></div>
 <div class="modal-back hidden" id="modal-peer" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-card" style="text-align:center;">
     <div class="profile-cover small" id="mp-cover"></div>
@@ -1427,35 +1437,50 @@ function renderAvatar(el, userObj, fallbackName) {
 }
 
 function profileMenuAction(key) {
-  const jump = id => { const el = $(id); if (el) { el.scrollIntoView({ behavior: "smooth", block: "center" }); el.animate([{ outline: "2px solid var(--accent)" }, { outline: "2px solid transparent" }], { duration: 1100 }); } };
   if (key === "favorites") {
     const id = "saved_" + me.id;
     if (!chats[id]) chats[id] = { id, type: "saved", title: "Избранное", messages: [], updatedAt: Date.now() };
     persistState(); openChatById(id); return;
   }
   if (key === "calls") { switchTab("calls"); return; }
-  if (key === "notifications") { jump("push-box"); return; }
-  if (key === "privacy") { jump("set-hide"); return; }
-  if (key === "appearance") { jump("theme-box"); return; }
+  if (key === "stars") { openNova(); return; }
   if (key === "energy") {
     me.energySave = !me.energySave; persistState();
     document.body.classList.toggle("energy-save", !!me.energySave);
     const el = $("energy-state"); if (el) el.textContent = me.energySave ? "Вкл." : "Выкл.";
     toast(me.energySave ? "Энергосбережение включено" : "Энергосбережение выключено"); return;
   }
-  const messages = {
-    devices: "Список подключённых устройств пока не подключён к серверу NEBULA.",
-    folders: "Папки чатов появятся в следующем обновлении.",
-    data: "Управление кэшем и памятью пока находится в разработке.",
-    language: "Сейчас доступен русский язык. Другие языки добавим позже.",
-    premium: "NEBULA Premium пока готовится к запуску.",
-    business: "NEBULA для бизнеса пока находится в разработке.",
-    gift: "Отправка подарков появится после подключения каталога NOVA Gifts.",
-    help: "Поддержка NEBULA: раздел помощи готовится.",
-    faq: "Ответы на частые вопросы скоро появятся здесь.",
-    features: "Новые возможности NEBULA добавляются постепенно."
+  openProfileSection(key);
+}
+function closeProfileSection() {
+  const page = $("profile-section-page");
+  if (page) page.classList.add("hidden");
+}
+function openProfileSection(key) {
+  const titles = {
+    devices:"Устройства", folders:"Папки с чатами", notifications:"Уведомления и звуки",
+    privacy:"Конфиденциальность", data:"Данные и память", appearance:"Оформление",
+    language:"Язык", premium:"NEBULA Premium", business:"NEBULA для бизнеса",
+    gift:"Отправить подарок", help:"Помощь", faq:"Вопросы о NEBULA", features:"Возможности NEBULA"
   };
-  toast(messages[key] || "Раздел скоро появится");
+  const page=$("profile-section-page"), title=$("profile-section-title"), body=$("profile-section-body");
+  if(!page||!title||!body) return;
+  title.textContent=titles[key]||"Раздел NEBULA";
+  let html="";
+  if(key==="notifications") html='<div class="remember-row"><span>🔔 Уведомления о сообщениях и приглашениях</span><input type="checkbox" id="section-notif" '+(me.notif!==false?'checked':'')+' onchange="setPref(\'notif\',this.checked)"></div><div class="remember-row"><span>🔊 Звук уведомлений</span><input type="checkbox" id="section-sound" '+(me.sound!==false?'checked':'')+' onchange="setPref(\'sound\',this.checked)"></div><div style="margin-top:14px"><b>Push-уведомления</b><div id="section-push-box"></div></div>';
+  else if(key==="privacy") html='<div class="remember-row"><span>🔒 Скрыть телефон/email от других</span><input type="checkbox" id="section-hide" '+(!!me.hideContact?'checked':'')+' onchange="setPref(\'hideContact\',this.checked)"></div><p style="color:var(--muted);font-size:13px">Контактные данные будут скрыты от других пользователей.</p>';
+  else if(key==="appearance") html='<div id="section-theme-box"></div><div style="margin-top:18px"><b>Фон всех чатов</b><button type="button" class="btn btn-ghost" style="margin-top:10px" onclick="$(\'global-chat-bg-in\').click()">Выбрать общий фон</button><button type="button" class="btn btn-ghost" style="margin-top:8px" onclick="clearChatBackground(\'global\')">Сбросить общий фон</button></div>';
+  else if(key==="language") html='<p>Текущий язык интерфейса: <b>Русский</b>.</p><p style="color:var(--muted);font-size:13px">Другие языки появятся в следующих обновлениях.</p>';
+  else if(key==="premium") html='<div style="font-size:28px;margin-bottom:8px">✦</div><b>NEBULA Premium</b><p style="color:var(--muted);font-size:13px">Премиум-возможности готовятся к запуску.</p>';
+  else if(key==="gift") html='<div style="font-size:28px;margin-bottom:8px">🎁</div><b>NOVA Gifts</b><p style="color:var(--muted);font-size:13px">Каталог подарков подключим после подготовки изображений подарков.</p>';
+  else {
+    const messages={devices:"Здесь будет список устройств, на которых выполнен вход в NEBULA.",folders:"Здесь появятся папки для сортировки чатов.",data:"Здесь появятся управление хранилищем, кэшем и памятью.",business:"Инструменты NEBULA для бизнеса готовятся к разработке.",help:"Раздел поддержки NEBULA готовится.",faq:"Ответы на частые вопросы появятся здесь.",features:"Здесь будет каталог возможностей NEBULA."};
+    html='<p style="font-size:14px;line-height:1.6">'+(messages[key]||"Этот раздел готовится.")+'</p><p style="color:var(--muted);font-size:12px">Раздел пока не подключён.</p>';
+  }
+  body.innerHTML=html;
+  page.classList.remove("hidden");
+  if(key==="appearance"&&$("theme-box")) $("section-theme-box").appendChild($("theme-box"));
+  if(key==="notifications"&&$("push-box")) $("section-push-box").appendChild($("push-box"));
 }
 
 function fillProfileForm() {
