@@ -1625,7 +1625,7 @@ function applyChatBackground() {
   const box = $("msgs-box");
   if (!box) return;
   const src = activeChat && activeChat.chatBackground ? activeChat.chatBackground : (me && me.chatBackground ? me.chatBackground : "");
-  box.style.backgroundImage = src ? "linear-gradient(rgba(0,0,0,.24), rgba(0,0,0,.24)), url(\'" + src + "\')" : "";
+  box.style.backgroundImage = src ? `linear-gradient(rgba(0,0,0,.24), rgba(0,0,0,.24)), url("${src}")` : "";
   box.style.backgroundSize = src ? "cover" : "";
   box.style.backgroundPosition = src ? "center" : "";
   box.style.backgroundRepeat = src ? "no-repeat" : "";
