@@ -3537,7 +3537,7 @@ function novaRenderHistory(){
     const amount=Number(x.amount??x.delta??x.stars??0);
     const safeAmount=Number.isFinite(amount)?amount:0, plus=safeAmount>=0;
     const type=String(x.type||x.reason||"").toLowerCase();
-    const label=String(x.description||x.title||x.reason||x.type||"Операция");
+    const marketLabels={market_commission:"Комиссия 13% с продажи подарка",market_sale:"Продажа подарка",market_purchase:"Покупка подарка",gift_listed:"Подарок выставлен на биржу"}; const label=String(x.description||x.title||x.reason||marketLabels[type]||x.type||"Операция");
     const detail=[x.code||x.promo_code?"Промокод "+(x.code||x.promo_code):"",x.gift_id?"Подарок: "+x.gift_id:"",x.status&&x.status!=="completed"?"Статус: "+x.status:""].filter(Boolean).join(" · ");
     const rawDate=x.created_at||x.createdAt||x.timestamp||x.created||x.date;
     const parsed=rawDate?new Date(typeof rawDate==="number"&&rawDate<1e12?rawDate*1000:rawDate):null;
