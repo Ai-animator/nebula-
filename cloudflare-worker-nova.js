@@ -307,6 +307,41 @@ async function getMarket(DB) {
   return { listings: rows.results || [] };
 }
 
+async function cancelMarketListing(DB, uid, body) {
+  const listingId = String(body.listingId || "").trim();
+  if (!listingId || listingId.length > 80) {
+    return json({ error: "Некорректное объявление" }, 400);
+  }
+  await ensureUser(DB, uid);
+  const results = await DB.batch([
+    DB.prepare(`
+      UPDATE gift_market_listings
+      SET status = 'cancelled'
+      WHERE listing_id = ? AND seller_id = ? AND status = 'active'
+    `).bind(listingId, uid),
+    DB.prepare(`
+      INSERT INTO user_gifts (user_id, gift_id, quantity)
+      SELECT seller_id, gift_id, 1
+      FROM gift_market_listings
+      WHERE listing_id = ? AND seller_id = ? AND status = 'cancelled'
+        AND changes() = 1
+      ON CONFLICT(user_id, gift_id)
+      DO UPDATE SET quantity = quantity + 1
+    `).bind(listingId, uid),
+    DB.prepare(`
+      INSERT INTO transactions (user_id, type, amount, gift_id)
+      SELECT ?, 'gift_listing_cancelled', 0, gift_id
+      FROM gift_market_listings
+      WHERE listing_id = ? AND seller_id = ? AND status = 'cancelled'
+        AND changes() = 1
+    `).bind(uid, listingId, uid)
+  ]);
+  if (!results[0]?.meta?.changes) {
+    return json({ error: "Объявление уже продано, снято или принадлежит другому пользователю" }, 409);
+  }
+  return json({ success: true, message: "Объявление снято", wallet: await getWallet(DB, uid) });
+}
+
 async function buyMarketGift(DB, buyerId, body) {
   const listingId = String(body.listingId || "").trim();
   if (!listingId || listingId.length > 80) return json({ error: "Некорректное объявление" }, 400);
@@ -404,6 +439,10 @@ export default {
 
       if (request.method === "POST" && url.pathname === "/market/buy") {
         return await buyMarketGift(env.DB, uid, await request.json());
+      }
+
+      if (request.method === "POST" && url.pathname === "/market/cancel") {
+        return await cancelMarketListing(env.DB, uid, await request.json());
       }
 
       if (request.method === "GET" && url.pathname === "/profile/gifts") {
