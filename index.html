@@ -159,6 +159,8 @@
   .panel { display:flex; flex-wrap:wrap; gap:2px; padding:8px 10px; max-height:170px; overflow-y:auto; background:rgba(8,10,15,.97); border-top:1px solid var(--border); }
   .panel span { font-size:24px; padding:4px; cursor:pointer; } .panel .stk { font-size:40px; }
   .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#1a1d29; border:1px solid var(--border); padding:10px 16px; border-radius:14px; font-size:13px; z-index:80; max-width:90%; text-align:center; }
+  .msg.reply-swipe { animation: replySwipe .38s cubic-bezier(.2,.8,.25,1); }
+  @keyframes replySwipe { 0% { transform:translateX(0); } 38% { transform:translateX(13px); } 100% { transform:translateX(0); } }
   .msg { cursor:pointer; } .msg.stk { background:none; border:none; padding:2px 6px; } .rd { color:#bae6fd; font-weight:700; }
   .rc { border:0; cursor:pointer; font:inherit; transition:transform .22s ease, background .22s ease; } .rc:active { transform:scale(.92); } .reply-quote { cursor:pointer; } .reply-quote:active { opacity:.72; }
   .btn, .qa-btn, .chat-item, .back-btn, .ic-btn, .send-btn, .tab-btn, .nav-btn, .saved-pill, .color-dot, .msg, .card, .input, .composer, .chat-header, .topbar { transition: transform .52s cubic-bezier(.22,.8,.25,1), background-color .58s cubic-bezier(.22,.8,.25,1), opacity .52s ease, border-color .58s ease, box-shadow .58s ease, color .42s ease; }
@@ -1997,6 +1999,28 @@ $("msgs-box").onclick = e => {
   const el = e.target.closest(".msg"); if (el && !e.target.closest("a,audio,video,.pollopt")) msgMenu(el.dataset.id);
 };
 $("msgs-box").oncontextmenu = e => { const el = e.target.closest(".msg"); if (el) { e.preventDefault(); msgMenu(el.dataset.id); } };
+let msgSwipeStart = null;
+$("msgs-box").addEventListener("touchstart", e => {
+  const el = e.target.closest(".msg");
+  if (!el || e.target.closest("a,button,input,audio,video,.pollopt,[data-reply-id]")) { msgSwipeStart = null; return; }
+  const t = e.touches[0];
+  msgSwipeStart = { id: el.dataset.id, x: t.clientX, y: t.clientY, el };
+}, { passive: true });
+$("msgs-box").addEventListener("touchend", e => {
+  if (!msgSwipeStart) return;
+  const start = msgSwipeStart; msgSwipeStart = null;
+  const t = e.changedTouches[0], dx = t.clientX - start.x, dy = t.clientY - start.y;
+  if (Math.abs(dx) < 68 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
+  const c = activeChat, m = c && c.messages.find(x => x.id === start.id);
+  if (!m) return;
+  replyTo = { id: m.id, name: m.fromId === me.id ? "Вы" : (m.fromName || "Участник"), text: preview(m).slice(0, 80) };
+  renderReplyBar(); $("msg-input").focus();
+  start.el.classList.remove("reply-swipe");
+  void start.el.offsetWidth;
+  start.el.classList.add("reply-swipe");
+  setTimeout(() => start.el && start.el.classList.remove("reply-swipe"), 420);
+}, { passive: true });
+
 
 const idb = (() => {
   let p; const open = () => p = p || new Promise((res, rej) => { const r = indexedDB.open("nebula_files", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
