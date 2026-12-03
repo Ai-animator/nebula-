@@ -701,6 +701,14 @@
       <div id="mp-contact">—</div>
     </div>
     <div id="mp-music" style="margin-bottom:10px"></div>
+    <div class="mp-tabs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 10px;">
+      <button type="button" class="tab-btn active" id="mp-tab-gifts" onclick="peerProfileTab('gifts')">🎁 Подарки</button>
+      <button type="button" class="tab-btn" id="mp-tab-media" onclick="peerProfileTab('media')">🖼 Медиа</button>
+      <button type="button" class="tab-btn" id="mp-tab-links" onclick="peerProfileTab('links')">🔗 Ссылки</button>
+    </div>
+    <div id="mp-profile-content" style="text-align:left;max-height:34vh;overflow-y:auto;background:#05060a;border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:12px;">
+      <div style="color:var(--muted);font-size:13px;text-align:center;padding:12px;">Загружаем профиль…</div>
+    </div>
     <button type="button" class="btn btn-danger" id="mp-block" onclick="toggleBlock()" style="margin-bottom:8px;">Заблокировать пользователя</button>
     <button type="button" class="btn btn-primary" onclick="document.getElementById('modal-peer').classList.add('hidden')">Закрыть</button>
   </div>
@@ -1621,6 +1629,71 @@ function openPeerModal() {
   document.getElementById("mp-contact").textContent = peer.hideContact ? "🔒 Скрыт пользователем" : shownNum(peer);
   $("mp-block").textContent = isBlocked(peer.id) ? "Разблокировать" : "Заблокировать пользователя";
   document.getElementById("modal-peer").classList.remove("hidden");
+  peerProfileTab("gifts");
+}
+let peerProfileCurrentTab = "gifts";
+function peerProfileTab(tab) {
+  const peer = activeChat && activeChat.peerId && directory[activeChat.peerId];
+  if (!peer) return;
+  peerProfileCurrentTab = tab;
+  ["gifts", "media", "links"].forEach(t => {
+    const b = $("mp-tab-" + t);
+    if (b) b.classList.toggle("active", t === tab);
+  });
+  const box = $("mp-profile-content");
+  if (tab === "gifts") {
+    // Публичный список появится после подключения выдачи подарков профиля через NOVA API.
+    const gifts = Array.isArray(peer.novaGifts) ? peer.novaGifts : (Array.isArray(peer.gifts) ? peer.gifts : []);
+    box.innerHTML = gifts.length ? gifts.map(g => {
+      const name = typeof g === "string" ? g : (g.gift_id || g.name || g.title || "Подарок");
+      const qty = typeof g === "object" ? Math.max(1, Number(g.quantity || 1)) : 1;
+      return `<div style="display:flex;align-items:center;gap:10px;padding:9px;border-bottom:1px solid var(--border)"><span style="font-size:25px">🎁</span><div style="min-width:0"><b>${esc(name)}</b><div style="font-size:11px;color:var(--muted)">Количество: ${qty}</div></div></div>`;
+    }).join("") : '<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">Подарков пока нет или их публичный просмотр ещё не подключён.</div>';
+    return;
+  }
+  if (tab === "links") {
+    const found = [];
+    const add = (value, label) => {
+      const raw = typeof value === "string" ? value : value && (value.url || value.href || value.link);
+      if (!raw) return;
+      const match = String(raw).match(/https?:\\/\\/[^\\s<>"']+/i);
+      if (!match) return;
+      const url = match[0].replace(/[),.!?]+$/, "");
+      if (!found.some(x => x.url === url)) found.push({ url, label: label || (value && value.title) || url });
+    };
+    (Array.isArray(peer.links) ? peer.links : []).forEach(x => add(x));
+    if (activeChat) activeChat.messages.forEach(m => { if (m.text) { const matches = String(m.text).match(/https?:\\/\\/[^\\s<>"']+/ig) || []; matches.forEach(u => add(u)); } });
+    box.innerHTML = found.length ? found.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" style="display:block;padding:10px;border-bottom:1px solid var(--border);color:var(--accent);overflow-wrap:anywhere">${esc(x.label)}</a>`).join("") : '<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">Ссылок пока нет.</div>';
+    return;
+  }
+  const files = activeChat ? activeChat.messages.filter(m => m.kind === "file" && m.file && !m.file.vanish && !m.gone) : [];
+  if (!files.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">Общих медиафайлов пока нет.</div>'; return; }
+  box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" id="mp-media-grid"></div>';
+  const grid = $("mp-media-grid");
+  for (const m of files.slice().reverse()) {
+    if (!grid || !document.getElementById("modal-peer") || document.getElementById("modal-peer").classList.contains("hidden")) break;
+    const tile = document.createElement("div");
+    tile.style.cssText = "min-width:0;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;overflow:hidden;padding:7px";
+    const name = document.createElement("div");
+    name.textContent = m.file.name || "Файл";
+    name.style.cssText = "font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px";
+    const preview = document.createElement("div");
+    preview.style.cssText = "height:104px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px;background:#090a0f;color:var(--muted);font-size:25px";
+    preview.textContent = "📎";
+    tile.append(preview, name); grid.appendChild(tile);
+    try {
+      const url = await loadMedia(m.file);
+      if (!grid.isConnected) break;
+      const type = m.file.type || "";
+      if (type.startsWith("image/")) {
+        const img = document.createElement("img"); img.src = url; img.alt = m.file.name || "Изображение"; img.style.cssText = "width:100%;height:104px;object-fit:cover";
+        preview.replaceChildren(img);
+      } else if (type.startsWith("video/")) {
+        const v = document.createElement("video"); v.src = url; v.muted = true; v.playsInline = true; v.preload = "metadata"; v.style.cssText = "width:100%;height:104px;object-fit:cover";
+        preview.replaceChildren(v);
+      } else preview.textContent = "📄";
+    } catch (_) { preview.textContent = "Недоступно"; }
+  }
 }
 
 /* ===== NEBULA v31: E2E, статусы, правка, файлы, звонки ===== */
