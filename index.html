@@ -3551,24 +3551,63 @@ function novaRenderWallet(w={}) {
   novaRenderGifts();
   novaRenderHistory();
 }
+let novaGiftCatalog = [
+  {gift_id:"nova-comet",name:"Космические кометы",price:50,icon:"☄️",desc:"След кометы из далёкой галактики"},
+  {gift_id:"nova-rose",name:"Галактическая роза",price:100,icon:"🌹",desc:"Редкий цветок из звёздной пыли"},
+  {gift_id:"nova-heart",name:"Сердце NOVA",price:150,icon:"💜",desc:"Сияющий знак особенной связи"},
+  {gift_id:"nova-crown",name:"Звёздная корона",price:300,icon:"👑",desc:"Для тех, кто сияет ярче всех"},
+  {gift_id:"nova-planet",name:"Мини-планета",price:500,icon:"🪐",desc:"Маленький собственный мир"},
+  {gift_id:"nova-crystal",name:"Кристалл NEBULA",price:750,icon:"💎",desc:"Кристалл с энергией туманности"},
+  {gift_id:"nova-castle",name:"Космический замок",price:1500,icon:"🏰",desc:"Целая галактика в подарок"}
+];
+async function novaLoadGiftCatalog(){
+  try{
+    const r=await novaApi("/gifts");
+    if(Array.isArray(r.gifts)&&r.gifts.length) novaGiftCatalog=r.gifts.map(g=>{
+      const fallback=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
+      return {...fallback,...g,icon:fallback.icon||"🎁",desc:fallback.desc||"Подарок из вселенной NEBULA"};
+    });
+    novaRenderGifts();
+  }catch(e){novaSetStatus("Каталог пока не обновился: "+(e.message||e));}
+}
 function novaRenderGifts(){
+  const box=$("nova-gift-list");if(!box)return;
   const gifts=Array.isArray(novaWalletCache&&novaWalletCache.gifts)?novaWalletCache.gifts:[];
-  const owned=gifts.reduce((n,g)=>n+(g.gift_id==="nova-comet"?Number(g.quantity||1):0),0);
-  $("nova-gift-list").innerHTML=`<div style="font-weight:850;margin:4px 0 8px">Магазин подарков</div><div class="nova-shop-card"><div class="nova-shop-preview">${NOVA_COMET_SVG}</div><div class="nova-shop-info"><b>Космические кометы</b><small>Яркий космический подарок. В коллекции: ${owned}</small><button class="nova-shop-buy" id="nova-buy-comet" onclick="novaBuyComet()">Купить за 50 ✦</button></div></div><div style="font-weight:800;margin:14px 0 7px">Моя коллекция</div><div id="nova-owned-gifts">${gifts.length?gifts.map(g=>`<div class="nova-item"><span class="ico">🎁</span><span class="desc"><b>${esc(g.gift_id||"Подарок")}</b><small>Количество: ${Number(g.quantity||1)}</small></span></div>`).join(""):'<div class="nova-muted" style="padding:10px 0">Подарков пока нет.</div>'}</div>`;
+  const ownedById={};gifts.forEach(g=>ownedById[g.gift_id]=Number(g.quantity||1));
+  const cards=novaGiftCatalog.map(g=>{
+    const id=String(g.gift_id||"");const price=Number(g.price||0);const owned=ownedById[id]||0;
+    return `<article class="nova-shop-card" style="display:flex;align-items:center;gap:13px;margin:9px 0;padding:13px;border:1px solid rgba(255,255,255,.1);border-radius:17px;background:linear-gradient(135deg,rgba(40,45,75,.38),rgba(12,14,22,.95))">
+      <div style="width:76px;height:76px;flex:0 0 76px;border-radius:17px;display:grid;place-items:center;font-size:38px;background:radial-gradient(circle at 30% 25%,rgba(255,255,255,.2),rgba(99,102,241,.18) 55%,rgba(10,12,20,.8));border:1px solid rgba(255,255,255,.12)">${g.icon||"🎁"}</div>
+      <div class="nova-shop-info" style="min-width:0;flex:1"><b style="display:block;font-size:14px">${esc(g.name||id)}</b><small style="display:block;color:var(--muted);margin:4px 0 7px">${esc(g.desc||"Подарок из вселенной NEBULA")} · В коллекции: ${owned}</small>
+      <button class="nova-shop-buy" id="nova-buy-${esc(id)}" onclick="novaBuyGift('${esc(id)}')" style="border:0;border-radius:10px;padding:9px 12px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:white;font-weight:750">Купить за ${price.toLocaleString("ru-RU")} ✦</button></div></article>`;
+  }).join("");
+  const collection=gifts.length?gifts.map(g=>{
+    const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id);
+    return `<div class="nova-item"><span class="ico">${item?.icon||"🎁"}</span><span class="desc"><b>${esc(item?.name||g.name||g.gift_id||"Подарок")}</b><small>Количество: ${Number(g.quantity||1)}</small></span></div>`;
+  }).join(""):'<div class="nova-muted" style="padding:10px 0">Подарков пока нет.</div>';
+  box.innerHTML=`<div style="font-weight:850;margin:4px 0 8px">Магазин подарков</div><div class="nova-muted" style="margin-bottom:8px">Выбери подарок из коллекции NEBULA</div>${cards}<div style="font-weight:800;margin:16px 0 7px">Моя коллекция</div><div id="nova-owned-gifts">${collection}</div>`;
 }
-async function novaBuyComet(){
-  const b=$("nova-buy-comet");if(!b)return;const total=Number(novaWalletCache&&novaWalletCache.promoStars||0)+Number(novaWalletCache&&novaWalletCache.purchasedStars||0);
-  if(total<50)return novaSetStatus("Недостаточно NOVA Stars. Нужно 50 ✦");
+async function novaBuyGift(giftId){
+  const gift=novaGiftCatalog.find(g=>g.gift_id===giftId);if(!gift)return novaSetStatus("Подарок не найден");
+  const b=$("nova-buy-"+giftId);if(!b)return;
+  const total=Number(novaWalletCache&&novaWalletCache.promoStars||0)+Number(novaWalletCache&&novaWalletCache.purchasedStars||0);
+  if(total<Number(gift.price))return novaSetStatus("Недостаточно NOVA Stars. Нужно "+Number(gift.price).toLocaleString("ru-RU")+" ✦");
   b.disabled=true;b.textContent="Покупаем…";
-  try{const r=await novaApi("/gifts/purchase",{giftId:"nova-comet",price:50});novaWalletCache=r&&r.wallet?r.wallet:r||novaWalletCache;novaRenderWallet(novaWalletCache);novaRenderGifts();novaSetStatus("Подарок добавлен в коллекцию!");toast("Космические кометы куплены ☄️");}
-  catch(e){novaSetStatus(e.message||"Покупка пока недоступна: серверный метод магазина ещё не подключён");b.disabled=false;b.textContent="Купить за 50 ✦";}
+  try{
+    const r=await novaApi("/gifts/purchase",{giftId});
+    novaWalletCache=r&&r.wallet?r.wallet:r||novaWalletCache;
+    novaRenderWallet(novaWalletCache);novaRenderGifts();
+    novaSetStatus("Подарок добавлен в коллекцию!");toast((gift.name||"Подарок")+" куплен 🎁");
+  }catch(e){novaSetStatus(e.message||"Не удалось купить подарок");b.disabled=false;b.textContent="Купить за "+Number(gift.price).toLocaleString("ru-RU")+" ✦";}
 }
+async function novaBuyComet(){return novaBuyGift("nova-comet");}
 async function novaLoad(){
   novaSetStatus("Загружаем баланс…");
   try {
     const r=await novaApi("/wallet");
     novaWalletCache=r||{};
     novaRenderWallet(novaWalletCache);
+    await novaLoadGiftCatalog();
     const f=await fbReady, u=f&&f.auth.currentUser;
     let isAdmin=false;
     if(u){try{const tokenInfo=await u.getIdTokenResult();isAdmin=tokenInfo.claims.admin===true;}catch(_){}}
