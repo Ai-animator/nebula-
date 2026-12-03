@@ -2117,8 +2117,9 @@ async function peerProfileTab(tab) {
       const gifts=Array.isArray(result.gifts)?result.gifts:[];
       box.innerHTML=gifts.length?'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">'+gifts.map(g=>{
         const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
-        return '<button type="button" onclick="novaShowGiftDetail('+ja(g.gift_id)+',false)" style="text-align:center;padding:13px 8px;border:1px solid #ffffff18;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff"><div style="font-size:35px;margin-bottom:6px">'+esc(item.icon||"🎁")+'</div><b style="font-size:12px">'+esc(g.name||item.name||g.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin-top:4px">×'+Math.max(1,Number(g.quantity||1))+'</div></button>';
+        return '<button type="button" onclick="novaShowGiftDetail('+ja(g.gift_id)+',false)" style="text-align:center;padding:10px 8px;border:1px solid #ffffff18;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff"><div style="position:relative;height:76px;margin-bottom:6px">'+novaGift3DMarkup(g.gift_id,item.name||g.name,item.icon||"","profile-gift-model")+'</div><b style="font-size:12px">'+esc(g.name||item.name||g.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin-top:4px">×'+Math.max(1,Number(g.quantity||1))+'</div></button>';
       }).join("")+'</div>':'<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">В этой коллекции пока нет подарков.</div>';
+      novaMountGift3DIn(box);
     } catch(e) { box.innerHTML='<div style="text-align:center;color:var(--muted);padding:14px">'+esc(e.message||"Не удалось загрузить подарки")+'</div>'; }
     return;
   }
@@ -3836,8 +3837,9 @@ async function novaLoadMarket(){
       const mine=String(x.seller_id)===String(currentUid);
       const sellerUser=Object.values(directory||{}).find(u=>String(u.uid||"")===String(x.seller_id));const seller=(sellerUser&&sellerUser.name)||"Пользователь NEBULA";
       const net=Number(x.price)-Math.floor(Number(x.price)*.13);
-      return '<article style="display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px solid #ffffff18;border-radius:16px;background:linear-gradient(135deg,#24204488,#0d101b)"><div style="width:58px;height:58px;display:grid;place-items:center;border-radius:15px;font-size:31px;background:radial-gradient(circle,#6551a455,#151525)">'+esc(item.icon||"🎁")+'</div><div style="min-width:0;flex:1"><b style="font-size:13px">'+esc(x.name||item.name||x.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin:3px 0">Продавец: '+esc(seller)+'</div><b style="color:#c4b5fd;font-size:13px">'+Number(x.price).toLocaleString("ru-RU")+' ✦</b>'+(mine?'<div style="font-size:10px;color:var(--muted)">Вы получите '+net.toLocaleString("ru-RU")+' ✦</div>':'')+'</div>'+(mine?'<span style="font-size:11px;color:var(--muted)">Ваше</span>':'<button type="button" onclick="novaBuyMarketListing('+ja(x.listing_id)+')" style="border:0;border-radius:10px;padding:9px 11px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:white;font-weight:800">Купить</button>')+'</article>';
+      return '<article style="display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px solid #ffffff18;border-radius:16px;background:linear-gradient(135deg,#24204488,#0d101b)"><div style="position:relative;flex:0 0 58px;height:58px;border-radius:15px;background:radial-gradient(circle,#6551a455,#151525);overflow:hidden">'+novaGift3DMarkup(x.gift_id,item.name||x.name,item.icon||"","market-gift-model")+'</div><div style="min-width:0;flex:1"><b style="font-size:13px">'+esc(x.name||item.name||x.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin:3px 0">Продавец: '+esc(seller)+'</div><b style="color:#c4b5fd;font-size:13px">'+Number(x.price).toLocaleString("ru-RU")+' ✦</b>'+(mine?'<div style="font-size:10px;color:var(--muted)">После продажи: '+net.toLocaleString("ru-RU")+' ✦</div>':'')+'</div>'+(mine?'<button type="button" onclick="novaCancelMarketListing('+ja(x.listing_id)+')" style="border:1px solid #fb718555;border-radius:10px;padding:9px 10px;background:#7f1d1d33;color:#fecaca;font-weight:800">Снять</button>':'<button type="button" onclick="novaBuyMarketListing('+ja(x.listing_id)+')" style="border:0;border-radius:10px;padding:9px 11px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:white;font-weight:800">Купить</button>')+'</article>';
     }).join(""):'<div class="nova-muted" style="padding:16px;text-align:center">Пока нет объявлений. Выставь свой подарок первым.</div>';
+    novaMountGift3DIn(box);
   }catch(e){box.innerHTML='<div class="nova-muted" style="padding:12px">'+esc(e.message||"Биржа недоступна")+'</div>';}
 }
 function novaRenderGifts(){
@@ -3893,6 +3895,16 @@ async function novaBuyMarketListing(listingId){
   if(!confirm("Купить этот подарок за NOVA Stars?"))return;
   try{const r=await novaApi("/market/buy",{listingId});novaWalletCache=r.wallet||novaWalletCache;novaRenderWallet(novaWalletCache);await novaLoadMarket();toast("Покупка успешна! Комиссия DEV: "+Number(r.commission||0).toLocaleString("ru-RU")+" ✦");}
   catch(e){toast(e.message||"Не удалось купить подарок");}
+}
+async function novaCancelMarketListing(listingId){
+  if(!confirm("Снять объявление? Подарок вернётся в твою коллекцию."))return;
+  try{
+    const r=await novaApi("/market/cancel",{listingId});
+    novaWalletCache=r.wallet||novaWalletCache;
+    novaRenderWallet(novaWalletCache);
+    await novaLoadMarket();
+    toast("Объявление снято, подарок возвращён в коллекцию");
+  }catch(e){toast(e.message||"Не удалось снять объявление");}
 }
 async function novaBuyGift(giftId){
   const gift=novaGiftCatalog.find(g=>g.gift_id===giftId);if(!gift)return novaSetStatus("Подарок не найден");
@@ -4086,7 +4098,7 @@ function novaMountGift3D(el,type){
   novaLoadThree().then(T=>{
     if(!el.isConnected)return;
     const w=Math.max(80,el.clientWidth||180),h=Math.max(70,el.clientHeight||180);
-    const mini=el.classList.contains("message-gift-model")||el.classList.contains("picker-gift-model")||el.classList.contains("shop-gift-model")||el.classList.contains("collection-gift-model")||el.classList.contains("detail-gift-model");
+    const mini=el.classList.contains("message-gift-model")||el.classList.contains("picker-gift-model")||el.classList.contains("shop-gift-model")||el.classList.contains("collection-gift-model")||el.classList.contains("detail-gift-model")||el.classList.contains("market-gift-model")||el.classList.contains("profile-gift-model");
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(mini?34:34,w/h,.1,100);camera.position.set(0,.08,mini?5.85:6.2);camera.lookAt(0,0,0);
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=mini?1.32:1.12;
