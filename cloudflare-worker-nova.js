@@ -141,6 +141,7 @@ async function getWallet(DB, uid) {
 }
 
 async function purchaseGift(DB, uid, body) {
+  await seedGifts(DB);
   const giftId = String(body.giftId || "").trim();
   if (!/^[a-zA-Z0-9_-]{2,60}$/.test(giftId)) {
     return json({ error: "Неверный идентификатор подарка" }, 400);
