@@ -160,20 +160,20 @@
   .panel span { font-size:24px; padding:4px; cursor:pointer; } .panel .stk { font-size:40px; }
   .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#1a1d29; border:1px solid var(--border); padding:10px 16px; border-radius:14px; font-size:13px; z-index:80; max-width:90%; text-align:center; }
   .msg { cursor:pointer; } .msg.stk { background:none; border:none; padding:2px 6px; } .rd { color:#bae6fd; font-weight:700; }
-  .btn, .qa-btn, .chat-item, .back-btn, .ic-btn, .send-btn, .tab-btn, .nav-btn, .saved-pill, .color-dot, .msg { transition: transform 0.27s ease, background-color 0.36s ease, opacity 0.36s ease, border-color 0.36s ease; }
-  .btn:active, .qa-btn:active, .chat-item:active, .back-btn:active, .ic-btn:active, .send-btn:active, .saved-pill:active, .nav-btn:active { transform: scale(.96); }
-  .screen:not(.hidden), .chat-screen:not(.hidden) { animation: scrIn 0.54s cubic-bezier(.22,.8,.3,1) both; }
-  .modal-back:not(.hidden) { animation: fadeIn 0.36s ease both; }
-  .modal-card { animation: popIn 0.5s cubic-bezier(.2,.9,.3,1.15) both; }
-  .toast { animation: toastIn 0.45s ease both; }
-  .msg.new { animation: msgIn 0.47s cubic-bezier(.22,.8,.3,1) both; }
+  .btn, .qa-btn, .chat-item, .back-btn, .ic-btn, .send-btn, .tab-btn, .nav-btn, .saved-pill, .color-dot, .msg, .card, .input, .composer, .chat-header, .topbar { transition: transform .52s cubic-bezier(.22,.8,.25,1), background-color .58s cubic-bezier(.22,.8,.25,1), opacity .52s ease, border-color .58s ease, box-shadow .58s ease, color .42s ease; }
+  .btn:active, .qa-btn:active, .chat-item:active, .back-btn:active, .ic-btn:active, .send-btn:active, .saved-pill:active, .nav-btn:active { transform: scale(.985); }
+  .screen:not(.hidden), .chat-screen:not(.hidden) { animation: scrIn .82s cubic-bezier(.2,.75,.25,1) both; }
+  .modal-back:not(.hidden) { animation: fadeIn .62s ease both; }
+  .modal-card { animation: popIn .76s cubic-bezier(.2,.75,.25,1) both; }
+  .toast { animation: toastIn .58s ease both; }
+  .msg.new { animation: msgIn .68s cubic-bezier(.2,.75,.25,1) both; }
   .msgs, .screen { scroll-behavior: smooth; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .space-bg { contain: strict; } .meteor { will-change: transform, opacity; }
-  @keyframes scrIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes scrIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
-  @keyframes msgIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
   body.in-app .brand-title { display: none; }
