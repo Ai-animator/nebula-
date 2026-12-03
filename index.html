@@ -4027,23 +4027,73 @@ function novaBuildGiftMesh(T,type){
     const glint=mat(0xd8f7ff,.08,.16,.28);add(new T.OctahedronGeometry(.105,0),glint,-.16,.68,.22,.2,.1,.15);
     add(new T.TorusGeometry(.24,.018,8,40),mat(0x9eeaff,.45,.2,.12),0,-.02,0,.15,0,0);
   } else if(type==="bloom"){
-    const stem=mat(0x28784b,.15,.55),leaf=mat(0x39a765,.1,.38),petals=[0xc71948,0xe52e59,0xf15b78,0x9e123f].map(c=>mat(c,.08,.3,.06));
-    add(new T.CylinderGeometry(.035,.055,1.7,10),stem,0,-.55,0,0,0,-.08);
-    for(let i=0;i<3;i++){const l=add(new T.SphereGeometry(1,16,12),leaf,(i%2?-.32:.3),-.55+i*.28,0,0,0,(i%2?-.65:.65));l.scale.set(.32,.11,.08);}
-    const blossom=new T.Group();root.add(blossom);
-    for(let layer=0;layer<3;layer++){
-      const n=layer===0?8:layer===1?7:5,rad=layer===0?.48:layer===1?.34:.2;
-      for(let i=0;i<n;i++){
-        const a=i*Math.PI*2/n+layer*.35;
-        const p=new T.Mesh(new T.SphereGeometry(1,18,14),petals[(i+layer)%petals.length]);
-        p.scale.set(layer===0?.28:.23,layer===0?.43:.34,.105);
-        p.position.set(Math.cos(a)*rad,.32+layer*.09,Math.sin(a)*rad);
-        p.rotation.set(-.25,0,-Math.cos(a)*.35);p.rotation.y=a;
-        blossom.add(p);
+    const stem=mat(0x185b36,.08,.62),leaf=mat(0x27834b,.08,.42),leafLight=mat(0x48a85d,.08,.38);
+    const sepal=mat(0x236b3c,.06,.5),thorn=mat(0x347b45,.08,.46);
+    const petalMats=[0x8e1238,0xb81743,0xd62955,0xef5574,0xf77b91,0x6f102f].map(c=>new T.MeshPhysicalMaterial({color:c,roughness:.34,metalness:.025,clearcoat:.32,clearcoatRoughness:.28,side:T.DoubleSide}));
+    const stemMesh=add(new T.CylinderGeometry(.035,.052,1.85,14),stem,0,-.58,0,0,0,-.075);
+    stemMesh.position.x=.035;
+    // Настоящие объёмные лепестки: расширение к краю, вогнутая чашечка и волнистая кромка.
+    const petalGeo=()=>{
+      const g=new T.BufferGeometry(),v=[],idx=[],rows=14,cols=10;
+      for(let j=0;j<=rows;j++){
+        const u=j/rows,width=(.035+.31*Math.pow(Math.sin(Math.PI*u),.72))*(.88+.12*u);
+        for(let i=0;i<=cols;i++){
+          const q=i/cols*2-1;
+          const x=q*width;
+          const y=u*.78;
+          const z=.12*Math.sin(Math.PI*u)+.105*q*q*Math.sin(Math.PI*u)+.035*Math.pow(Math.abs(q),3)*u;
+          v.push(x,y,z);
+        }
+      }
+      for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
+        const a=j*(cols+1)+i,b=a+cols+1;idx.push(a,b,a+1,b,b+1,a+1);
+      }
+      g.setAttribute("position",new T.Float32BufferAttribute(v,3));g.setIndex(idx);g.computeVertexNormals();return g;
+    };
+    const pg=petalGeo(),blossom=new T.Group();root.add(blossom);
+    const petalLayers=[];
+    for(let layer=0;layer<4;layer++){
+      const count=[9,8,7,5][layer],radius=[.29,.225,.15,.075][layer],height=[.25,.34,.42,.47][layer];
+      const group=new T.Group();group.position.y=height;blossom.add(group);petalLayers.push(group);
+      for(let i=0;i<count;i++){
+        const angle=i*Math.PI*2/count+layer*.39;
+        const holder=new T.Group();holder.rotation.y=angle;holder.rotation.z=[-.92,-.62,-.34,-.12][layer]+Math.sin(i*2.4)*.07;
+        holder.position.set(Math.sin(angle)*radius,0,Math.cos(angle)*radius);
+        const mesh=new T.Mesh(pg,petalMats[(i+layer*2)%petalMats.length]);
+        mesh.rotation.y=.12+Math.sin(i*1.7)*.09;
+        mesh.scale.set([1.08,.94,.76,.58][layer],[1.02,.92,.82,.7][layer],1);
+        holder.add(mesh);group.add(holder);
       }
     }
-    const core=new T.Mesh(new T.SphereGeometry(.19,20,16),mat(0xffc15c,.3,.22,.1));core.position.y=.56;blossom.add(core);
-    root.userData.blossom=blossom;
+    // Центральная спираль молодых лепестков и золотистые тычинки.
+    const core=new T.Mesh(new T.SphereGeometry(.115,24,18),mat(0xf6ad45,.28,.25,.12));core.position.y=.55;blossom.add(core);
+    for(let i=0;i<13;i++){
+      const a=i*2.399,r=.045+(.095*(i/13)),x=Math.cos(a)*r,z=Math.sin(a)*r;
+      const filament=new T.Mesh(new T.CylinderGeometry(.008,.012,.075,7),mat(0xf4c36b,.35,.3));
+      filament.position.set(x,.59,z);blossom.add(filament);
+      const anther=new T.Mesh(new T.SphereGeometry(.018,8,6),mat(0xffdf8a,.25,.25,.08));
+      anther.position.set(x,.635,z);blossom.add(anther);
+    }
+    // Чашелистики под бутоном.
+    for(let i=0;i<5;i++){
+      const a=i*Math.PI*2/5,leaflet=new T.Mesh(new T.ConeGeometry(.075,.38,7),sepal);
+      leaflet.position.set(Math.cos(a)*.12,.19,Math.sin(a)*.12);
+      leaflet.rotation.z=-Math.cos(a)*.8;leaflet.rotation.x=Math.sin(a)*.8;blossom.add(leaflet);
+    }
+    // Стеблевые листья с центральной жилкой и шипы.
+    const leafGeo=new T.SphereGeometry(1,20,12);
+    for(let i=0;i<3;i++){
+      const a=i*2.35-.8,y=-.58+i*.36,side=i%2?1:-1;
+      const holder=new T.Group();holder.position.set(side*.035,y,0);holder.rotation.y=a;holder.rotation.z=side*.38;root.add(holder);
+      const blade=new T.Mesh(leafGeo,i===1?leafLight:leaf);blade.scale.set(.105,.43,.045);blade.rotation.z=-.42;holder.add(blade);
+      const vein=new T.Mesh(new T.CylinderGeometry(.006,.009,.65,6),leafLight);vein.position.y=.02;vein.rotation.z=-.42;holder.add(vein);
+    }
+    for(let i=0;i<4;i++){
+      const y=-1.05+i*.38,side=i%2?1:-1;
+      const spike=new T.Mesh(new T.ConeGeometry(.045,.2,7),thorn);
+      spike.position.set(side*.045,y,.015);spike.rotation.z=side*1.15;root.add(spike);
+    }
+    root.userData.blossom=blossom;root.userData.petalLayers=petalLayers;
   } else if(type==="heart"){
     const sh=new T.Shape();sh.moveTo(0,-.8);sh.bezierCurveTo(-1.35,.05,-.9,1.15,-.12,.8);sh.bezierCurveTo(.35,1.35,1.35,1.05,1.05,.2);sh.bezierCurveTo(.9,-.2,.35,-.55,0,-.8);
     const geo=new T.ExtrudeGeometry(sh,{depth:.38,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.12,bevelThickness:.12,curveSegments:24});
@@ -4184,26 +4234,7 @@ function novaGiftCreateRenderer(el,type){
     const halo=new T.Mesh(new T.TorusGeometry(1.48,.014,8,96),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.26}));
     halo.rotation.set(.95,.18,.22);halo.position.z=-.48;scene.add(halo);
     const object=novaBuildGiftMesh(T,type);
-    if(mini){
-      object.traverse(o=>{
-        if(!o.isMesh||!o.material)return;
-        const convert=m=>{
-          if(!m)return m;
-          const basic=new T.MeshBasicMaterial({
-            color:m.color?m.color.clone():new T.Color(0x8b5cf6),
-            transparent:!!m.transparent,opacity:m.opacity===undefined?1:m.opacity,
-            side:m.side===undefined?T.FrontSide:m.side,
-            depthWrite:m.depthWrite===undefined?!m.transparent:m.depthWrite,
-            vertexColors:!!m.vertexColors,wireframe:!!m.wireframe
-          });
-          if(m.map)basic.map=m.map;
-          if(m.alphaMap)basic.alphaMap=m.alphaMap;
-          basic.needsUpdate=true;
-          return basic;
-        };
-        o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);
-      });
-    }
+    // Use the same physically based materials in chat, shop, collection and detail views.
     scene.add(object);
     const scale=mini?Math.min(1.12,Math.max(.94,h/98)):Math.min(1.48,Math.max(.78,h/170));
     object.scale.setScalar(scale);
@@ -4225,7 +4256,12 @@ function novaGiftCreateRenderer(el,type){
       if(type==="castle")object.rotation.y=Math.sin(t*.48)*.11;
       if(type==="star")object.rotation.z=Math.sin(t*.7)*.09;
       if(type==="comet"){object.position.x=Math.sin(t*.8)*.08;object.rotation.z=Math.sin(t*.7)*.12;}
-      if(type==="bloom"&&object.userData.blossom){object.userData.blossom.rotation.y=Math.sin(t*.8)*.2;object.userData.blossom.scale.setScalar(1+Math.sin(t*1.4)*.025);object.rotation.z=Math.sin(t*.65)*.035;}
+      if(type==="bloom"&&object.userData.blossom){
+        object.userData.blossom.rotation.y=Math.sin(t*.8)*.16;
+        object.userData.blossom.scale.setScalar(1+Math.sin(t*1.15)*.018);
+        (object.userData.petalLayers||[]).forEach((layer,i)=>{layer.rotation.y=Math.sin(t*.65+i*.8)*(.025+i*.009);});
+        object.rotation.z=Math.sin(t*.55)*.025;
+      }
       if(type==="heart")object.scale.setScalar(scale*(1+Math.max(0,Math.sin(t*2.5))*.045));
       if(type==="rocket"){object.rotation.z=-.12+Math.sin(t*1.1)*.08;object.position.y=Math.sin(t*2.2)*.14;}
       renderer.render(scene,camera);
