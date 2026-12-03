@@ -4086,7 +4086,7 @@ function novaMountGift3D(el,type){
   novaLoadThree().then(T=>{
     if(!el.isConnected)return;
     const w=Math.max(80,el.clientWidth||180),h=Math.max(70,el.clientHeight||180);
-    const mini=el.classList.contains("message-gift-model")||el.classList.contains("picker-gift-model")||el.classList.contains("shop-gift-model")||el.classList.contains("collection-gift-model");
+    const mini=el.classList.contains("message-gift-model")||el.classList.contains("picker-gift-model")||el.classList.contains("shop-gift-model")||el.classList.contains("collection-gift-model")||el.classList.contains("detail-gift-model");
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(mini?34:34,w/h,.1,100);camera.position.set(0,.08,mini?5.85:6.2);camera.lookAt(0,0,0);
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
     renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=mini?1.32:1.12;
