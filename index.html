@@ -508,6 +508,41 @@
 @media(max-width:390px){.nova-send-gift-panel{padding:15px}.nova-send-gift-grid{gap:7px}.nova-send-gift-art{height:65px;font-size:43px}.nova-send-gift-info b{font-size:11px}.nova-send-gift-action{font-size:9px}}
 @media(prefers-reduced-motion:reduce){.nebula-gift-overlay,.nebula-gift-hero,.nebula-gift-particles i,.nebula-gift-orbit,.nebula-gift-aura,.nova-send-gift-art{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
+
+/* Individual NOVA gift performances */
+.nova-send-gift-art{position:relative;isolation:isolate;overflow:visible}
+.nova-send-gift-art:before,.nebula-gift-hero:before{content:"";position:absolute;left:50%;top:50%;width:68%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#c4b5fd35,transparent 68%);opacity:.7;z-index:-1}
+.nova-send-gift-art span{display:inline-block;transform-origin:50% 58%;will-change:transform,filter}
+.nebula-gift-hero-emoji{display:inline-block;transform-origin:50% 58%;will-change:transform,filter}
+.motion-crystal .nova-send-gift-art span,.motion-crystal .nebula-gift-hero-emoji{animation:giftCrystalSpin 4.8s cubic-bezier(.16,.72,.2,1) both, giftCrystalShine 2.2s ease-in-out 4.8s infinite}
+.motion-bloom .nova-send-gift-art span,.motion-bloom .nebula-gift-hero-emoji{animation:giftBloom 2.6s cubic-bezier(.2,.8,.2,1) both, giftBloomIdle 3.8s ease-in-out 2.6s infinite}
+.motion-heart .nova-send-gift-art span,.motion-heart .nebula-gift-hero-emoji{animation:giftHeartbeat 2.1s ease-in-out infinite}
+.motion-rocket .nova-send-gift-art span,.motion-rocket .nebula-gift-hero-emoji{animation:giftRocket 3.4s cubic-bezier(.2,.8,.2,1) infinite}
+.motion-crown .nova-send-gift-art span,.motion-crown .nebula-gift-hero-emoji{animation:giftCrown 3.8s ease-in-out infinite}
+.motion-planet .nova-send-gift-art span,.motion-planet .nebula-gift-hero-emoji{animation:giftPlanet 8s linear infinite}
+.motion-star .nova-send-gift-art span,.motion-star .nebula-gift-hero-emoji{animation:giftStar 3.2s ease-in-out infinite}
+.motion-comet .nova-send-gift-art span,.motion-comet .nebula-gift-hero-emoji{animation:giftComet 2.8s ease-in-out infinite}
+.motion-mystery .nova-send-gift-art span,.motion-mystery .nebula-gift-hero-emoji{animation:giftMystery 3.6s ease-in-out infinite}
+.motion-crystal .nebula-gift-hero{filter:drop-shadow(0 0 34px #67e8f9aa)}
+.motion-bloom .nebula-gift-aura{background:radial-gradient(circle,#fb718566,#c084fc33 48%,transparent 72%)}
+.motion-heart .nebula-gift-aura{background:radial-gradient(circle,#fb718577,#be185d33 48%,transparent 72%)}
+.motion-rocket .nebula-gift-aura{background:radial-gradient(circle,#38bdf866,#6366f133 48%,transparent 72%)}
+.motion-planet .nebula-gift-orbit{border-color:#67e8f966;box-shadow:0 0 28px #38bdf844}
+.motion-crystal .nebula-gift-orbit{border-color:#67e8f988;box-shadow:0 0 32px #22d3ee33}
+.motion-heart .nebula-gift-orbit{border-color:#fb718955}
+@keyframes giftCrystalSpin{0%{transform:perspective(700px) rotateY(0) rotateZ(-24deg) scale(.38);filter:brightness(.65) blur(4px)}38%{transform:perspective(700px) rotateY(520deg) rotateZ(18deg) scale(1.16);filter:brightness(1.65) blur(0)}68%{transform:perspective(700px) rotateY(900deg) rotateZ(-7deg) scale(.96);filter:brightness(1.2)}82%{transform:perspective(700px) rotateY(1080deg) rotateZ(3deg) scale(1.04)}100%{transform:perspective(700px) rotateY(1080deg) rotateZ(0) scale(1);filter:brightness(1)}}
+@keyframes giftCrystalShine{0%,100%{filter:drop-shadow(0 0 12px #67e8f9)}50%{filter:drop-shadow(0 0 30px #a5f3fc) brightness(1.3)}}
+@keyframes giftBloom{0%{transform:scale(.08) rotate(-35deg);filter:blur(8px)}55%{transform:scale(1.18) rotate(9deg);filter:blur(0)}75%{transform:scale(.94) rotate(-4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes giftBloomIdle{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(5deg) scale(1.06)}}
+@keyframes giftHeartbeat{0%,100%{transform:scale(1) rotate(0)}12%{transform:scale(1.16) rotate(-5deg)}24%{transform:scale(1) rotate(4deg)}38%{transform:scale(1.12) rotate(0)}55%{transform:scale(1)}}
+@keyframes giftRocket{0%,100%{transform:translate(0,8px) rotate(-12deg)}18%{transform:translate(-4px,-12px) rotate(-18deg)}38%{transform:translate(5px,-42px) rotate(-8deg);filter:drop-shadow(0 20px 12px #38bdf899)}55%{transform:translate(0,4px) rotate(-12deg)}}
+@keyframes giftCrown{0%,100%{transform:translateY(0) rotate(-4deg)}30%{transform:translateY(-13px) rotate(0) scale(1.08);filter:drop-shadow(0 0 18px #facc15)}60%{transform:translateY(0) rotate(4deg)}}
+@keyframes giftPlanet{from{transform:rotate(-12deg)}to{transform:rotate(348deg)}}
+@keyframes giftStar{0%,100%{transform:rotate(0) scale(.92);filter:brightness(.9)}50%{transform:rotate(180deg) scale(1.14);filter:brightness(1.6) drop-shadow(0 0 20px #fde68a)}}
+@keyframes giftComet{0%,100%{transform:translate(-8px,8px) rotate(-12deg)}45%{transform:translate(18px,-14px) rotate(14deg);filter:drop-shadow(0 0 20px #fb923c)}}
+@keyframes giftMystery{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}50%{transform:translateY(-13px) rotate(5deg) scale(1.08);filter:drop-shadow(0 0 22px #c4b5fd)}}
+@media(prefers-reduced-motion:reduce){.nova-send-gift-art span,.nebula-gift-hero-emoji{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -2410,15 +2445,29 @@ const novaGiftFxSeen = new Set();
 function novaGiftMessageMarkup(m,isMe){
   const gift=novaGiftCatalog.find(g=>g.gift_id===m.giftId)||{};
   const name=m.giftName||gift.name||"Подарок NEBULA",icon=m.giftIcon||gift.icon||"🎁";
+  const motion=novaGiftMotionClass(m.giftId,name,icon);
   const art=m.giftId==="nova-comet"?NOVA_COMET_SVG:'<span class="nebula-gift-msg-emoji">'+esc(icon)+'</span>';
   const caption=isMe?"Вы отправили подарок":"Вам отправили подарок";
-  return '<button type="button" class="nebula-gift-message" onclick="event.stopPropagation();novaGiftFly('+ja(m.giftId)+','+ja(name)+','+ja(icon)+','+ja(caption)+')"><span class="nebula-gift-msg-art">'+art+'</span><b>'+esc(name)+'</b><small>Подарок NOVA · нажмите, чтобы открыть</small></button>';
+  return '<button type="button" class="nebula-gift-message motion-'+motion+'" onclick="event.stopPropagation();novaGiftFly('+ja(m.giftId)+','+ja(name)+','+ja(icon)+','+ja(caption)+')"><span class="nebula-gift-msg-art">'+art+'</span><b>'+esc(name)+'</b><small>Подарок NOVA · нажмите, чтобы открыть</small></button>';
+}
+function novaGiftMotionClass(giftId,name,icon){
+  const key=(String(giftId||"")+" "+String(name||"")+" "+String(icon||"")).toLowerCase();
+  if(/comet|комет|meteor|метеор|☄/.test(key))return "comet";
+  if(/crystal|кристалл|gem|diamond|алмаз|бриллиант|💎/.test(key))return "crystal";
+  if(/rose|flower|цвет|роза|🌹|🌸|🌺/.test(key))return "bloom";
+  if(/heart|сердц|любов|❤️|💖|💗/.test(key))return "heart";
+  if(/rocket|ракета|🚀/.test(key))return "rocket";
+  if(/crown|корон|👑/.test(key))return "crown";
+  if(/planet|планет|сатурн|🪐/.test(key))return "planet";
+  if(/star|звезд|звёзд|⭐|🌟/.test(key))return "star";
+  return "mystery";
 }
 function novaGiftFly(giftId="nova-comet",giftName="Космические кометы",giftIcon="☄️",caption="Вам отправили подарок"){
   const old=document.querySelector(".nebula-gift-overlay");if(old)old.remove();
-  const layer=document.createElement("div");layer.className="nebula-gift-overlay";
+  const motion=novaGiftMotionClass(giftId,giftName,giftIcon);
+  const layer=document.createElement("div");layer.className="nebula-gift-overlay motion-"+motion;
   const art=giftId==="nova-comet"?NOVA_COMET_SVG:'<span class="nebula-gift-hero-emoji">'+esc(giftIcon||"🎁")+'</span>';
-  layer.innerHTML='<div class="nebula-gift-scene"><button type="button" class="nebula-gift-close" aria-label="Закрыть">×</button><div class="nebula-gift-aura"></div><div class="nebula-gift-orbit orbit-a"></div><div class="nebula-gift-orbit orbit-b"></div><div class="nebula-gift-particles"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div><div class="nebula-gift-hero">'+art+'</div><div class="nebula-gift-reveal-title">'+esc(giftName)+'</div><div class="nebula-gift-reveal-sub">'+esc(caption)+'</div><div class="nebula-gift-sign">NEBULA <span>✦</span> NOVA</div></div>';
+  layer.innerHTML='<div class="nebula-gift-scene motion-'+motion+'"><button type="button" class="nebula-gift-close" aria-label="Закрыть">×</button><div class="nebula-gift-aura"></div><div class="nebula-gift-orbit orbit-a"></div><div class="nebula-gift-orbit orbit-b"></div><div class="nebula-gift-particles"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div><div class="nebula-gift-hero">'+art+'</div><div class="nebula-gift-reveal-title">'+esc(giftName)+'</div><div class="nebula-gift-reveal-sub">'+esc(caption)+'</div><div class="nebula-gift-sign">NEBULA <span>✦</span> NOVA</div></div>';
   document.body.appendChild(layer);
   const close=()=>layer.remove();layer.querySelector(".nebula-gift-close").addEventListener("click",close);
   layer.addEventListener("click",e=>{if(e.target===layer)close();});
@@ -2436,7 +2485,7 @@ function renderNovaGiftPicker(){
     const id=String(g.gift_id||""),count=owned[id]||0,price=Number(g.price||0);
     const action=count>0?"Отправить из коллекции":"Купить и отправить · "+price.toLocaleString("ru-RU")+" ✦";
     const disabled=count===0&&balance<price;
-    return '<article class="nova-send-gift-card"><div class="nova-send-gift-art">'+esc(g.icon||"🎁")+'</div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
+    return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'"><span>'+esc(g.icon||"🎁")+'</span></div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
   }).join("");
   root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Выбери подарок для собеседника</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div><div class="nova-send-gift-balance">Твой баланс <b>'+balance.toLocaleString("ru-RU")+' ✦</b></div><div class="nova-send-gift-grid">'+(cards||'<div class="nova-send-gift-empty">Каталог подарков пока пуст</div>')+'</div><div class="nova-send-gift-foot">Подарок появится в коллекции получателя</div></div>';
 }
