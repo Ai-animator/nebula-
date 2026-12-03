@@ -1656,13 +1656,13 @@ function peerProfileTab(tab) {
     const add = (value, label) => {
       const raw = typeof value === "string" ? value : value && (value.url || value.href || value.link);
       if (!raw) return;
-      const match = String(raw).match(/https?:\\/\\/[^\\s<>"']+/i);
+      const match = String(raw).match(/https?:\/\/[^\s<>"']+/i);
       if (!match) return;
       const url = match[0].replace(/[),.!?]+$/, "");
       if (!found.some(x => x.url === url)) found.push({ url, label: label || (value && value.title) || url });
     };
     (Array.isArray(peer.links) ? peer.links : []).forEach(x => add(x));
-    if (activeChat) activeChat.messages.forEach(m => { if (m.text) { const matches = String(m.text).match(/https?:\\/\\/[^\\s<>"']+/ig) || []; matches.forEach(u => add(u)); } });
+    if (activeChat) activeChat.messages.forEach(m => { if (m.text) { const matches = String(m.text).match(/https?:\/\/[^\s<>"']+/ig) || []; matches.forEach(u => add(u)); } });
     box.innerHTML = found.length ? found.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" style="display:block;padding:10px;border-bottom:1px solid var(--border);color:var(--accent);overflow-wrap:anywhere">${esc(x.label)}</a>`).join("") : '<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">Ссылок пока нет.</div>';
     return;
   }
