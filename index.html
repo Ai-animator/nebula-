@@ -543,6 +543,47 @@
 @keyframes giftMystery{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}50%{transform:translateY(-13px) rotate(5deg) scale(1.08);filter:drop-shadow(0 0 22px #c4b5fd)}}
 @media(prefers-reduced-motion:reduce){.nova-send-gift-art span,.nebula-gift-hero-emoji{animation:none!important}}
 
+
+/* NEBULA gift 3D depth pass: layered extrusion, perspective, glass highlights */
+.nova-send-gift-art,.nebula-gift-hero{perspective:900px;transform-style:preserve-3d}
+.nova-send-gift-art{isolation:isolate}
+.nova-send-gift-art span,.nebula-gift-hero-emoji{
+  position:relative;transform-style:preserve-3d;
+  text-shadow:
+    0 1px 0 #ffffffaa,0 2px 0 #d9d3ff,0 3px 0 #a9a0d4,
+    0 4px 0 #77709e,0 5px 0 #51496f,
+    0 7px 5px #05040d99,0 12px 18px #0009,
+    0 0 24px #b9a5ff88;
+  -webkit-text-stroke:.35px #ffffff55;
+  filter:drop-shadow(0 13px 10px #0008);
+}
+.nova-send-gift-art:after,.nebula-gift-hero:after{
+  content:"";position:absolute;left:50%;top:50%;width:48%;height:13%;
+  transform:translate(-50%,210%) rotateX(68deg);border-radius:50%;
+  background:radial-gradient(ellipse,#000b 0%,#51458c66 42%,transparent 72%);
+  filter:blur(7px);z-index:-1;pointer-events:none;
+}
+.nebula-gift-hero{transform-style:preserve-3d}
+.nebula-gift-hero svg{filter:drop-shadow(0 5px 0 #34234f) drop-shadow(0 10px 12px #0009) drop-shadow(0 0 25px #a78bfa88);transform:translateZ(24px);transform-style:preserve-3d}
+.nebula-gift-hero-emoji{font-size:clamp(110px,32vw,180px);transform:translateZ(34px) rotateX(-8deg)}
+.motion-crystal .nova-send-gift-art span,.motion-crystal .nebula-gift-hero-emoji{
+  text-shadow:0 1px 0 #ecfeff,0 2px 0 #a5f3fc,0 3px 0 #67e8f9,0 4px 0 #0891b2,0 6px 0 #155e75,0 9px 5px #082f49cc,0 15px 20px #000b,0 0 30px #67e8f9;
+}
+.motion-crystal .nebula-gift-hero-emoji{animation:giftCrystalSpin3d 5.4s cubic-bezier(.12,.75,.18,1) both, giftCrystalShine 2.4s ease-in-out 5.4s infinite}
+.motion-planet .nova-send-gift-art span,.motion-planet .nebula-gift-hero-emoji{ text-shadow:0 2px 0 #64748b,0 5px 0 #334155,0 8px 8px #000b,0 0 26px #67e8f9aa}
+.motion-crown .nova-send-gift-art span,.motion-crown .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fff7ad,0 3px 0 #facc15,0 5px 0 #a16207,0 8px 7px #422006cc,0 0 26px #fbbf24}
+.motion-heart .nova-send-gift-art span,.motion-heart .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fecdd3,0 3px 0 #fb7185,0 5px 0 #9f1239,0 8px 8px #500724cc,0 0 25px #fb7185}
+.motion-star .nova-send-gift-art span,.motion-star .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fef9c3,0 3px 0 #facc15,0 5px 0 #a16207,0 8px 8px #422006cc,0 0 28px #fde68a}
+.motion-bloom .nova-send-gift-art span,.motion-bloom .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fce7f3,0 3px 0 #f9a8d4,0 5px 0 #9d174d,0 8px 8px #500724cc,0 0 24px #fb7185}
+@keyframes giftCrystalSpin3d{
+  0%{transform:translateZ(8px) perspective(700px) rotateY(0) rotateX(25deg) rotateZ(-28deg) scale(.3);opacity:0;filter:brightness(.5) blur(5px)}
+  32%{transform:translateZ(80px) perspective(700px) rotateY(540deg) rotateX(-22deg) rotateZ(18deg) scale(1.18);opacity:1;filter:brightness(1.8) blur(0)}
+  62%{transform:translateZ(44px) perspective(700px) rotateY(900deg) rotateX(12deg) rotateZ(-8deg) scale(.96);filter:brightness(1.2)}
+  82%{transform:translateZ(54px) perspective(700px) rotateY(1080deg) rotateX(-5deg) rotateZ(3deg) scale(1.04)}
+  100%{transform:translateZ(50px) perspective(700px) rotateY(1080deg) rotateX(0) rotateZ(0) scale(1);filter:brightness(1)}
+}
+@media(prefers-reduced-motion:reduce){.nebula-gift-hero svg,.nebula-gift-hero-emoji,.nova-send-gift-art span{transform:none!important}}
+
 </style>
 </head>
 <body>
