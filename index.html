@@ -161,6 +161,8 @@
   .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#1a1d29; border:1px solid var(--border); padding:10px 16px; border-radius:14px; font-size:13px; z-index:80; max-width:90%; text-align:center; }
   .msg.reply-swipe { animation: replySwipe .38s cubic-bezier(.2,.8,.25,1); }
   @keyframes replySwipe { 0% { transform:translateX(0); } 38% { transform:translateX(13px); } 100% { transform:translateX(0); } }
+  .msg-day { display:flex; justify-content:center; align-items:center; margin:18px 0 12px; pointer-events:none; }
+  .msg-day span { padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:rgba(20,24,36,.58); color:var(--muted); font-size:11px; font-weight:650; letter-spacing:.2px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:0 3px 14px rgba(0,0,0,.08); }
   .msg { cursor:pointer; } .msg.stk { background:none; border:none; padding:2px 6px; } .rd { color:#bae6fd; font-weight:700; }
   .rc { border:0; cursor:pointer; font:inherit; transition:transform .22s ease, background .22s ease; } .rc:active { transform:scale(.92); } .reply-quote { cursor:pointer; } .reply-quote:active { opacity:.72; }
   .btn, .qa-btn, .chat-item, .back-btn, .ic-btn, .send-btn, .tab-btn, .nav-btn, .saved-pill, .color-dot, .msg, .card, .input, .composer, .chat-header, .topbar { transition: transform .52s cubic-bezier(.22,.8,.25,1), background-color .58s cubic-bezier(.22,.8,.25,1), opacity .52s ease, border-color .58s ease, box-shadow .58s ease, color .42s ease; }
@@ -1962,8 +1964,16 @@ function renderMessages() {
   const forced = box.dataset.cid !== activeChat.id; box.dataset.cid = activeChat.id;
   const near = forced || box.scrollHeight - box.scrollTop - box.clientHeight < 140;
   const first = !shownMap[activeChat.id], sh = shownMap[activeChat.id] = shownMap[activeChat.id] || new Set();
+  let lastDay = "";
+  const todayKey = new Date().toDateString();
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = yesterday.toDateString();
   const html = list.map(m => {
     const isMe = m.fromId === me.id, d = new Date(m.ts);
+    const dayKey = d.toDateString();
+    const dayLabel = dayKey === todayKey ? "Сегодня" : dayKey === yesterdayKey ? "Вчера" : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(d);
+    const dayDivider = dayKey !== lastDay ? `<div class="msg-day"><span>${esc(dayLabel)}</span></div>` : "";
+    lastDay = dayKey;
     const time = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     let body;
     if (m.kind === "sticker") body = `<div style="font-size:64px;line-height:1.1">${esc(m.text)}</div>`;
@@ -1973,7 +1983,7 @@ function renderMessages() {
     else if (m.kind === "poll" && m.poll) { const v = m.votes || {}, tot = Object.keys(v).length, mv = v[me.id]; body = `<div><b>📊 ${esc(m.poll.q)}</b>${m.poll.opts.map((o, i) => { const n = Object.values(v).filter(x => x === i).length, pc = tot ? Math.round(n * 100 / tot) : 0; return `<button type="button" class="pollopt" onclick="votePoll(${ja(m.id)},${i})"><i style="width:${pc}%"></i><span>${mv === i ? "✓ " : ""}${esc(o)} — ${n}</span></button>`; }).join("")}<div style="font-size:11px;opacity:.7;margin-top:6px">${tot} голос(ов)</div></div>`; }
     else body = `<div>${fmt(m.text)}</div>`;
     const st = isMe ? (m.read ? ` <span class="rd" title="Прочитано">✓✓</span>` : (m.sent || Date.now() - m.ts > 20000 ? ` <span title="Отправлено">✓</span>` : " 🕓")) : "";
-    return `<div class="msg ${isMe ? "me" : "them"} ${m.kind === "sticker" ? "stk" : ""} ${m.file && m.file.circle ? "circ" : ""} ${!first && !sh.has(m.id) ? "new" : ""}" data-id="${esc(m.id)}">
+    return `${dayDivider}<div class="msg ${isMe ? "me" : "them"} ${m.kind === "sticker" ? "stk" : ""} ${m.file && m.file.circle ? "circ" : ""} ${!first && !sh.has(m.id) ? "new" : ""}" data-id="${esc(m.id)}">
       ${!isMe && activeChat.type === "room" ? `<div class="msg-sender">${esc(m.fromName || "Участник")}${devB(m.fromId)}</div>` : ""}
       ${m.reply ? `<div class="quote reply-quote" data-reply-id="${esc(m.reply.id || "")}"><b>${esc(m.reply.name)}</b><br>${esc(m.reply.text)}</div>` : ""}
       ${m.fwd ? `<div class="quote">↪️ Переслано от <b>${esc(m.fwd)}</b></div>` : ""}
