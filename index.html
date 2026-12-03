@@ -1459,6 +1459,49 @@ function closeProfileSection() {
   const page = $("profile-section-page");
   if (page) page.classList.add("hidden");
 }
+function profileSettingExport() {
+  try {
+    const data = { app:"NEBULA", version:1, exportedAt:new Date().toISOString(), profile:me, chats:chats };
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url; a.download="nebula-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+    toast("Резервная копия подготовлена");
+  } catch(e) { toast("Не удалось создать резервную копию"); }
+}
+function profileFolderSave() {
+  const name = prompt("Название папки");
+  if (!name || !name.trim()) return;
+  me.chatFolders = Array.isArray(me.chatFolders) ? me.chatFolders : [];
+  if (me.chatFolders.some(f=>f.name.toLowerCase()===name.trim().toLowerCase())) return toast("Такая папка уже есть");
+  me.chatFolders.push({id:"folder_"+newId(),name:name.trim().slice(0,32),chatIds:[]});
+  persistState(); openProfileSection("folders");
+}
+function profileFolderToggle(fid,cid,checked) {
+  const f=(me.chatFolders||[]).find(x=>x.id===fid); if(!f) return;
+  f.chatIds=Array.isArray(f.chatIds)?f.chatIds:[];
+  f.chatIds=checked?[...new Set([...f.chatIds,cid])]:f.chatIds.filter(x=>x!==cid);
+  persistState();
+}
+function profileFolderDelete(fid) {
+  if(!confirm("Удалить папку? Сами чаты не будут удалены.")) return;
+  me.chatFolders=(me.chatFolders||[]).filter(f=>f.id!==fid); persistState(); openProfileSection("folders");
+}
+function profileFolderOpen(cid) {
+  const c=chats[cid]; if(!c) return toast("Чат не найден");
+  closeProfileSection(); openChatById(cid);
+}
+function profileStorageInfo() {
+  let chars=0;
+  try { for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||"";if(k.startsWith("nb_")) chars+=(localStorage.getItem(k)||"").length;} } catch(e){}
+  return chars ? (chars/1024/1024).toFixed(2)+" МБ" : "Нет данных";
+}
+function profileDeviceInfo() {
+  const ua=navigator.userAgent||"";
+  const device=/iPhone/.test(ua)?"iPhone":/iPad/.test(ua)?"iPad":/Android/.test(ua)?"Android":/Mac/.test(ua)?"Mac":/Windows/.test(ua)?"Windows":"Браузер";
+  const browser=/CriOS/.test(ua)?"Chrome":/FxiOS/.test(ua)?"Firefox":/EdgiOS|Edg/.test(ua)?"Edge":/Safari/.test(ua)?"Safari":"встроенный браузер";
+  return {device,browser};
+}
 function openProfileSection(key) {
   const titles = {
     devices:"Устройства", folders:"Папки с чатами", notifications:"Уведомления и звуки",
@@ -1470,22 +1513,48 @@ function openProfileSection(key) {
   if(!page||!title||!body) return;
   title.textContent=titles[key]||"Раздел NEBULA";
   let html="";
-  if(key==="notifications") html='<div class="remember-row"><span>🔔 Уведомления о сообщениях и приглашениях</span><input type="checkbox" id="section-notif" '+(me.notif!==false?'checked':'')+' onchange="setPref(\'notif\',this.checked)"></div><div class="remember-row"><span>🔊 Звук уведомлений</span><input type="checkbox" id="section-sound" '+(me.sound!==false?'checked':'')+' onchange="setPref(\'sound\',this.checked)"></div><div style="margin-top:14px"><b>Push-уведомления</b><div id="section-push-box"></div></div>';
-  else if(key==="privacy") html='<div class="remember-row"><span>🔒 Скрыть телефон/email от других</span><input type="checkbox" id="section-hide" '+(!!me.hideContact?'checked':'')+' onchange="setPref(\'hideContact\',this.checked)"></div><p style="color:var(--muted);font-size:13px">Контактные данные будут скрыты от других пользователей.</p>';
-  else if(key==="appearance") html='<div id="section-theme-box"></div><div style="margin-top:18px"><b>Фон всех чатов</b><button type="button" class="btn btn-ghost" style="margin-top:10px" onclick="$(\'global-chat-bg-in\').click()">Выбрать общий фон</button><button type="button" class="btn btn-ghost" style="margin-top:8px" onclick="clearChatBackground(\'global\')">Сбросить общий фон</button></div>';
-  else if(key==="language") html='<p>Текущий язык интерфейса: <b>Русский</b>.</p><p style="color:var(--muted);font-size:13px">Другие языки появятся в следующих обновлениях.</p>';
-  else if(key==="premium") html='<div style="font-size:28px;margin-bottom:8px">✦</div><b>NEBULA Premium</b><p style="color:var(--muted);font-size:13px">Премиум-возможности готовятся к запуску.</p>';
-  else if(key==="gift") html='<div style="font-size:28px;margin-bottom:8px">🎁</div><b>NOVA Gifts</b><p style="color:var(--muted);font-size:13px">Каталог подарков подключим после подготовки изображений подарков.</p>';
-  else {
-    const messages={devices:"Здесь будет список устройств, на которых выполнен вход в NEBULA.",folders:"Здесь появятся папки для сортировки чатов.",data:"Здесь появятся управление хранилищем, кэшем и памятью.",business:"Инструменты NEBULA для бизнеса готовятся к разработке.",help:"Раздел поддержки NEBULA готовится.",faq:"Ответы на частые вопросы появятся здесь.",features:"Здесь будет каталог возможностей NEBULA."};
-    html='<p style="font-size:14px;line-height:1.6">'+(messages[key]||"Этот раздел готовится.")+'</p><p style="color:var(--muted);font-size:12px">Раздел пока не подключён.</p>';
+  if(key==="notifications") {
+    html='<div class="remember-row"><span>🔔 Уведомления о сообщениях</span><input type="checkbox" '+(me.notif!==false?'checked':'')+' onchange="setPref(\\'notif\\',this.checked)"></div><div class="remember-row"><span>🔊 Звук уведомлений и звонков</span><input type="checkbox" '+(me.sound!==false?'checked':'')+' onchange="setPref(\\'sound\\',this.checked)"></div><p style="color:var(--muted);font-size:12px">Push-уведомления зависят от разрешения браузера и поддержки уведомлений на устройстве.</p><div id="section-push-box"></div>';
+  } else if(key==="privacy") {
+    html='<div class="remember-row"><span>🔒 Скрыть телефон и email от других</span><input type="checkbox" '+(!!me.hideContact?'checked':'')+' onchange="setPref(\\'hideContact\\',this.checked)"></div><p style="color:var(--muted);font-size:13px;line-height:1.5">Скрытие контактных данных применяется к публичной карточке профиля. Не отправляйте другим пользователям пароли и коды подтверждения.</p>';
+  } else if(key==="appearance") {
+    html='<div id="section-theme-box"></div><div style="margin-top:18px"><b>Фон всех чатов</b><button type="button" class="btn btn-ghost" style="margin-top:10px" onclick="$(\\'global-chat-bg-in\\').click()">Выбрать общий фон</button><button type="button" class="btn btn-ghost" style="margin-top:8px" onclick="clearChatBackground(\\'global\\')">Сбросить общий фон</button></div><p style="color:var(--muted);font-size:12px;margin-top:12px">Фон отдельного чата меняется в настройках профиля этого чата.</p>';
+  } else if(key==="devices") {
+    const d=profileDeviceInfo();
+    html='<div style="font-size:26px;margin-bottom:8px">📱</div><b>Текущее устройство</b><p style="color:var(--muted);font-size:13px">'+esc(d.device)+' · '+esc(d.browser)+'</p><div class="remember-row"><span>Статус</span><b style="color:var(--ok)">Активно сейчас</b></div><p style="color:var(--muted);font-size:12px;line-height:1.5">NEBULA пока не ведёт серверный список активных сеансов, поэтому здесь отображается только это устройство. Управление удалёнными сеансами появится после подключения серверной системы устройств.</p>';
+  } else if(key==="folders") {
+    const folders=Array.isArray(me.chatFolders)?me.chatFolders:[];
+    const chatList=Object.values(chats||{}).filter(c=>c&&c.id&&c.type!=="saved").sort((a,b)=>(a.title||"").localeCompare(b.title||""));
+    html='<button type="button" class="btn btn-primary" onclick="profileFolderSave()">＋ Создать папку</button><p style="color:var(--muted);font-size:12px">Отметь чаты, которые должны входить в папку. Настройки сохраняются в этом аккаунте на устройстве.</p>';
+    if(!folders.length) html+='<p style="padding:18px;text-align:center;color:var(--muted)">Папок пока нет</p>';
+    folders.forEach(f=>{
+      html+='<div style="border:1px solid var(--border);border-radius:13px;padding:12px;margin:12px 0"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">🗂 '+esc(f.name)+'</b><button type="button" class="btn btn-ghost" style="width:auto;padding:7px 10px" onclick="profileFolderDelete('+ja(f.id)+')">Удалить</button></div>';
+      const selected=Array.isArray(f.chatIds)?f.chatIds:[];
+      html+=chatList.length?chatList.map(c=>'<label class="remember-row"><span>'+esc(c.title||"Чат")+'</span><input type="checkbox" '+(selected.includes(c.id)?'checked':'')+' onchange="profileFolderToggle('+ja(f.id)+','+ja(c.id)+',this.checked)"></label>').join(""):'<p style="color:var(--muted);font-size:12px">Нет чатов для добавления</p>';
+      html+='</div>';
+    });
+  } else if(key==="data") {
+    html='<div class="remember-row"><span>Объём локальных данных NEBULA</span><b>'+profileStorageInfo()+'</b></div><p style="color:var(--muted);font-size:12px;line-height:1.5">Резервная копия содержит профиль и локально сохранённые чаты. Храни её в безопасном месте: внутри файла могут быть личные сообщения.</p><button type="button" class="btn btn-primary" onclick="profileSettingExport()">⬇ Скачать резервную копию</button><p style="color:var(--muted);font-size:12px;margin-top:12px">Очистка данных и кэша пока отключена, чтобы случайно не удалить переписки.</p>';
+  } else if(key==="language") {
+    html='<div class="remember-row"><span>🇷🇺 Русский</span><b style="color:var(--ok)">Выбран</b></div><p style="color:var(--muted);font-size:13px">Сейчас интерфейс NEBULA доступен на русском языке. Переключатель появится, когда будут готовы переводы остальных языков.</p>';
+  } else if(key==="premium") {
+    html='<div style="font-size:30px;margin-bottom:8px">✦</div><b>NEBULA Premium</b><p style="color:var(--muted);font-size:13px;line-height:1.5">Платная подписка пока не подключена. Покупки и списания не выполняются.</p><div class="remember-row"><span>Расширенные темы и оформление</span><span>Скоро</span></div><div class="remember-row"><span>Дополнительные возможности профиля</span><span>Скоро</span></div>';
+  } else if(key==="gift") {
+    html='<div style="font-size:30px;margin-bottom:8px">🎁</div><b>NOVA Gifts</b><p style="color:var(--muted);font-size:13px;line-height:1.5">Каталог и отправка подарков будут включены после подготовки изображений подарков. Сейчас покупки подарков недоступны.</p><button type="button" class="btn btn-ghost" onclick="openNova()">⭐ Открыть NOVA Stars</button>';
+  } else if(key==="business") {
+    html='<div style="font-size:28px;margin-bottom:8px">💼</div><b>NEBULA для бизнеса</b><p style="color:var(--muted);font-size:13px;line-height:1.5">Бизнес-профили, инструменты команд и управление обращениями ещё не подключены. Действия и платежи в этом разделе не выполняются.</p>';
+  } else if(key==="help") {
+    html='<b>Поддержка NEBULA</b><p style="font-size:13px;line-height:1.6;color:var(--muted)">Если что-то не работает, обнови страницу, проверь интернет-соединение и попробуй войти снова. Не передавай никому SMS-коды и пароль.</p><p style="font-size:12px;color:var(--muted)">Встроенная отправка обращения в поддержку пока не подключена.</p>';
+  } else if(key==="faq") {
+    html='<b>Частые вопросы</b><details style="margin-top:12px"><summary>Как сохранить переписки?</summary><p style="font-size:13px;color:var(--muted)">Открой «Данные и память» и скачай резервную копию.</p></details><details style="margin-top:12px"><summary>Как изменить фон чата?</summary><p style="font-size:13px;color:var(--muted)">Открой нужный чат, затем его профиль и выбери изменение фона.</p></details><details style="margin-top:12px"><summary>Как получить NOVA Stars?</summary><p style="font-size:13px;color:var(--muted)">Бесплатные звёзды выдаются по промокодам.</p></details><details style="margin-top:12px"><summary>Почему не приходят уведомления?</summary><p style="font-size:13px;color:var(--muted)">Проверь разрешение уведомлений для сайта в настройках браузера и устройства.</p></details>';
+  } else if(key==="features") {
+    html='<b>Возможности NEBULA</b><div class="remember-row">💬 Личные и групповые переписки</div><div class="remember-row">📞 Аудио- и видеозвонки</div><div class="remember-row">🖼 Медиа, ссылки и файлы</div><div class="remember-row">🎨 Оформление и фоны чатов</div><div class="remember-row">⭐ NOVA Stars и промокоды</div><div class="remember-row">👤 Профиль, статус и обложка</div><p style="font-size:12px;color:var(--muted)">Список отражает функции интерфейса; некоторые возможности могут зависеть от подключения и разрешений устройства.</p>';
   }
   body.innerHTML=html;
   page.classList.remove("hidden");
-  if(key==="appearance"&&$("theme-box")) $("section-theme-box").appendChild($("theme-box"));
-  if(key==="notifications"&&$("push-box")) $("section-push-box").appendChild($("push-box"));
+  if(key==="appearance"&&$("theme-box")) $("section-theme-box").innerHTML=$("theme-box").innerHTML;
+  if(key==="notifications"&&$("push-box")) $("section-push-box").innerHTML=$("push-box").innerHTML;
 }
-
 function fillProfileForm() {
   if (!me) return;
   renderAvatar(document.getElementById("my-avatar-preview"), me, me.name); renderAvatar($("nav-av"), me, me.name);
