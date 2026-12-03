@@ -673,7 +673,7 @@
 .nova-gift-2d .ng-spark-a{top:12%;right:17%}.nova-gift-2d .ng-spark-b{bottom:18%;left:14%;animation-delay:-1.1s;font-size:12px}
 .nova-gift-2d.ng-comet svg{animation:nova2dComet 3s ease-in-out infinite}
 .nova-gift-2d.ng-comet .ng-comet-tail{transform-origin:90px 70px;animation:nova2dTail 2s ease-in-out infinite}
-.nova-gift-2d.ng-planet .ng-planet-body{transform-origin:80px 69px;animation:nova2dPlanetBody 12s linear infinite}
+.nova-gift-2d.ng-planet .ng-planet-body{transform-box:view-box;transform-origin:80px 69px;animation:nova2dPlanetBody 12s linear infinite}
 .nova-gift-2d.ng-bloom svg{animation:nova2dBloom 4.2s ease-in-out infinite}.nova-gift-2d.ng-bloom .ng-petal{transform-box:view-box;transform-origin:80px 70px;animation:novaPetalOpen .95s cubic-bezier(.18,.8,.24,1) both}.nova-gift-2d.ng-bloom .ng-petal-2{animation-delay:.08s}.nova-gift-2d.ng-bloom .ng-petal-3{animation-delay:.16s}.nova-gift-2d.ng-bloom .ng-petal-4{animation-delay:.24s}.nova-gift-2d.ng-bloom .ng-petal-5{animation-delay:.32s}.nova-gift-2d.ng-bloom .ng-petal-6{animation-delay:.4s}
 .nova-gift-2d.ng-heart svg{animation:nova2dHeart 1.8s ease-in-out infinite}
 .nova-gift-2d.ng-rocket svg{animation:nova2dRocket 3s ease-in-out infinite}
@@ -4046,7 +4046,7 @@ function novaGiftMessageMarkup(m,isMe){
   const motion=novaGiftMotionClass(m.giftId,name,icon);
   const art=novaGift2DMarkup(m.giftId,name,icon,"message-gift-model");
   const caption=isMe?"Вы отправили подарок":"Вам отправили подарок";
-  return '<button type="button" class="nebula-gift-message motion-'+motion+'" onclick="event.stopPropagation();novaGiftFly('+ja(m.giftId)+','+ja(name)+','+ja(icon)+','+ja(caption)+')"><span class="nebula-gift-msg-art">'+art+'</span><b>'+esc(name)+'</b><small>Подарок NOVA · нажмите, чтобы открыть</small></button>';
+  return '<button type="button" class="nebula-gift-message motion-'+motion+'" onclick="event.stopPropagation();novaGiftFly('+ja(m.giftId)+','+ja(name)+','+ja(icon)+','+ja(caption)+')"><span class="nebula-gift-msg-art">'+art+'</span><b>'+esc(name)+'</b><small>'+(m.giftAnonymous?"🎭 Анонимный подарок · ":"Подарок NOVA · ")+"нажмите, чтобы открыть"+'</small></button>';
 }
 function novaGiftMotionClass(giftId,name,icon){
   const key=(String(giftId||"")+" "+String(name||"")+" "+String(icon||"")).toLowerCase();
