@@ -4100,9 +4100,17 @@ function novaBuildGiftMesh(T,type){
     geo.center();add(geo,new T.MeshPhysicalMaterial({color:0xd91f58,metalness:.08,roughness:.29,clearcoat:.68,clearcoatRoughness:.22,emissive:0x3d081b,emissiveIntensity:.12}),0,0,0);
   } else if(type==="rocket"||type==="comet"){
     if(type==="comet"){
-      add(new T.SphereGeometry(.48,32,24),new T.MeshPhysicalMaterial({color:0xf9a8d4,metalness:.2,roughness:.16,emissive:0xe879f9,emissiveIntensity:.55}),.2,0,0);
-      const tail=add(new T.ConeGeometry(.38,1.65,32,1,true),new T.MeshBasicMaterial({color:0x8b5cf6,transparent:true,opacity:.38,side:T.DoubleSide}),-.75,-.05,0,0,0,Math.PI/2);
-      add(new T.ConeGeometry(.19,1.15,24,1,true),new T.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.48,side:T.DoubleSide}),-.62,-.05,0,0,0,Math.PI/2);
+      add(new T.SphereGeometry(.48,40,32),new T.MeshPhysicalMaterial({color:0xf9a8d4,metalness:.2,roughness:.16,clearcoat:.9,emissive:0xe879f9,emissiveIntensity:.55}),.2,0,0);
+      add(new T.SphereGeometry(.19,24,18),new T.MeshBasicMaterial({color:0xffe6fb}),.42,.16,.3);
+      add(new T.ConeGeometry(.38,1.65,40,1,true),new T.MeshBasicMaterial({color:0x8b5cf6,transparent:true,opacity:.3,side:T.DoubleSide,depthWrite:false}),-.75,-.05,0,0,0,Math.PI/2);
+      add(new T.ConeGeometry(.19,1.15,32,1,true),new T.MeshBasicMaterial({color:0x67e8f9,transparent:true,opacity:.42,side:T.DoubleSide,depthWrite:false}),-.62,-.05,0,0,0,Math.PI/2);
+      const dust=new T.Group();
+      for(let i=0;i<34;i++){
+        const a=i*2.399,along=.35+(i/34)*1.5,spread=.045+(i/34)*.2;
+        const dot=new T.Mesh(new T.SphereGeometry(.012+(i%4)*.006,7,6),new T.MeshBasicMaterial({color:i%3===0?0xffd5f4:i%3===1?0x9be8ff:0xc4a5ff,transparent:true,opacity:.78,depthWrite:false}));
+        dot.position.set(-along,Math.sin(a)*spread,Math.cos(a)*spread);dust.add(dot);
+      }
+      root.add(dust);root.userData.cometDust=dust;
     }else{
       add(new T.CylinderGeometry(.34,.28,1.25,32),mat(0xb9c6e8,.72,.2),0,-.05,0);
       add(new T.ConeGeometry(.34,.62,32),mat(0xf43f5e,.5,.2),0,.88,0);
@@ -4118,6 +4126,13 @@ function novaBuildGiftMesh(T,type){
       add(new T.SphereGeometry(.12,18,14),mat(i%2?0x67e8f9:0xe879f9,.35,.12,.25),x,.45,z);
     }
     add(new T.CylinderGeometry(.72,.72,.16,48),lightGold,0,-.18,0);
+    // Драгоценные вставки по ободу и тонкая гравировка основания.
+    for(let i=0;i<12;i++){
+      const a=i*Math.PI*2/12,x=Math.cos(a)*.79,z=Math.sin(a)*.79;
+      const gemMat=mat(i%3===0?0x72e6ff:i%3===1?0xff6fa8:0xbca7ff,.48,.14,.22);
+      add(new T.OctahedronGeometry(.075,1),gemMat,x,-.29,z,.18,a,.12);
+    }
+    add(new T.TorusGeometry(.68,.018,8,64),gold,0,-.49,0);
   } else if(type==="planet"){
     add(new T.SphereGeometry(.78,48,36),new T.MeshPhysicalMaterial({color:0x5140a8,metalness:.1,roughness:.48,clearcoat:.32,emissive:0x160d38,emissiveIntensity:.12}));
     const ring=add(new T.TorusGeometry(1.18,.105,16,100),new T.MeshStandardMaterial({color:0xf0b7ff,metalness:.72,roughness:.22,emissive:0x8b5cf6,emissiveIntensity:.25}),0,0,0,Math.PI/2.65,.18,.1);
@@ -4255,7 +4270,10 @@ function novaGiftCreateRenderer(el,type){
       if(type==="crown")object.rotation.z=Math.sin(t*.85)*.055;
       if(type==="castle")object.rotation.y=Math.sin(t*.48)*.11;
       if(type==="star")object.rotation.z=Math.sin(t*.7)*.09;
-      if(type==="comet"){object.position.x=Math.sin(t*.8)*.08;object.rotation.z=Math.sin(t*.7)*.12;}
+      if(type==="comet"){
+        object.position.x=Math.sin(t*.8)*.08;object.rotation.z=Math.sin(t*.7)*.12;
+        if(object.userData.cometDust)object.userData.cometDust.rotation.x=Math.sin(t*.9)*.12;
+      }
       if(type==="bloom"&&object.userData.blossom){
         object.userData.blossom.rotation.y=Math.sin(t*.8)*.16;
         object.userData.blossom.scale.setScalar(1+Math.sin(t*1.15)*.018);
