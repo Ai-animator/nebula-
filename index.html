@@ -864,6 +864,24 @@
   .nova-send-gift-card,.nova-public-gift-card,.nova-own-profile-gift-card,.nova-send-gift-action{transition:none!important}
 }
 
+
+/* NEBULA motion refinement: slower, softer motion without delaying input response */
+.nova-gift-2d.ng-bloom .ng-petal{animation-duration:1.55s!important}
+.nova-gift-2d.ng-bloom .ng-petal-2{animation-delay:.13s!important}
+.nova-gift-2d.ng-bloom .ng-petal-3{animation-delay:.26s!important}
+.nova-gift-2d.ng-bloom .ng-petal-4{animation-delay:.39s!important}
+.nova-gift-2d.ng-bloom .ng-petal-5{animation-delay:.52s!important}
+.nova-gift-2d.ng-bloom .ng-petal-6{animation-delay:.65s!important}
+.nebula-gift-overlay.motion-comet .nebula-gift-hero{animation-duration:2.15s!important;animation-timing-function:cubic-bezier(.2,.65,.25,1)!important}
+.nebula-gift-overlay.motion-comet .nebula-gift-hero .nova-gift-2d svg{animation-duration:4.2s!important}
+.motion-comet .nebula-gift-hero-emoji,.motion-comet .nova-send-gift-art span,.motion-comet .nebula-gift-msg-emoji{animation-duration:4.2s!important}
+.motion-bloom .nebula-gift-hero-emoji,.motion-bloom .nova-send-gift-art span,.motion-bloom .nebula-gift-msg-emoji{animation-duration:6s!important}
+.btn,.qa-btn,.chat-item,.back-btn,.ic-btn,.send-btn,.tab-btn,.nav-btn,.saved-pill,.color-dot,.card,.panel,.modal,.popmenu,.chat-header,.topbar{transition-duration:.42s!important;transition-timing-function:cubic-bezier(.22,.72,.24,1)!important}
+.screen{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+ .nova-gift-2d.ng-bloom .ng-petal{animation:none!important;transform:none!important}
+ .nebula-gift-overlay.motion-comet .nebula-gift-hero{animation:none!important}
+}
 </style>
 </head>
 <body>
