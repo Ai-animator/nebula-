@@ -2192,7 +2192,8 @@ async function peerProfileTab(tab) {
       box.innerHTML=visible.length?'<div class="nova-public-gifts-grid">'+visible.map(g=>{
         const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
         const anonymous=!!(g.anonymous||g.is_anonymous||g.gift_anonymous);
-        const sender=anonymous?"Анонимный подарок":(g.sender_name||g.senderName||g.fromName||g.sender?.name||g.from?.name||"");
+        const senderUser=directory&&(directory[g.sender_id||g.senderId]);
+      const sender=anonymous?"Анонимный подарок":(g.sender_name||g.senderName||g.fromName||g.sender?.name||g.from?.name||senderUser?.name||senderUser?.username||"");
         const senderLine=sender?'<div class="nova-profile-gift-sender">'+(anonymous?"🎭 ":"Подарил: ")+esc(sender)+'</div>':'';
         return '<div class="nova-public-gift-card"><div class="nova-profile-gift-art">'+novaGift2DMarkup(g.gift_id,item.name||g.name,item.icon||"","profile-gift-model")+'</div><b>'+esc(g.name||item.name||g.gift_id)+'</b>'+senderLine+'<small>×'+Math.max(1,Number(g.quantity||1))+'</small></div>';
       }).join("")+'</div>':'<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">В этой коллекции пока нет подарков.</div>';
