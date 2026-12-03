@@ -2933,7 +2933,7 @@ function renderStories() {
   const vis = stories.filter(canSeeStory);
   const by = {}; vis.forEach(s => (by[s.fromId] = by[s.fromId] || []).push(s));
   const ids = Object.keys(by).filter(id => id !== me.id).sort((a, b) => Math.max(...by[b].map(x => x.ts)) - Math.max(...by[a].map(x => x.ts)));
-  const item = (id, u, own) => { const l = by[id], seen = l && l.every(s => seenSt.has(s.id)); return `<div class="st-item" onclick="${own && !l ? "storyForm()" : "openStories(" + ja(id) + ")"}"><div class="st-ring ${l ? (seen ? "seen" : "") : "none"}"><div class="avatar" id="stv-${esc(id)}"></div>${own && !l ? '<span class="st-plus">+</span>' : ""}</div><div class="st-name">${own ? "Моя история" : esc((u.name || "").split(" ")[0])}</div></div>`; };
+  const item = (id, u, own) => { const l = by[id], seen = l && l.every(s => seenSt.has(s.id)); return `<div class="st-item" onclick="${own && !l ? "storyForm()" : "openStories(" + ja(id) + ")"}"><div class="st-ring ${l ? (seen ? "seen" : "") : "none"}"><div class="avatar" id="stv-${esc(id)}"></div>${own ? '<span class="st-plus" onclick="event.stopPropagation();storyForm()">+</span>' : ""}</div><div class="st-name">${own ? "Моя история" : esc((u.name || "").split(" ")[0])}</div></div>`; };
   const html = item(me.id, me, true) + ids.map(id => item(id, directory[id] || { name: by[id][0].name }, false)).join("");
   const key = html + ids.map(id => ((directory[id] && directory[id].avatar) || "").length).join();
   if (stKey === key) return; stKey = key; bar.innerHTML = html;
@@ -2973,6 +2973,7 @@ async function deleteStory() {
   sv.i = Math.min(sv.i, sv.list.length - 1); showStory();
 }
 function closeStories(){if(sv)clearTimeout(sv.tm);const v=$("st-media").querySelector("video");if(v)v.pause();storyPaused=false;sv=null;$("st-media").innerHTML="";$("story-ui").classList.add("hidden");stKey="";renderStories();}
+(function storyHoldControls(){const el=$("st-media");if(!el)return;el.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;storyPause();});["pointerup","pointercancel","pointerleave"].forEach(t=>el.addEventListener(t,storyResume));})();
 
 /* ===== Музыка в профиле ===== */
 async function musicSrc(u) {
