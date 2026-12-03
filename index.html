@@ -4000,8 +4000,17 @@ function novaBuildGiftMesh(T,type){
   const add=(geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);root.add(o);return o;};
   const gold=mat(0xe9ad38,.78,.2,.08),lightGold=mat(0xffd979,.65,.18,.12),dark=mat(0x34204f,.45,.22,.12),glow=mat(0x7dd3fc,.25,.12,.55);
   if(type==="crystal"){
-    const g=new T.IcosahedronGeometry(1.12,0),m=new T.MeshPhysicalMaterial({color:0x7546dc,metalness:.12,roughness:.24,clearcoat:.72,clearcoatRoughness:.18,emissive:0x241044,emissiveIntensity:.16,flatShading:true});
-    add(g,m,0,0,0,.12,.2,.08);add(new T.OctahedronGeometry(.25,0),mat(0xc9f6ff,.2,.08,.8),0,.1,.78);
+    // Огранённый драгоценный камень: широкая корона, пояс и острый павильон.
+    const gem=new T.BufferGeometry(),verts=[],groups=[];
+    const ring=(radius,y,count=8,offset=0)=>Array.from({length:count},(_,i)=>new T.Vector3(Math.cos(i*Math.PI*2/count+offset)*radius,y,Math.sin(i*Math.PI*2/count+offset)*radius));
+    const top=new T.Vector3(0,.92,0),table=ring(.38,.78,8,Math.PI/8),upper=ring(.76,.35,8,0),girdle=ring(.94,.05,8,Math.PI/8),lower=ring(.57,-.43,8,0),tip=new T.Vector3(0,-1.02,0);
+    const addFace=(a,b,c,mi)=>{verts.push(a.x,a.y,a.z,b.x,b.y,b.z,c.x,c.y,c.z);groups.push(mi);};
+    for(let i=0;i<8;i++){const j=(i+1)%8;addFace(top,table[i],table[j],i%4);addFace(table[i],upper[i],upper[j],(i+1)%4);addFace(table[i],upper[j],table[j],(i+2)%4);addFace(upper[i],girdle[i],girdle[j],(i+3)%4);addFace(upper[i],girdle[j],upper[j],i%4);addFace(girdle[i],lower[i],lower[j],(i+1)%4);addFace(girdle[i],lower[j],girdle[j],(i+2)%4);addFace(lower[i],tip,lower[j],(i+3)%4);}
+    gem.setAttribute("position",new T.Float32BufferAttribute(verts,3));let offset=0;groups.forEach(mi=>{gem.addGroup(offset,3,mi);offset+=3;});gem.computeVertexNormals();
+    const facets=[0x8b5cf6,0x5426b8,0xb7a0ff,0x6336d8].map(color=>new T.MeshPhongMaterial({color,specular:0x9c8acb,shininess:52,flatShading:true,side:T.DoubleSide,emissive:0x16082f,emissiveIntensity:.12}));
+    const stone=new T.Mesh(gem,facets);stone.rotation.set(.08,.2,.06);root.add(stone);
+    const glint=mat(0xd8f7ff,.08,.16,.28);add(new T.OctahedronGeometry(.105,0),glint,-.16,.68,.22,.2,.1,.15);
+    add(new T.TorusGeometry(.24,.018,8,40),mat(0x9eeaff,.45,.2,.12),0,-.02,0,.15,0,0);
   } else if(type==="bloom"){
     const stem=mat(0x28784b,.15,.55),leaf=mat(0x39a765,.1,.38),petals=[0xc71948,0xe52e59,0xf15b78,0x9e123f].map(c=>mat(c,.08,.3,.06));
     add(new T.CylinderGeometry(.035,.055,1.7,10),stem,0,-.55,0,0,0,-.08);
@@ -4077,20 +4086,35 @@ function novaMountGift3D(el,type){
   novaLoadThree().then(T=>{
     if(!el.isConnected)return;
     const w=Math.max(80,el.clientWidth||180),h=Math.max(70,el.clientHeight||180);
-    const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,w/h,.1,100);camera.position.set(0,.15,6.2);camera.lookAt(0,0,0);
+    const mini=el.classList.contains("message-gift-model")||el.classList.contains("picker-gift-model")||el.classList.contains("shop-gift-model")||el.classList.contains("collection-gift-model");
+    const scene=new T.Scene(),camera=new T.PerspectiveCamera(mini?31:34,w/h,.1,100);camera.position.set(0,.12,mini?5.25:6.2);camera.lookAt(0,0,0);
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=mini?1.32:1.12;
     renderer.setClearColor(0x000000,0);el.appendChild(renderer.domElement);el.classList.add("nova-gift-3d-ready");
-    scene.add(new T.HemisphereLight(0xc9baff,0x160d2b,.48));
-    const key=new T.DirectionalLight(0xffead5,1.28);key.position.set(3,4,5);scene.add(key);
-    const soft=new T.DirectionalLight(0x8c9dff,.38);soft.position.set(-4,-1,3);scene.add(soft);
+    scene.add(new T.HemisphereLight(0xd9d0ff,0x100923,mini?.82:.48));
+    const key=new T.DirectionalLight(0xffead5,mini?1.8:1.28);key.position.set(3,4,5);scene.add(key);
+    const soft=new T.DirectionalLight(0x8c9dff,mini?.72:.38);soft.position.set(-4,-1,3);scene.add(soft);
     const palette={crystal:0x9b7bff,bloom:0xff477e,heart:0xff3f78,rocket:0x39c8ff,comet:0xff9a55,crown:0xffd36b,planet:0x9b7bff,star:0xffd34d,castle:0x9b8bd0};
     const accent=palette[type]||0x9b7bff;
     const rim=new T.PointLight(accent,1.35,9);rim.position.set(-3,1,2);scene.add(rim);
     const fill=new T.PointLight(0x4a9eb8,.42,8);fill.position.set(2,-2,3);scene.add(fill);
     const halo=new T.Mesh(new T.TorusGeometry(1.48,.014,8,96),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.26}));halo.rotation.set(.95,.18,.22);halo.position.z=-.48;scene.add(halo);
-    const object=novaBuildGiftMesh(T,type);scene.add(object);
-    const scale=Math.min(1.48,Math.max(.78,h/170));object.scale.setScalar(scale);
+    const object=novaBuildGiftMesh(T,type);
+    if(mini){
+      // В маленьких превью физические блики съедают цвет — переводим непрозрачные материалы в насыщенный Phong.
+      object.traverse(o=>{
+        if(!o.isMesh||!o.material)return;
+        const convert=m=>{
+          if(!m||m.isMeshBasicMaterial||m.transparent)return m;
+          const color=m.color?m.color.clone():new T.Color(0x8b5cf6);
+          const emissive=m.emissive?m.emissive.clone():new T.Color(0x000000);
+          return new T.MeshPhongMaterial({color,specular:0x554477,shininess:34,emissive,emissiveIntensity:Math.min(.22,m.emissiveIntensity||0),flatShading:!!m.flatShading,side:m.side});
+        };
+        o.material=Array.isArray(o.material)?o.material.map(convert):convert(o.material);
+      });
+    }
+    scene.add(object);
+    const scale=mini?Math.min(1.22,Math.max(1.02,h/92)):Math.min(1.48,Math.max(.78,h/170));object.scale.setScalar(scale);
     let frame=0,alive=true,base=0;
     const draw=()=>{
       if(!alive)return;
