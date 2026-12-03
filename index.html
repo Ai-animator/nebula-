@@ -615,8 +615,8 @@
       <div class="section-label" style="margin-top:18px">🎵 Музыка в профиле</div><div id="music-box"></div>
       <div class="section-label" style="margin-top:18px">🎨 Оформление</div><div id="theme-box"></div>
       <div class="section-label" style="margin-top:18px">🖼 Фон всех чатов</div>
-      <button type="button" class="btn btn-ghost" style="margin:0 0 8px" onclick="$(\'global-chat-bg-in\').click()">Выбрать свой фон для всех чатов</button>
-      <button type="button" class="btn btn-ghost" style="margin:0 0 12px" onclick="clearChatBackground(\'global\')">Сбросить общий фон</button>
+      <button type="button" class="btn btn-ghost" style="margin:0 0 8px" onclick="$('global-chat-bg-in').click()">Выбрать свой фон для всех чатов</button>
+      <button type="button" class="btn btn-ghost" style="margin:0 0 12px" onclick="clearChatBackground('global')">Сбросить общий фон</button>
       <div class="section-label" style="margin-top:14px">🔔 Уведомления, когда NEBULA закрыт</div><div id="push-box"></div>
       <button type="button" class="btn btn-ghost" style="margin-top:12px" onclick="inviteFriend()">📨 Пригласить друга</button>
       <div class="danger-zone">
@@ -690,8 +690,8 @@
 <input type="file" id="story-in" accept="image/*,video/*" class="hidden" onchange="postStory(this)">
 <input type="file" id="vcf-in" accept=".vcf,text/vcard,text/x-vcard,text/directory" class="hidden" onchange="readVcf(this)">
 <input type="file" id="music-in" accept="audio/*" class="hidden" onchange="uploadMusic(this)">
-<input type="file" id="chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground(\'chat\', this)">
-<input type="file" id="global-chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground(\'global\', this)">
+<input type="file" id="chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('chat', this)">
+<input type="file" id="global-chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('global', this)">
 <div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div></div>
 <div class="modal-back hidden" id="modal-peer" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-card" style="text-align:center;">
@@ -711,8 +711,8 @@
       <button type="button" class="tab-btn" id="mp-tab-media" onclick="peerProfileTab('media')">🖼 Медиа</button>
       <button type="button" class="tab-btn" id="mp-tab-links" onclick="peerProfileTab('links')">🔗 Ссылки</button>
     </div>
-    <button type="button" class="btn btn-ghost" style="margin:0 0 8px" onclick="$(\'chat-bg-in\').click()">🖼 Изменить фон этого чата</button>
-    <button type="button" class="btn btn-ghost" style="margin:0 0 10px" onclick="clearChatBackground(\'chat\')">Сбросить фон этого чата</button>
+    <button type="button" class="btn btn-ghost" style="margin:0 0 8px" onclick="$('chat-bg-in').click()">🖼 Изменить фон этого чата</button>
+    <button type="button" class="btn btn-ghost" style="margin:0 0 10px" onclick="clearChatBackground('chat')">Сбросить фон этого чата</button>
     <div id="mp-profile-content" style="text-align:left;max-height:34vh;overflow-y:auto;background:#05060a;border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:12px;">
       <div style="color:var(--muted);font-size:13px;text-align:center;padding:12px;">Загружаем профиль…</div>
     </div>
