@@ -601,7 +601,7 @@
 
   <div class="screen hidden" id="screen-profile">
     <div class="card">
-      <button type="button" class="nova-launch" onclick="openNova()"><span class="nova-mark">✦</span><span><strong>NOVA Stars</strong><small>Промокоды, подарки и баланс</small></span><span class="nova-count" id="nova-profile-balance">— ✦</span></button>
+      
       <div class="profile-cover" id="my-cover-preview">
         <button type="button" class="profile-cover-btn" onclick="$('profile-cover-in').click()">🖼 Обложка</button>
       </div>
@@ -655,6 +655,8 @@
       <label class="remember-row"><span>🔒 Скрыть телефон/email от других</span><input type="checkbox" id="set-hide" onchange="setPref('hideContact', this.checked)"></label>
       <div class="err" id="prof-msg" style="color:var(--ok);margin-bottom:10px;"></div>
       <button type="button" class="btn btn-primary" onclick="saveProfile()" style="margin-bottom:8px;">Сохранить профиль</button>
+
+      <button type="button" class="nova-launch" onclick="openNova()"><span class="nova-mark">✦</span><span><strong>NOVA Stars</strong><small>Промокоды, подарки и баланс</small></span><span class="nova-count" id="nova-profile-balance">— ✦</span></button>
 
       <div class="profile-menu" aria-label="Разделы NEBULA">
         <button type="button" onclick="profileMenuAction('favorites')"><span>⭐</span><b>Избранное</b><i>›</i></button>
