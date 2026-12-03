@@ -2630,7 +2630,7 @@ function novaGiftFly(giftId="nova-comet",giftName="Космические ком
   const art=novaGift3DMarkup(giftId,giftName,giftIcon,"hero-gift-model");
   layer.innerHTML='<div class="nebula-gift-scene motion-'+motion+'"><button type="button" class="nebula-gift-close" aria-label="Закрыть">×</button><div class="nebula-gift-aura"></div><div class="nebula-gift-orbit orbit-a"></div><div class="nebula-gift-orbit orbit-b"></div><div class="nebula-gift-particles"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div><div class="nebula-gift-hero">'+art+'</div><div class="nebula-gift-reveal-title">'+esc(giftName)+'</div><div class="nebula-gift-reveal-sub">'+esc(caption)+'</div><div class="nebula-gift-sign">NEBULA <span>✦</span> NOVA</div></div>';
   document.body.appendChild(layer);
-  const hero3d=layer.querySelector("[data-nova-gift-3d]");if(hero3d)novaMountGift3D(hero3d,motion);
+  
   const close=()=>layer.remove();layer.querySelector(".nebula-gift-close").addEventListener("click",close);
   layer.addEventListener("click",e=>{if(e.target===layer)close();});
   const onKey=e=>{if(e.key==="Escape"){close();document.removeEventListener("keydown",onKey);}};
@@ -2650,7 +2650,7 @@ function renderNovaGiftPicker(){
     return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'">'+novaGift3DMarkup(id,g.name,g.icon,"picker-gift-model")+'</div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
   }).join("");
   root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Выбери подарок для собеседника</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div><div class="nova-send-gift-balance">Твой баланс <b>'+balance.toLocaleString("ru-RU")+' ✦</b></div><div class="nova-send-gift-grid">'+(cards||'<div class="nova-send-gift-empty">Каталог подарков пока пуст</div>')+'</div><div class="nova-send-gift-foot">Подарок появится в коллекции получателя</div></div>';
-  root.querySelectorAll('.nova-send-gift-card').forEach(card=>{const host=card.querySelector('[data-nova-gift-3d]');if(host)novaMountGift3D(host,host.dataset.novaGift3d||'mystery');});
+  
 }
 async function openNovaGiftPicker(){
   if(!activeChat||!me)return toast("Сначала откройте чат");
@@ -3918,7 +3918,7 @@ function novaShowGiftDetail(giftId,owned){
   const qty=(novaWalletCache?.gifts||[]).find(g=>g.gift_id===giftId)?.quantity||1;
   const layer=document.createElement("div");layer.className="modal-back";layer.style.zIndex="100001";
   layer.innerHTML='<div class="modal-card nova-gift-detail-card" style="text-align:center"><div class="nova-gift-detail-model">'+novaGift3DMarkup(giftId,item.name,item.icon,"detail-gift-model")+'</div><h3 style="margin:8px 0">'+esc(item.name||giftId)+'</h3><p style="font-size:12px;color:var(--muted);margin-bottom:14px">'+esc(item.desc||"Особенный подарок NEBULA")+'</p>'+(owned?'<div style="font-size:12px;color:#c4b5fd;margin-bottom:12px">В вашей коллекции: '+qty+'</div><button class="btn btn-primary" onclick="novaSendOwnedGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Отправить подарок</button><button class="btn btn-ghost" style="margin-top:8px" onclick="novaListGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Выставить на продажу</button>':'<div style="color:var(--muted);font-size:12px">Подарок в коллекции пользователя</div>')+'<button class="btn btn-ghost" style="margin-top:8px" onclick="this.closest(\'.modal-back\').remove()">Закрыть</button></div>';
-  layer.addEventListener("click",e=>{if(e.target===layer)layer.remove();});document.body.appendChild(layer);novaMountGift3DIn(layer);
+  layer.addEventListener("click",e=>{if(e.target===layer)layer.remove();});document.body.appendChild(layer);
 }
 async function novaSendOwnedGift(giftId){
   const username=prompt("Введите @username получателя");if(!username)return;
