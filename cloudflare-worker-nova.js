@@ -247,6 +247,127 @@ async function sendGift(DB, uid, body) {
   });
 }
 
+
+const DEV_UID = "RfdyLdpBdPgcUgZKYQUgy2n6Ew52";
+
+async function ensureMarketplaceSchema(DB) {
+  await DB.prepare(`
+    CREATE TABLE IF NOT EXISTS gift_market_listings (
+      listing_id TEXT PRIMARY KEY,
+      seller_id TEXT NOT NULL,
+      gift_id TEXT NOT NULL,
+      price INTEGER NOT NULL CHECK(price > 0),
+      status TEXT NOT NULL DEFAULT 'active',
+      buyer_id TEXT,
+      created_at INTEGER NOT NULL,
+      sold_at INTEGER
+    )
+  `).run();
+  await DB.prepare("CREATE INDEX IF NOT EXISTS idx_gift_market_status_created ON gift_market_listings(status, created_at DESC)").run();
+}
+
+async function listGiftForSale(DB, uid, body) {
+  const giftId = String(body.giftId || "").trim();
+  const price = Number(body.price);
+  if (!/^[a-zA-Z0-9_-]{2,60}$/.test(giftId) || !Number.isSafeInteger(price) || price < 1 || price > 10000000) {
+    return json({ error: "Укажите подарок и цену от 1 до 10 000 000 ✦" }, 400);
+  }
+  await ensureUser(DB, uid);
+  const listingId = crypto.randomUUID();
+  const now = Math.floor(Date.now() / 1000);
+  const results = await DB.batch([
+    DB.prepare("UPDATE user_gifts SET quantity = quantity - 1 WHERE user_id = ? AND gift_id = ? AND quantity > 0").bind(uid, giftId),
+    DB.prepare(`
+      INSERT INTO gift_market_listings (listing_id, seller_id, gift_id, price, status, created_at)
+      SELECT ?, ?, ?, ?, 'active', ? WHERE changes() = 1
+    `).bind(listingId, uid, giftId, price, now),
+    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'gift_listed', 0, ? WHERE changes() = 1").bind(uid, giftId),
+    DB.prepare("DELETE FROM user_gifts WHERE user_id = ? AND gift_id = ? AND quantity <= 0").bind(uid, giftId)
+  ]);
+  if (!results[0]?.meta?.changes) return json({ error: "Этого подарка нет в вашей коллекции" }, 400);
+  return json({ success: true, listingId, wallet: await getWallet(DB, uid) });
+}
+
+async function getMarket(DB) {
+  const rows = await DB.prepare(`
+    SELECT l.listing_id, l.seller_id, l.gift_id, l.price, l.created_at,
+           COALESCE(g.name, l.gift_id) AS name, g.image_url
+    FROM gift_market_listings l
+    LEFT JOIN gifts g ON g.gift_id = l.gift_id
+    WHERE l.status = 'active'
+    ORDER BY l.created_at DESC LIMIT 100
+  `).all();
+  return { listings: rows.results || [] };
+}
+
+async function buyMarketGift(DB, buyerId, body) {
+  const listingId = String(body.listingId || "").trim();
+  if (!listingId || listingId.length > 80) return json({ error: "Некорректное объявление" }, 400);
+  const listing = await DB.prepare(`
+    SELECT listing_id, seller_id, gift_id, price
+    FROM gift_market_listings WHERE listing_id = ? AND status = 'active'
+  `).bind(listingId).first();
+  if (!listing) return json({ error: "Подарок уже продан или объявление снято" }, 409);
+  if (listing.seller_id === buyerId) return json({ error: "Нельзя купить собственный подарок" }, 400);
+  const price = Number(listing.price);
+  const commission = Math.floor(price * 13 / 100);
+  const sellerAmount = price - commission;
+  await ensureUser(DB, buyerId);
+  await ensureUser(DB, listing.seller_id);
+  await ensureUser(DB, DEV_UID);
+  const now = Math.floor(Date.now() / 1000);
+  const results = await DB.batch([
+    DB.prepare(`
+      UPDATE gift_market_listings SET status = 'sold', buyer_id = ?, sold_at = ?
+      WHERE listing_id = ? AND status = 'active'
+        AND EXISTS (SELECT 1 FROM users WHERE user_id = ? AND nova_stars >= ?)
+    `).bind(buyerId, now, listingId, buyerId, price),
+    DB.prepare(`
+      UPDATE users
+      SET promo_stars = promo_stars - MIN(promo_stars, ?),
+          purchased_stars = purchased_stars - MAX(0, ? - promo_stars),
+          nova_stars = nova_stars - ?
+      WHERE user_id = ? AND changes() = 1
+    `).bind(price, price, price, buyerId),
+    DB.prepare(`
+      UPDATE users SET purchased_stars = purchased_stars + ?, nova_stars = nova_stars + ?
+      WHERE user_id = ? AND changes() = 1
+    `).bind(sellerAmount, sellerAmount, listing.seller_id),
+    DB.prepare(`
+      UPDATE users SET purchased_stars = purchased_stars + ?, nova_stars = nova_stars + ?
+      WHERE user_id = ? AND changes() = 1
+    `).bind(commission, commission, DEV_UID),
+    DB.prepare(`
+      INSERT INTO user_gifts (user_id, gift_id, quantity)
+      SELECT ?, ?, 1 WHERE changes() = 1
+      ON CONFLICT(user_id, gift_id) DO UPDATE SET quantity = quantity + 1
+    `).bind(buyerId, listing.gift_id),
+    DB.prepare(`
+      INSERT INTO gift_transfers (sender_id, receiver_id, gift_id)
+      SELECT ?, ?, ? WHERE changes() = 1
+    `).bind(listing.seller_id, buyerId, listing.gift_id),
+    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_purchase', ?, ? WHERE changes() = 1").bind(buyerId, -price, listing.gift_id),
+    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_sale', ?, ? WHERE changes() = 1").bind(listing.seller_id, sellerAmount, listing.gift_id),
+    DB.prepare("INSERT INTO transactions (user_id, type, amount, gift_id) SELECT ?, 'market_commission', ?, ? WHERE changes() = 1").bind(DEV_UID, commission, listing.gift_id)
+  ]);
+  if (!results[0]?.meta?.changes) {
+    const wallet = await getWallet(DB, buyerId);
+    const available = wallet.promoStars + wallet.purchasedStars;
+    return json({ error: available < price ? "Недостаточно NOVA Stars" : "Объявление уже куплено другим пользователем" }, 409);
+  }
+  return json({ success: true, commission, sellerAmount, wallet: await getWallet(DB, buyerId) });
+}
+
+async function getPublicGifts(DB, userId) {
+  if (!userId || userId.length > 128) return json({ error: "Не указан пользователь" }, 400);
+  const rows = await DB.prepare(`
+    SELECT ug.gift_id, ug.quantity, COALESCE(g.name, ug.gift_id) AS name, g.image_url
+    FROM user_gifts ug LEFT JOIN gifts g ON g.gift_id = ug.gift_id
+    WHERE ug.user_id = ? AND ug.quantity > 0 ORDER BY ug.gift_id
+  `).bind(userId).all();
+  return { gifts: rows.results || [] };
+}
+
 export default {
   async fetch(request, env) {
     if (request.method === "OPTIONS") return new Response(null, { headers: cors });
@@ -260,6 +381,23 @@ export default {
       if (!env.DB) throw new Error("Не подключена база DB");
       const user = await verifyToken(request);
       const uid = user.sub;
+      await ensureMarketplaceSchema(env.DB);
+
+      if (request.method === "GET" && url.pathname === "/market") {
+        return json(await getMarket(env.DB));
+      }
+
+      if (request.method === "POST" && url.pathname === "/market/list") {
+        return await listGiftForSale(env.DB, uid, await request.json());
+      }
+
+      if (request.method === "POST" && url.pathname === "/market/buy") {
+        return await buyMarketGift(env.DB, uid, await request.json());
+      }
+
+      if (request.method === "GET" && url.pathname === "/profile/gifts") {
+        return json(await getPublicGifts(env.DB, String(url.searchParams.get("userId") || "")));
+      }
 
       if (request.method === "GET" && url.pathname === "/wallet") {
         return json(await getWallet(env.DB, uid));
