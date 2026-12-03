@@ -493,7 +493,7 @@
   .nova-panel{width:100%;max-width:500px;max-height:92dvh;overflow:auto;border:1px solid rgba(192,160,255,.24);border-radius:26px;background:linear-gradient(160deg,#171326,#090b12 48%);padding:19px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 20px 70px #000b}
   .nova-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.nova-head .nova-mark{width:52px;height:52px}.nova-close{margin-left:auto;width:36px;height:36px;border:1px solid var(--border);border-radius:50%;background:#ffffff0b;color:#fff;font-size:20px}
   .nova-balance{padding:18px;border-radius:20px;background:radial-gradient(circle at 85% 15%,#8b5cf633,transparent 45%),linear-gradient(120deg,#292044,#151827);border:1px solid #b89bff33;margin-bottom:14px}.nova-balance small{color:#c2b5df}.nova-balance strong{display:block;font-size:34px;letter-spacing:-1px;margin:5px 0}.nova-split{display:flex;gap:12px;flex-wrap:wrap;color:#b9b6c8;font-size:11px}
-  .nova-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.nova-tabs button{padding:10px;border:1px solid var(--border);border-radius:12px;background:#ffffff08;color:#aeb1c5;font-weight:700}.nova-tabs button.active{background:#7651bd33;color:#fff;border-color:#a78bfa77}
+  .nova-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.nova-tabs button{font-size:12px;padding:10px 5px}.nova-history-empty{padding:18px 12px;text-align:center;border:1px dashed #ffffff20;border-radius:14px;color:#aeb1c5;font-size:12px;line-height:1.5}.nova-history-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #ffffff10}.nova-history-row .ico{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#ffffff0b;font-size:17px}.nova-history-row .desc{flex:1;min-width:0}.nova-history-row b{display:block;font-size:13px}.nova-history-row small{display:block;color:#9699aa;font-size:11px;margin-top:3px}.nova-history-row .amount{font-weight:800;font-size:13px;white-space:nowrap}.nova-history-row .amount.plus{color:#86efac}.nova-history-row .amount.minus{color:#fca5a5}.nova-tabs button{padding:10px;border:1px solid var(--border);border-radius:12px;background:#ffffff08;color:#aeb1c5;font-weight:700}.nova-tabs button.active{background:#7651bd33;color:#fff;border-color:#a78bfa77}
   .nova-label{font-size:12px;color:#aeb1c5;margin:12px 0 6px;display:block}.nova-input{width:100%;padding:13px;border-radius:13px;border:1px solid #ffffff20;background:#05070d;color:#fff;font-size:15px;outline:none}.nova-input:focus{border-color:#a78bfa}.nova-action{width:100%;padding:13px;border:0;border-radius:13px;background:linear-gradient(120deg,#8b5cf6,#5b4bd8);color:#fff;font-weight:800;font-size:14px;margin-top:10px}.nova-muted{color:#9295a8;font-size:12px;line-height:1.45}.nova-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff10}.nova-item:last-child{border:0}.nova-item .ico{font-size:23px;width:36px;text-align:center}.nova-item .desc{flex:1;min-width:0}.nova-item b{display:block;font-size:13px}.nova-item small{color:#9699aa;font-size:11px}.nova-admin{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff18}.nova-status{font-size:12px;min-height:18px;margin-top:8px;color:#c4b5fd}
 </style>
 </head>
@@ -3499,7 +3499,27 @@ async function novaApi(path, data) {
 function novaSetStatus(t, admin=false) { const el=$(admin?"nova-admin-status":"nova-status"); if(el) el.textContent=t||""; }
 function openNova() { if(!me) return toast("Сначала войдите в NEBULA"); $("nova-modal").classList.remove("hidden"); novaSetStatus(""); novaSetStatus("",true); novaLoad(); }
 function closeNova() { $("nova-modal").classList.add("hidden"); }
-function novaTab(tab) { const gifts=tab==="gifts"; $("nova-tab-code").classList.toggle("active",!gifts); $("nova-tab-gifts").classList.toggle("active",gifts); $("nova-code-view").classList.toggle("hidden",gifts); $("nova-gifts-view").classList.toggle("hidden",!gifts); if(gifts) novaRenderGifts(); }
+function novaTab(tab) {
+  const code=tab==="code", history=tab==="history", gifts=tab==="gifts";
+  $("nova-tab-code").classList.toggle("active",code); $("nova-tab-history").classList.toggle("active",history); $("nova-tab-gifts").classList.toggle("active",gifts);
+  $("nova-code-view").classList.toggle("hidden",!code); $("nova-history-view").classList.toggle("hidden",!history); $("nova-gifts-view").classList.toggle("hidden",!gifts);
+  if(history) novaRenderHistory(); if(gifts) novaRenderGifts();
+}
+function novaRenderHistory(){
+  const box=$("nova-history-list"); if(!box) return;
+  const src=novaWalletCache&&(novaWalletCache.transactions||novaWalletCache.ledger||novaWalletCache.history);
+  const rows=Array.isArray(src)?src:[];
+  if(!rows.length){box.innerHTML='<div class="nova-history-empty">История операций пока не передаётся сервером.<br>Записи о начислениях сохраняются в NOVA ledger; нужно подключить их выдачу через API.</div>';return;}
+  box.innerHTML=rows.slice(0,100).map(x=>{
+    const amount=Number(x.amount??x.delta??x.stars??0), plus=amount>=0;
+    const label=String(x.description||x.title||x.reason||x.type||"Операция");
+    const detail=[x.code||x.promo_code?"Промокод "+(x.code||x.promo_code):"",x.gift_id||""].filter(Boolean).join(" · ");
+    const rawDate=x.created_at||x.createdAt||x.timestamp||x.created;
+    const date=rawDate?new Date(typeof rawDate==="number"&&rawDate<1e12?rawDate*1000:rawDate).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Дата не указана";
+    const icon=/gift/i.test(label+" "+(x.type||""))?"🎁":plus?"✦":"↗";
+    return '<div class="nova-history-row"><span class="ico">'+icon+'</span><span class="desc"><b>'+esc(label)+'</b><small>'+esc(detail||date)+(detail?" · "+esc(date):"")+'</small></span><span class="amount '+(plus?"plus":"minus")+'">'+(plus?"+":"")+amount.toLocaleString("ru-RU")+' ✦</span></div>';
+  }).join("");
+}
 function novaRenderWallet(w={}) {
   const promo=Number(w.promoStars||0), paid=Number(w.purchasedStars||0), total=promo+paid;
   $("nova-total").textContent=total.toLocaleString("ru-RU")+" ✦";
@@ -3508,6 +3528,7 @@ function novaRenderWallet(w={}) {
   $("nova-paid-balance").textContent="Покупки: "+paid.toLocaleString("ru-RU");
   $("nova-profile-balance").textContent=total.toLocaleString("ru-RU")+" ✦";
   novaRenderGifts();
+  novaRenderHistory();
 }
 function novaRenderGifts(){
   const gifts=Array.isArray(novaWalletCache&&novaWalletCache.gifts)?novaWalletCache.gifts:[];
@@ -3587,8 +3608,9 @@ async function createNovaPromo(){
 <div class="nova-modal hidden" id="nova-modal" onclick="if(event.target===this)closeNova()"><section class="nova-panel">
   <div class="nova-head"><span class="nova-mark">✦</span><div><div style="font-size:19px;font-weight:850">NOVA Stars</div><div class="nova-muted">Валюта NEBULA</div></div><button class="nova-close" onclick="closeNova()">×</button></div>
   <div class="nova-balance"><small>ТВОЙ БАЛАНС</small><strong id="nova-total">— ✦</strong><div class="nova-split"><span id="nova-promo-balance">Промо: —</span><span id="nova-paid-balance">Покупки: —</span></div></div>
-  <div class="nova-tabs"><button id="nova-tab-code" class="active" onclick="novaTab('code')">🎟 Промокод</button><button id="nova-tab-gifts" onclick="novaTab('gifts')">🎁 Подарки</button></div>
+  <div class="nova-tabs"><button id="nova-tab-code" class="active" onclick="novaTab('code')">🎟 Код</button><button id="nova-tab-history" onclick="novaTab('history')">↕ История</button><button id="nova-tab-gifts" onclick="novaTab('gifts')">🎁 Подарки</button></div>
   <div id="nova-code-view"><label class="nova-label" for="nova-code">Введите промокод</label><input id="nova-code" class="nova-input" maxlength="48" autocomplete="off" placeholder="Например, NOVA100" onkeydown="if(event.key==='Enter')redeemNova()"><button class="nova-action" onclick="redeemNova()">Активировать промокод</button><div class="nova-muted" style="margin-top:9px">Бесплатные звёзды и подарки выдаются только по промокодам.</div></div>
+  <div id="nova-history-view" class="hidden"><div id="nova-history-list"><div class="nova-history-empty">Загружаем историю…</div></div></div>
   <div id="nova-gifts-view" class="hidden"><div id="nova-gift-list" class="nova-muted">Загружаем подарки…</div></div>
   <div id="nova-admin" class="nova-admin hidden"><div style="font-weight:800;margin-bottom:8px">⚙️ Создать промокод</div><label class="nova-label">Код</label><input id="nova-new-code" class="nova-input" maxlength="48" placeholder="Например, WELCOME"><label class="nova-label">Награда</label><select id="nova-reward-type" class="nova-input" onchange="novaRewardFields()"><option value="stars">NOVA Stars</option><option value="gift">Подарок</option></select><div id="nova-stars-fields"><label class="nova-label">Количество звёзд</label><input id="nova-amount" class="nova-input" type="number" min="1" max="1000000" value="100"></div><div id="nova-gift-fields" class="hidden"><label class="nova-label">Название подарка</label><input id="nova-gift-name" class="nova-input" maxlength="60" placeholder="Космическая роза"></div><label class="nova-label">Максимум активаций (от 1 до 100000)</label><input id="nova-max-uses" class="nova-input" type="number" min="1" max="100000" value="1"><label class="nova-label">Действует до (необязательно)</label><input id="nova-expires" class="nova-input" type="datetime-local"><button class="nova-action" onclick="createNovaPromo()">Создать промокод</button><div class="nova-status" id="nova-admin-status"></div><div class="nova-muted">Панель доступна только аккаунтам с Firebase admin custom claim.</div></div>
   <div class="nova-status" id="nova-status" role="status"></div>
