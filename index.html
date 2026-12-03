@@ -2538,6 +2538,7 @@ function novaGiftMotionClass(giftId,name,icon){
   if(/crown|корон|👑/.test(key))return "crown";
   if(/planet|планет|сатурн|🪐/.test(key))return "planet";
   if(/star|звезд|звёзд|⭐|🌟/.test(key))return "star";
+  if(/castle|замок|🏰/.test(key))return "castle";
   return "mystery";
 }
 function novaGiftFly(giftId="nova-comet",giftName="Космические кометы",giftIcon="☄️",caption="Вам отправили подарок"){
@@ -4011,8 +4012,20 @@ function novaBuildGiftMesh(T,type){
     const sh=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?1.12:.5,x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?sh.moveTo(x,y):sh.lineTo(x,y);}sh.closePath();
     const geo=new T.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:true,bevelSegments:4,bevelSize:.09,bevelThickness:.08});geo.center();
     add(geo,new T.MeshPhysicalMaterial({color:0xffd34d,metalness:.65,roughness:.19,clearcoat:1,emissive:0xffa500,emissiveIntensity:.2}));
+  } else if(type==="castle"){
+    const stone=mat(0x9b8bd0,.32,.3,.08),edge=mat(0xe4d5ff,.48,.22,.12),roof=mat(0x6538a8,.55,.2,.1),window=mat(0x6ee7ff,.2,.12,.8);
+    add(new T.BoxGeometry(1.55,1.05,.72),stone,0,-.12,0);
+    add(new T.BoxGeometry(1.72,.12,.82),edge,0,.43,0);
+    for(const x of [-.68,.68]){
+      add(new T.CylinderGeometry(.22,.25,.95,8),stone,x,.55,0);
+      add(new T.ConeGeometry(.29,.55,8),roof,x,1.3,0);
+    }
+    add(new T.CylinderGeometry(.27,.3,1.28,8),stone,0,.63,-.04);
+    add(new T.ConeGeometry(.36,.65,8),roof,0,1.6,-.04);
+    add(new T.BoxGeometry(.22,.48,.04),dark,0,-.34,.38);
+    for(const x of [-.38,.38])add(new T.BoxGeometry(.12,.2,.035),window,x,.05,.38);
   } else {
-    add(new T.BoxGeometry(1.1,1.1,1.1),gold,0,0,0,.12,.2,.08);
+    add(new T.DodecahedronGeometry(.8,0),new T.MeshPhysicalMaterial({color:0x9b7bff,metalness:.42,roughness:.2,clearcoat:1,emissive:0x392078,emissiveIntensity:.3}),0,0,0,.12,.2,.08);
     add(new T.TorusGeometry(.78,.09,12,48),lightGold,0,.05,0);
   }
   root.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=false;}});
