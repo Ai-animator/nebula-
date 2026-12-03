@@ -114,6 +114,11 @@
 
   .err { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; text-align: center; }
 
+  .profile-cover { position:relative; width:100%; height:132px; border-radius:16px; overflow:hidden; margin:0 0 15px; border:1px solid var(--border); background:linear-gradient(120deg,#111827,#312e81 55%,#0f172a); background-size:cover; background-position:center; }
+  .profile-cover:after { content:"NEBULA"; position:absolute; right:14px; bottom:10px; font-size:11px; font-weight:800; letter-spacing:3px; color:rgba(255,255,255,.62); text-shadow:0 1px 8px #000; pointer-events:none; }
+  .profile-cover.small { height:112px; margin:0 0 12px; }
+  .profile-cover-btn { position:absolute; z-index:1; right:8px; top:8px; border:1px solid rgba(255,255,255,.22); border-radius:10px; padding:7px 10px; color:#fff; background:rgba(0,0,0,.48); font-size:11px; backdrop-filter:blur(10px); }
+  .profile-status { display:inline-flex; align-items:center; gap:6px; max-width:100%; margin-top:5px; padding:5px 9px; border-radius:999px; background:rgba(99,102,241,.13); border:1px solid rgba(129,140,248,.22); color:#c7d2fe; font-size:11px; overflow-wrap:anywhere; }
   .avatar { width: 44px; height: 44px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; color: #fff; flex-shrink: 0; overflow: hidden; border: 1px solid rgba(255,255,255,0.16); background: #1e293b; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -580,6 +585,10 @@
   <div class="screen hidden" id="screen-profile">
     <div class="card">
       <button type="button" class="nova-launch" onclick="openNova()"><span class="nova-mark">✦</span><span><strong>NOVA Stars</strong><small>Промокоды, подарки и баланс</small></span><span class="nova-count" id="nova-profile-balance">— ✦</span></button>
+      <div class="profile-cover" id="my-cover-preview">
+        <button type="button" class="profile-cover-btn" onclick="$('profile-cover-in').click()">🖼 Обложка</button>
+      </div>
+      <input type="file" id="profile-cover-in" accept="image/*" hidden onchange="uploadProfileCover(event)">
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
         <div class="avatar" id="my-avatar-preview" style="width:68px;height:68px;border-radius:22px;font-size:24px;"></div>
         <div style="flex:1;">
@@ -603,6 +612,18 @@
       <div class="field">
         <label>О себе</label>
         <input class="input" id="edit-bio" type="text" placeholder="На орбите NEBULA">
+      </div>
+      <div class="field">
+        <label>Статус</label>
+        <input class="input" id="edit-status" type="text" maxlength="60" placeholder="✨ На своей орбите">
+      </div>
+      <div class="field">
+        <label>Город / местоположение</label>
+        <input class="input" id="edit-location" type="text" maxlength="60" placeholder="Например, Tallinn">
+      </div>
+      <div class="field">
+        <label>Ссылка на сайт или соцсеть</label>
+        <input class="input" id="edit-website" type="url" maxlength="160" placeholder="https://...">
       </div>
       <div class="field">
         <label>Контакт для входа</label>
@@ -700,6 +721,7 @@
 <div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div></div>
 <div class="modal-back hidden" id="modal-peer" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-card" style="text-align:center;">
+    <div class="profile-cover small" id="mp-cover"></div>
     <div class="avatar" id="mp-av" style="width:76px;height:76px;border-radius:24px;font-size:28px;margin:0 auto 12px;"></div>
     <div style="font-weight:800;font-size:19px;" id="mp-name">Имя</div>
     <div style="color:var(--accent);font-size:14px;margin-top:2px;" id="mp-user">@username</div>
@@ -707,6 +729,8 @@
     <div style="background:#05060a;border:1px solid var(--border);border-radius:14px;padding:12px;margin:14px 0;text-align:left;font-size:13px;">
       <div style="color:var(--muted);font-size:11px;">О себе</div>
       <div id="mp-bio" style="margin-bottom:8px;">—</div>
+      <div id="mp-profile-status" class="profile-status" style="display:none"></div>
+      <div id="mp-profile-info" style="font-size:12px;line-height:1.7;margin:8px 0"></div>
       <div style="color:var(--muted);font-size:11px;">Контакт</div>
       <div id="mp-contact">—</div>
     </div>
@@ -1376,6 +1400,11 @@ function fillProfileForm() {
   document.getElementById("edit-name").value = me.name;
   document.getElementById("edit-user").value = me.username;
   document.getElementById("edit-bio").value = me.bio || "";
+  document.getElementById("edit-status").value = me.profileStatus || "";
+  document.getElementById("edit-location").value = me.location || "";
+  document.getElementById("edit-website").value = me.website || "";
+  const cover = $("my-cover-preview");
+  if (cover) cover.style.backgroundImage = me.cover ? "url('" + me.cover + "')" : "";
   document.getElementById("edit-contact").value = [...new Set([me.contactDisplay || me.id, me.phone && "+" + me.phone, me.email].filter(Boolean))].join(" · ");
   document.getElementById("set-notif").checked = me.notif !== false;
   document.getElementById("set-sound").checked = me.sound !== false;
@@ -1405,11 +1434,44 @@ function uploadAvatar(e) {
   reader.readAsDataURL(file);
 }
 
+function uploadProfileCover(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file || !me) return;
+  if (!/^image\//.test(file.type || "")) { toast("Выбери изображение"); return; }
+  if (file.size > 12 * 1024 * 1024) { toast("Обложка должна быть меньше 12 МБ"); e.target.value = ""; return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1200 / img.width, 420 / img.height);
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      me.cover = canvas.toDataURL("image/jpeg", 0.68);
+      fillProfileForm();
+      saveProfile();
+      e.target.value = "";
+    };
+    img.onerror = () => toast("Не удалось открыть изображение");
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 async function saveProfile() {
   if (!me) return;
   const newName = document.getElementById("edit-name").value.trim() || me.name;
   const newUser = normUser(document.getElementById("edit-user").value) || me.username;
   const newBio = document.getElementById("edit-bio").value.trim();
+  const newStatus = document.getElementById("edit-status").value.trim().slice(0, 60);
+  const newLocation = document.getElementById("edit-location").value.trim().slice(0, 60);
+  const newWebsite = document.getElementById("edit-website").value.trim().slice(0, 160);
+  if (newWebsite && !/^https?:\/\//i.test(newWebsite)) {
+    document.getElementById("prof-msg").style.color = "var(--danger)";
+    document.getElementById("prof-msg").textContent = "Ссылка должна начинаться с https:// или http://";
+    return;
+  }
 
   if (Object.values(directory).some(u => u.id !== me.id && u.username === newUser)) {
     document.getElementById("prof-msg").style.color = "var(--danger)";
@@ -1420,6 +1482,9 @@ async function saveProfile() {
   me.name = newName;
   me.username = newUser;
   me.bio = newBio;
+  me.profileStatus = newStatus;
+  me.location = newLocation;
+  me.website = newWebsite;
   me.lastSeen = Date.now();
   directory[me.id] = pubUser();
   persistState();
@@ -1674,6 +1739,8 @@ function openPeerModal() {
   if (!peer) return;
   { const mm = $("mp-music"); mm.innerHTML = peer.music ? `<div style="font-size:13px;margin-bottom:6px;text-align:left">🎵 ${esc(peer.music.title)}</div><audio id="mp-audio" controls style="width:100%"></audio>` : ""; if (peer.music) musicSrc(peer).then(u => { const a = $("mp-audio"); if (a && u) a.src = u; }); }
   renderAvatar(document.getElementById("mp-av"), peer, peer.name);
+  const peerCover = $("mp-cover");
+  if (peerCover) peerCover.style.backgroundImage = peer.cover ? "url('" + peer.cover + "')" : "";
   document.getElementById("mp-name").textContent = peer.name;
   document.getElementById("mp-user").textContent = "@" + peer.username;
   const on = isOnline(peer.lastSeen);
@@ -1681,6 +1748,10 @@ function openPeerModal() {
   st.textContent = formatLastSeen(peer.lastSeen);
   st.style.color = on ? "var(--ok)" : "var(--muted)";
   document.getElementById("mp-bio").textContent = peer.bio || "Нет описания";
+  const mpStatus = $("mp-profile-status");
+  if (mpStatus) { mpStatus.textContent = peer.profileStatus || ""; mpStatus.style.display = peer.profileStatus ? "inline-flex" : "none"; }
+  const mpInfo = $("mp-profile-info");
+  if (mpInfo) mpInfo.innerHTML = [peer.location ? "📍 " + esc(peer.location) : "", peer.website ? "🔗 <a href=\"" + esc(peer.website) + "\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent)\">" + esc(peer.website.replace(/^https?:\/\//i, "")) + "</a>" : ""].filter(Boolean).join("<br>");
   document.getElementById("mp-contact").textContent = peer.hideContact ? "🔒 Скрыт пользователем" : shownNum(peer);
   $("mp-block").textContent = isBlocked(peer.id) ? "Разблокировать" : "Заблокировать пользователя";
   document.getElementById("modal-peer").classList.remove("hidden");
