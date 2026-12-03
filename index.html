@@ -2973,7 +2973,7 @@ async function deleteStory() {
   sv.i = Math.min(sv.i, sv.list.length - 1); showStory();
 }
 function closeStories(){if(sv)clearTimeout(sv.tm);const v=$("st-media").querySelector("video");if(v)v.pause();storyPaused=false;sv=null;$("st-media").innerHTML="";$("story-ui").classList.add("hidden");stKey="";renderStories();}
-(function storyHoldControls(){const el=$("st-media");if(!el)return;el.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;storyPause();});["pointerup","pointercancel","pointerleave"].forEach(t=>el.addEventListener(t,storyResume));})();
+(function storyHoldControls(){const el=$("story-ui");if(!el)return;el.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;storyPause();});["pointerup","pointercancel","pointerleave"].forEach(t=>el.addEventListener(t,storyResume));})();
 
 /* ===== Музыка в профиле ===== */
 async function musicSrc(u) {
