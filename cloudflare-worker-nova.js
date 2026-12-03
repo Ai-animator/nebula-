@@ -202,14 +202,12 @@ async function sendGift(DB, uid, body) {
   if (receiverId === uid) return json({ error: "Нельзя отправить подарок самому себе" }, 400);
 
   await ensureUser(DB, uid);
+  await ensureUser(DB, receiverId);
   const results = await DB.batch([
     DB.prepare(`
       UPDATE user_gifts SET quantity = quantity - 1
       WHERE user_id = ? AND gift_id = ? AND quantity > 0
     `).bind(uid, giftId),
-
-    DB.prepare("INSERT OR IGNORE INTO users (user_id) SELECT ? WHERE changes() = 1")
-      .bind(receiverId),
 
     DB.prepare(`
       INSERT INTO user_gifts (user_id, gift_id, quantity)
