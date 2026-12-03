@@ -716,6 +716,14 @@
 .nova-gift-anon-option input{width:18px;height:18px;accent-color:#9b7bff;flex:0 0 auto}
 .nova-gift-anon-option span{display:flex;flex-direction:column;gap:3px}
 .nova-gift-anon-option small{color:#aaa5c5;font-size:10px;line-height:1.35}
+
+.nova-profile-gift-art{height:92px;display:grid;place-items:center;margin-bottom:6px}
+.nova-profile-gift-art .nova-gift-2d{height:90px;min-height:90px}
+.nova-profile-gift-sender{font-size:10px;color:#c9b8ff;margin-top:5px;line-height:1.35;overflow-wrap:anywhere}
+.nova-public-gifts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.nova-public-gift-card{min-width:0;text-align:center;padding:10px 7px;border:1px solid #ffffff20;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff}
+.nova-public-gift-card b{display:block;font-size:12px}
+.nova-public-gift-card small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
 </style>
 </head>
 <body>
@@ -2173,11 +2181,14 @@ async function peerProfileTab(tab) {
     try {
       const result=await novaApi("/profile/gifts?userId="+encodeURIComponent(peer.uid||""));
       const gifts=Array.isArray(result.gifts)?result.gifts:[];
-      box.innerHTML=gifts.length?'<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">'+gifts.map(g=>{
+      const visible=gifts.filter(g=>!(g.hidden||g.hidden_from_profile));
+      box.innerHTML=visible.length?'<div class="nova-public-gifts-grid">'+visible.map(g=>{
         const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
-        return '<button type="button" onclick="novaShowGiftDetail('+ja(g.gift_id)+',false)" style="text-align:center;padding:10px 8px;border:1px solid #ffffff18;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff"><div style="position:relative;height:76px;margin-bottom:6px">'+novaGift3DMarkup(g.gift_id,item.name||g.name,item.icon||"","profile-gift-model")+'</div><b style="font-size:12px">'+esc(g.name||item.name||g.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin-top:4px">×'+Math.max(1,Number(g.quantity||1))+'</div></button>';
+        const anonymous=!!(g.anonymous||g.is_anonymous||g.gift_anonymous);
+        const sender=anonymous?"Анонимный подарок":(g.sender_name||g.senderName||g.fromName||g.sender?.name||g.from?.name||"");
+        const senderLine=sender?'<div class="nova-profile-gift-sender">'+(anonymous?"🎭 ":"Подарил: ")+esc(sender)+'</div>':'';
+        return '<div class="nova-public-gift-card"><div class="nova-profile-gift-art">'+novaGift2DMarkup(g.gift_id,item.name||g.name,item.icon||"","profile-gift-model")+'</div><b>'+esc(g.name||item.name||g.gift_id)+'</b>'+senderLine+'<small>×'+Math.max(1,Number(g.quantity||1))+'</small></div>';
       }).join("")+'</div>':'<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">В этой коллекции пока нет подарков.</div>';
-      
     } catch(e) { box.innerHTML='<div style="text-align:center;color:var(--muted);padding:14px">'+esc(e.message||"Не удалось загрузить подарки")+'</div>'; }
     return;
   }
@@ -3868,12 +3879,16 @@ function novaGiftMode(mode){novaGiftViewMode=mode;novaRenderGifts();}
 async function novaLoadOwnProfileGifts(){
   const box=$("own-profile-gifts");if(!box)return;
   try{
-    const uid=await novaCurrentUid();if(!uid)throw new Error("Не удалось определить аккаунт");const r=await novaApi("/profile/gifts?userId="+encodeURIComponent(uid)),gifts=Array.isArray(r.gifts)?r.gifts:[];
+    const uid=await novaCurrentUid();if(!uid)throw new Error("Не удалось определить аккаунт");
+    const r=await novaApi("/profile/gifts?userId="+encodeURIComponent(uid)),gifts=Array.isArray(r.gifts)?r.gifts:[];
     box.innerHTML=gifts.length?gifts.map(g=>{
       const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
-      return '<button type="button" onclick="novaShowGiftDetail('+ja(g.gift_id)+',true)" style="padding:13px 6px;text-align:center;border:1px solid #ffffff20;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff"><div style="font-size:35px">'+esc(item.icon||"🎁")+'</div><b style="font-size:12px">'+esc(item.name||g.name||g.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin-top:4px">×'+Number(g.quantity||1)+'</div></button>';
-    }).join(""):'<div style="grid-column:1/-1;color:var(--muted);text-align:center;padding:18px">Подарков пока нет</div>';
-    
+      const anonymous=!!(g.anonymous||g.is_anonymous||g.gift_anonymous);
+      const sender=anonymous?"Анонимный подарок":(g.sender_name||g.senderName||g.fromName||g.sender?.name||g.from?.name||"");
+      const senderLine=sender?'<div class="nova-profile-gift-sender">'+(anonymous?"🎭 ":"От: ")+esc(sender)+'</div>':'';
+      if(g.hidden||g.hidden_from_profile)return "";
+      return '<button type="button" onclick="novaShowGiftDetail('+ja(g.gift_id)+',true)" style="padding:10px 7px;text-align:center;border:1px solid #ffffff20;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff"><div class="nova-profile-gift-art">'+novaGift2DMarkup(g.gift_id,item.name||g.name,item.icon||"","profile-gift-model")+'</div><b style="font-size:12px">'+esc(item.name||g.name||g.gift_id)+'</b>'+senderLine+'<div style="font-size:11px;color:var(--muted);margin-top:4px">×'+Number(g.quantity||1)+'</div></button>';
+    }).join("")||'<div style="grid-column:1/-1;color:var(--muted);text-align:center;padding:18px">Подарков пока нет</div>';
   }catch(e){box.innerHTML='<div style="grid-column:1/-1;color:var(--muted);padding:12px">'+esc(e.message||"Не удалось загрузить коллекцию")+'</div>';}
 }
 function novaShowGiftDetail(giftId,owned){
