@@ -649,6 +649,15 @@
 .nova-send-gift-meta{color:#d5c7ff}
 @media(max-width:390px){.nova-send-gift-art{height:94px!important;min-height:94px!important}.nova-shop-model{flex-basis:78px;width:78px;height:78px}}
 
+
+/* Rich color correction: remove the washed-out white finish */
+.nova-gift-3d canvas{filter:drop-shadow(0 10px 13px rgba(0,0,0,.48)) saturate(1.42) contrast(1.12)!important}
+.nova-send-gift-art .nova-gift-3d canvas{filter:drop-shadow(0 8px 10px rgba(0,0,0,.52)) saturate(1.48) contrast(1.14)!important}
+.message-gift-model canvas{filter:drop-shadow(0 10px 14px rgba(30,12,65,.48)) saturate(1.45) contrast(1.12)!important}
+.nova-shop-model,.nova-collection-model,.nova-gift-detail-model{background:radial-gradient(ellipse at 50% 62%,rgba(106,62,190,.2),rgba(15,13,31,.08) 58%,transparent 76%)}
+.nova-send-gift-card{background:linear-gradient(145deg,#211638 0%,#101426 58%,#17112b 100%);border-color:rgba(167,139,250,.24)}
+.nova-send-gift-art{background:radial-gradient(ellipse at 50% 68%,rgba(125,75,220,.2),transparent 70%)}
+
 </style>
 </head>
 <body>
@@ -3987,11 +3996,11 @@ function novaLoadThree(){
   return novaThreePromise;
 }
 function novaBuildGiftMesh(T,type){
-  const root=new T.Group(),mat=(color,metalness=.15,roughness=.28,emissive=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive:color,emissiveIntensity:emissive});
+  const root=new T.Group(),mat=(color,metalness=.15,roughness=.32,emissive=0)=>new T.MeshStandardMaterial({color,metalness,roughness,emissive:emissive?new T.Color(color).multiplyScalar(.16):0x000000,emissiveIntensity:emissive*.42});
   const add=(geo,m,x=0,y=0,z=0,rx=0,ry=0,rz=0)=>{const o=new T.Mesh(geo,m);o.position.set(x,y,z);o.rotation.set(rx,ry,rz);root.add(o);return o;};
   const gold=mat(0xe9ad38,.78,.2,.08),lightGold=mat(0xffd979,.65,.18,.12),dark=mat(0x34204f,.45,.22,.12),glow=mat(0x7dd3fc,.25,.12,.55);
   if(type==="crystal"){
-    const g=new T.IcosahedronGeometry(1.12,0),m=new T.MeshPhysicalMaterial({color:0x9b7bff,metalness:.22,roughness:.12,clearcoat:1,clearcoatRoughness:.05,emissive:0x4422aa,emissiveIntensity:.3,flatShading:true});
+    const g=new T.IcosahedronGeometry(1.12,0),m=new T.MeshPhysicalMaterial({color:0x7546dc,metalness:.12,roughness:.24,clearcoat:.72,clearcoatRoughness:.18,emissive:0x241044,emissiveIntensity:.16,flatShading:true});
     add(g,m,0,0,0,.12,.2,.08);add(new T.OctahedronGeometry(.25,0),mat(0xc9f6ff,.2,.08,.8),0,.1,.78);
   } else if(type==="bloom"){
     const stem=mat(0x28784b,.15,.55),leaf=mat(0x39a765,.1,.38),petals=[0xc71948,0xe52e59,0xf15b78,0x9e123f].map(c=>mat(c,.08,.3,.06));
@@ -4014,7 +4023,7 @@ function novaBuildGiftMesh(T,type){
   } else if(type==="heart"){
     const sh=new T.Shape();sh.moveTo(0,-.8);sh.bezierCurveTo(-1.35,.05,-.9,1.15,-.12,.8);sh.bezierCurveTo(.35,1.35,1.35,1.05,1.05,.2);sh.bezierCurveTo(.9,-.2,.35,-.55,0,-.8);
     const geo=new T.ExtrudeGeometry(sh,{depth:.38,bevelEnabled:true,bevelSegments:5,steps:1,bevelSize:.12,bevelThickness:.12,curveSegments:24});
-    geo.center();add(geo,new T.MeshPhysicalMaterial({color:0xf32f69,metalness:.18,roughness:.16,clearcoat:1,emissive:0x9b123e,emissiveIntensity:.2}),0,0,0);
+    geo.center();add(geo,new T.MeshPhysicalMaterial({color:0xd91f58,metalness:.08,roughness:.29,clearcoat:.68,clearcoatRoughness:.22,emissive:0x3d081b,emissiveIntensity:.12}),0,0,0);
   } else if(type==="rocket"||type==="comet"){
     if(type==="comet"){
       add(new T.SphereGeometry(.48,32,24),new T.MeshPhysicalMaterial({color:0xf9a8d4,metalness:.2,roughness:.16,emissive:0xe879f9,emissiveIntensity:.55}),.2,0,0);
@@ -4036,15 +4045,15 @@ function novaBuildGiftMesh(T,type){
     }
     add(new T.CylinderGeometry(.72,.72,.16,48),lightGold,0,-.18,0);
   } else if(type==="planet"){
-    add(new T.SphereGeometry(.78,48,36),new T.MeshPhysicalMaterial({color:0x6554c0,metalness:.22,roughness:.32,clearcoat:.6,emissive:0x24115e,emissiveIntensity:.25}));
+    add(new T.SphereGeometry(.78,48,36),new T.MeshPhysicalMaterial({color:0x5140a8,metalness:.1,roughness:.48,clearcoat:.32,emissive:0x160d38,emissiveIntensity:.12}));
     const ring=add(new T.TorusGeometry(1.18,.105,16,100),new T.MeshStandardMaterial({color:0xf0b7ff,metalness:.72,roughness:.22,emissive:0x8b5cf6,emissiveIntensity:.25}),0,0,0,Math.PI/2.65,.18,.1);
     const ring2=add(new T.TorusGeometry(1.36,.035,10,100),mat(0x7dd3fc,.65,.2,.3),0,0,0,Math.PI/2.65,.18,.1);
   } else if(type==="star"){
     const sh=new T.Shape();for(let i=0;i<10;i++){const a=Math.PI/2+i*Math.PI/5,r=i%2===0?1.12:.5,x=Math.cos(a)*r,y=Math.sin(a)*r;i===0?sh.moveTo(x,y):sh.lineTo(x,y);}sh.closePath();
     const geo=new T.ExtrudeGeometry(sh,{depth:.3,bevelEnabled:true,bevelSegments:4,bevelSize:.09,bevelThickness:.08});geo.center();
-    add(geo,new T.MeshPhysicalMaterial({color:0xffd34d,metalness:.65,roughness:.19,clearcoat:1,emissive:0xffa500,emissiveIntensity:.2}));
+    add(geo,new T.MeshPhysicalMaterial({color:0xe8a91f,metalness:.38,roughness:.3,clearcoat:.62,clearcoatRoughness:.2,emissive:0x4c2800,emissiveIntensity:.13}));
   } else if(type==="castle"){
-    const stone=mat(0x9b8bd0,.32,.3,.08),edge=mat(0xe4d5ff,.48,.22,.12),roof=mat(0x6538a8,.55,.2,.1),window=mat(0x6ee7ff,.2,.12,.8);
+    const stone=mat(0x7560ae,.22,.48,.025),edge=mat(0xb9a7e8,.32,.38,.035),roof=mat(0x48216f,.38,.34,.04),window=mat(0x28b9dc,.08,.28,.22);
     add(new T.BoxGeometry(1.55,1.05,.72),stone,0,-.12,0);
     add(new T.BoxGeometry(1.72,.12,.82),edge,0,.43,0);
     for(const x of [-.68,.68]){
@@ -4070,15 +4079,16 @@ function novaMountGift3D(el,type){
     const w=Math.max(80,el.clientWidth||180),h=Math.max(70,el.clientHeight||180);
     const scene=new T.Scene(),camera=new T.PerspectiveCamera(34,w/h,.1,100);camera.position.set(0,.15,6.2);camera.lookAt(0,0,0);
     const renderer=new T.WebGLRenderer({alpha:true,antialias:true,powerPreference:"low-power"});
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,1.6));renderer.setSize(w,h,false);renderer.outputEncoding=T.sRGBEncoding;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.12;
     renderer.setClearColor(0x000000,0);el.appendChild(renderer.domElement);el.classList.add("nova-gift-3d-ready");
-    scene.add(new T.HemisphereLight(0xddeeff,0x24113d,1.35));
-    const key=new T.DirectionalLight(0xffffff,2.45);key.position.set(3,4,5);scene.add(key);
+    scene.add(new T.HemisphereLight(0xc9baff,0x160d2b,.48));
+    const key=new T.DirectionalLight(0xffead5,1.28);key.position.set(3,4,5);scene.add(key);
+    const soft=new T.DirectionalLight(0x8c9dff,.38);soft.position.set(-4,-1,3);scene.add(soft);
     const palette={crystal:0x9b7bff,bloom:0xff477e,heart:0xff3f78,rocket:0x39c8ff,comet:0xff9a55,crown:0xffd36b,planet:0x9b7bff,star:0xffd34d,castle:0x9b8bd0};
     const accent=palette[type]||0x9b7bff;
-    const rim=new T.PointLight(accent,3.2,13);rim.position.set(-3,1,2);scene.add(rim);
-    const fill=new T.PointLight(0x67e8f9,1.8,11);fill.position.set(2,-2,3);scene.add(fill);
-    const halo=new T.Mesh(new T.TorusGeometry(1.48,.018,8,96),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.48}));halo.rotation.set(.95,.18,.22);halo.position.z=-.48;scene.add(halo);
+    const rim=new T.PointLight(accent,1.35,9);rim.position.set(-3,1,2);scene.add(rim);
+    const fill=new T.PointLight(0x4a9eb8,.42,8);fill.position.set(2,-2,3);scene.add(fill);
+    const halo=new T.Mesh(new T.TorusGeometry(1.48,.014,8,96),new T.MeshBasicMaterial({color:accent,transparent:true,opacity:.26}));halo.rotation.set(.95,.18,.22);halo.position.z=-.48;scene.add(halo);
     const object=novaBuildGiftMesh(T,type);scene.add(object);
     const scale=Math.min(1.48,Math.max(.78,h/170));object.scale.setScalar(scale);
     let frame=0,alive=true,base=0;
