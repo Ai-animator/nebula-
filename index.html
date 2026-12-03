@@ -159,7 +159,7 @@
   .panel { display:flex; flex-wrap:wrap; gap:2px; padding:8px 10px; max-height:170px; overflow-y:auto; background:rgba(8,10,15,.97); border-top:1px solid var(--border); }
   .panel span { font-size:24px; padding:4px; cursor:pointer; } .panel .stk { font-size:40px; }
   .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#1a1d29; border:1px solid var(--border); padding:10px 16px; border-radius:14px; font-size:13px; z-index:80; max-width:90%; text-align:center; }
-  .msg { cursor:pointer; } .msg.stk { background:none; border:none; padding:2px 6px; } .rd { color:#bae6fd; font-weight:700; }
+  .msg { cursor:pointer; } .msg.stk { background:none; border:none; padding:2px 6px; } .rd { color:#bae6fd; font-weight:700; }\n  .rc { border:0; cursor:pointer; font:inherit; transition:transform .22s ease, background .22s ease; } .rc:active { transform:scale(.92); } .reply-quote { cursor:pointer; } .reply-quote:active { opacity:.72; }
   .btn, .qa-btn, .chat-item, .back-btn, .ic-btn, .send-btn, .tab-btn, .nav-btn, .saved-pill, .color-dot, .msg, .card, .input, .composer, .chat-header, .topbar { transition: transform .52s cubic-bezier(.22,.8,.25,1), background-color .58s cubic-bezier(.22,.8,.25,1), opacity .52s ease, border-color .58s ease, box-shadow .58s ease, color .42s ease; }
   .btn:active, .qa-btn:active, .chat-item:active, .back-btn:active, .ic-btn:active, .send-btn:active, .saved-pill:active, .nav-btn:active { transform: scale(.985); }
   .screen:not(.hidden), .chat-screen:not(.hidden) { animation: scrIn .82s cubic-bezier(.2,.75,.25,1) both; }
@@ -1972,10 +1972,10 @@ function renderMessages() {
     const st = isMe ? (m.read ? ` <span class="rd" title="Прочитано">✓✓</span>` : (m.sent || Date.now() - m.ts > 20000 ? ` <span title="Отправлено">✓</span>` : " 🕓")) : "";
     return `<div class="msg ${isMe ? "me" : "them"} ${m.kind === "sticker" ? "stk" : ""} ${m.file && m.file.circle ? "circ" : ""} ${!first && !sh.has(m.id) ? "new" : ""}" data-id="${esc(m.id)}">
       ${!isMe && activeChat.type === "room" ? `<div class="msg-sender">${esc(m.fromName || "Участник")}${devB(m.fromId)}</div>` : ""}
-      ${m.reply ? `<div class="quote"><b>${esc(m.reply.name)}</b><br>${esc(m.reply.text)}</div>` : ""}
+      ${m.reply ? `<div class="quote reply-quote" data-reply-id="${esc(m.reply.id || "")}"><b>${esc(m.reply.name)}</b><br>${esc(m.reply.text)}</div>` : ""}
       ${m.fwd ? `<div class="quote">↪️ Переслано от <b>${esc(m.fwd)}</b></div>` : ""}
       ${body}
-      ${m.reacts && Object.values(m.reacts).some(u => u.length) ? `<div class="reacts">${Object.entries(m.reacts).filter(([, u]) => u.length).map(([e, u]) => `<span class="rc ${u.includes(me.id) ? "mine" : ""}">${e} ${u.length}</span>`).join("")}</div>` : ""}
+      ${m.reacts && Object.values(m.reacts).some(u => u.length) ? `<div class="reacts">${Object.entries(m.reacts).filter(([, u]) => u.length).map(([e, u]) => `<button type="button" class="rc ${u.includes(me.id) ? "mine" : ""}" data-reaction="${esc(e)}" aria-label="Реакция ${esc(e)}">${e} ${u.length}</button>`).join("")}</div>` : ""}
       <div class="msg-foot">${m.ttl ? "⏱ " : ""}${m.edited ? "изм. " : ""}${time}${st}</div></div>`;
   }).join("");
   const key = html.replace(/ new" data-id/g, '" data-id');
@@ -1988,7 +1988,13 @@ function renderMessages() {
   }
   hydrateMedia();
 }
-$("msgs-box").onclick = e => { const el = e.target.closest(".msg"); if (el && !e.target.closest("a,audio,video,.pollopt")) msgMenu(el.dataset.id); };
+$("msgs-box").onclick = e => {
+  const reaction = e.target.closest("[data-reaction]");
+  if (reaction) { e.stopPropagation(); const msg = e.target.closest(".msg"); if (msg && activeChat) react(activeChat, msg.dataset.id, reaction.dataset.reaction); return; }
+  const quote = e.target.closest("[data-reply-id]");
+  if (quote) { e.stopPropagation(); const target = document.querySelector('.msg[data-id="' + CSS.escape(quote.dataset.replyId) + '"]'); if (target) target.scrollIntoView({ behavior: "smooth", block: "center" }); else toast("Исходное сообщение уже недоступно"); return; }
+  const el = e.target.closest(".msg"); if (el && !e.target.closest("a,audio,video,.pollopt")) msgMenu(el.dataset.id);
+};
 $("msgs-box").oncontextmenu = e => { const el = e.target.closest(".msg"); if (el) { e.preventDefault(); msgMenu(el.dataset.id); } };
 
 const idb = (() => {
