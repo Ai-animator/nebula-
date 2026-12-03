@@ -3508,16 +3508,29 @@ function novaTab(tab) {
 function novaRenderHistory(){
   const box=$("nova-history-list"); if(!box) return;
   const src=novaWalletCache&&(novaWalletCache.transactions||novaWalletCache.ledger||novaWalletCache.history);
-  const rows=Array.isArray(src)?src:[];
-  if(!rows.length){box.innerHTML='<div class="nova-history-empty">История операций пока не передаётся сервером.<br>Записи о начислениях сохраняются в NOVA ledger; нужно подключить их выдачу через API.</div>';return;}
+  const rows=Array.isArray(src)?src.slice():[];
+  if(!rows.length){
+    box.innerHTML='<div class="nova-history-empty">Операций пока нет или сервер ещё не передаёт историю. Баланс и история обновляются после ответа NOVA API.</div>';
+    return;
+  }
+  const stamp=x=>{
+    const v=x.created_at||x.createdAt||x.timestamp||x.created||x.date;
+    if(!v)return 0;
+    const d=new Date(typeof v==="number"&&v<1e12?v*1000:v);
+    return Number.isNaN(d.getTime())?0:d.getTime();
+  };
+  rows.sort((a,b)=>stamp(b)-stamp(a));
   box.innerHTML=rows.slice(0,100).map(x=>{
-    const amount=Number(x.amount??x.delta??x.stars??0), plus=amount>=0;
+    const amount=Number(x.amount??x.delta??x.stars??0);
+    const safeAmount=Number.isFinite(amount)?amount:0, plus=safeAmount>=0;
+    const type=String(x.type||x.reason||"").toLowerCase();
     const label=String(x.description||x.title||x.reason||x.type||"Операция");
-    const detail=[x.code||x.promo_code?"Промокод "+(x.code||x.promo_code):"",x.gift_id||""].filter(Boolean).join(" · ");
-    const rawDate=x.created_at||x.createdAt||x.timestamp||x.created;
-    const date=rawDate?new Date(typeof rawDate==="number"&&rawDate<1e12?rawDate*1000:rawDate).toLocaleString("ru-RU",{day:"2-digit",month:"short",hour:"2-digit",minute:"2-digit"}):"Дата не указана";
-    const icon=/gift/i.test(label+" "+(x.type||""))?"🎁":plus?"✦":"↗";
-    return '<div class="nova-history-row"><span class="ico">'+icon+'</span><span class="desc"><b>'+esc(label)+'</b><small>'+esc(detail||date)+(detail?" · "+esc(date):"")+'</small></span><span class="amount '+(plus?"plus":"minus")+'">'+(plus?"+":"")+amount.toLocaleString("ru-RU")+' ✦</span></div>';
+    const detail=[x.code||x.promo_code?"Промокод "+(x.code||x.promo_code):"",x.gift_id?"Подарок: "+x.gift_id:"",x.status&&x.status!=="completed"?"Статус: "+x.status:""].filter(Boolean).join(" · ");
+    const rawDate=x.created_at||x.createdAt||x.timestamp||x.created||x.date;
+    const parsed=rawDate?new Date(typeof rawDate==="number"&&rawDate<1e12?rawDate*1000:rawDate):null;
+    const date=parsed&&!Number.isNaN(parsed.getTime())?parsed.toLocaleString("ru-RU",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Дата не указана";
+    const icon=/gift/.test(type+" "+label)?"🎁":/promo|redeem|credit|earn/.test(type)?"✦":plus?"✦":"↗";
+    return '<div class="nova-history-row"><span class="ico">'+icon+'</span><span class="desc"><b>'+esc(label)+'</b><small>'+esc(detail||date)+(detail?" · "+esc(date):"")+'</small></span><span class="amount '+(plus?"plus":"minus")+'">'+(plus?"+":"")+safeAmount.toLocaleString("ru-RU")+' ✦</span></div>';
   }).join("");
 }
 function novaRenderWallet(w={}) {
