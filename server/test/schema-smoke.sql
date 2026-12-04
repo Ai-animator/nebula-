@@ -68,7 +68,7 @@ INSERT INTO legacy_conversation_mappings(provider,legacy_topic_id,conversation_i
 SELECT 'firebase','nebula_dm_smoke',conversation_id,'dm','nb_test_a',1
   FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
 
-DO $$
+DO $smoke$
 DECLARE
   promo_balance BIGINT;
   contact_count INTEGER;
@@ -102,7 +102,7 @@ BEGIN
   SELECT COUNT(*) INTO legacy_file_count FROM conversation_legacy_files
    WHERE legacy_url_hash=repeat('a',64) AND file_id='123e4567-e89b-42d3-a456-426614174099'::uuid;
   IF legacy_file_count <> 1 THEN RAISE EXCEPTION 'Legacy attachment mapping query failed'; END IF;
-END $;
+END $smoke$;
 
 -- Exercise the exact wallet history UNION used by the API.
 SELECT amount,reason,reference_id,metadata,created_at
