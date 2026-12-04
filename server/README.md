@@ -16,6 +16,7 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - Conversation membership model for direct messages, private groups and channels.
 - Membership-checked message history and append-only encrypted AES-GCM envelope storage; sender identity is taken from the access token.
 - Community management: rename, rotate invite codes, remove members, set member/admin roles, transfer ownership, and owner-only deletion.
+- NOVA Stars ledger, promo redemption, gift inventory and gifting, plus a marketplace with the existing 13% platform commission rule. Promo codes are stored as HMAC hashes; every balance change is append-only and idempotent.
 - Public profile lookup and an ECDH P-256 public-key registry; private keys are never uploaded.
 - Allowlisted one-time import of a linked legacy Firebase public profile, including username reservation and conflict handling.
 - Authenticated directory search and private saved NEBULA contacts. Phone-book contacts remain on the device and are never uploaded automatically.
@@ -35,7 +36,7 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 
 The adapter is an ES module and can be imported from a staging page with `import { createNebulaApi, ensureEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope } from "./client/nebula-api.js"`. Create it with an HTTPS API origin, restore the HttpOnly refresh-cookie session, then call `me()` to obtain the API `publicId`. For a legacy account, after the user recently reauthenticates in the existing Firebase client, call `migrateLegacyAccount(api, firebaseUser, legacyUser)`. It obtains a fresh ID token, links the verified Firebase UID, imports only the allowlisted public profile fields, and adopts the old ECDH key pair if present. The Firebase ID token is sent only in the authenticated request body; never log or store it. The server requires `auth_time` within ten minutes, so `getIdToken(true)` alone is not a substitute for reauthentication. For a brand-new account, use `ensureEncryptionIdentity(api, publicId)`. Before enabling encrypted DMs, fetch the peer with `getUser(peerPublicId)`, compare/display the key fingerprint for trust verification, derive a direct-message key, and use `encryptEnvelope`/`decryptEnvelope` with `sendEnvelope`/`listMessages`.
 
-Do not connect this adapter to the live `index.html` yet: the current client uses Firebase UIDs, legacy topic IDs, and a different event envelope. A staging identity mapping and compatibility/migration layer are required first. The ECDH key registry currently prevents silent key replacement; key rotation and multi-device key management are not implemented. Fingerprint display/comparison is a necessary trust step before treating the new key exchange as protected against a malicious API. For Firebase linking, set `FIREBASE_PROJECT_ID=nebula-59d6f`; the route rejects stale ID tokens and requires recent reauthentication. The endpoint stores only the verified UID mapping; a separate reviewed import process is still required for encrypted topic events, rooms, files, gifts and NOVA balances. The one-time profile import accepts only an explicit allowlist and never imports passwords, phone/email contact details, private keys or arbitrary account fields. The contacts API stores only NEBULA user IDs explicitly selected by the user; browser/iPhone address-book data remains local unless a user chooses to add a NEBULA account manually.
+Do not connect this adapter to the live `index.html` yet: the current client uses Firebase UIDs, legacy topic IDs, and a different event envelope. A staging identity mapping and compatibility/migration layer are required first. The ECDH key registry currently prevents silent key replacement; key rotation and multi-device key management are not implemented. Fingerprint display/comparison is a necessary trust step before treating the new key exchange as protected against a malicious API. For Firebase linking, set `FIREBASE_PROJECT_ID=nebula-59d6f`; the route rejects stale ID tokens and requires recent reauthentication. The endpoint stores only the verified UID mapping; a separate reviewed import process is still required for encrypted topic events, rooms, files, gifts and NOVA balances. The one-time profile import accepts only an explicit allowlist and never imports passwords, phone/email contact details, private keys or arbitrary account fields. The contacts API stores only NEBULA user IDs explicitly selected by the user; browser/iPhone address-book data remains local unless a user chooses to add a NEBULA account manually. NOVA balances are not imported from the existing Cloudflare Worker: the new ledger starts empty until a separately reconciled migration is designed. `purchasedStars` remains zero until a payment provider is integrated; no payment route is exposed. Configure `NOVA_PROMO_PEPPER` with a separate random secret and `NOVA_ADMIN_PUBLIC_IDS` with approved API public IDs before enabling promo administration in production.
 
 ## Local development
 
@@ -50,7 +51,7 @@ The Compose file contains a deliberately weak local-only database password and d
 1. Install Node.js 22+ and PostgreSQL.
 2. Create an empty local database.
 3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
-4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`, then `migrations/005_legacy_identities.sql`, then `migrations/006_profiles_contacts.sql`.
+4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`, then `migrations/005_legacy_identities.sql`, then `migrations/006_profiles_contacts.sql`, then `migrations/007_nova_economy.sql`.
 5. Run `npm install`, then `npm run check`, then `npm run dev`.
 
 The schema is a draft and is intended for a disposable test database only. Do not connect this prototype to the live Firebase data.
@@ -73,6 +74,12 @@ The schema is a draft and is intended for a disposable test database only. Do no
 - `GET /v1/contacts`, `POST /v1/contacts`, `DELETE /v1/contacts/{publicId}` — private saved contacts
 - `GET /v1/users/{publicId}` — limited public profile and registered ECDH public key
 - `PUT /v1/me/encryption-key` — register the public ECDH P-256 key once; private key stays on the device
+- `GET /v1/wallet`, `GET /v1/gifts` — NOVA wallet, history, inventory and catalog
+- `POST /v1/redeem` — redeem one promo code once per account
+- `POST /v1/gifts/purchase`, `POST /v1/gifts/send` — buy or transfer owned gifts
+- `GET /v1/market`, `POST /v1/market/list`, `/buy`, `/cancel` — gift marketplace
+- `GET /v1/profile/gifts?publicId=...` — public gift collection with hidden-item preferences
+- `POST /v1/admin/promos`, `GET /v1/admin/dev-wallet` — server-side allowlisted admin operations
 - `GET /v1/conversations` — active memberships
 - `POST /v1/conversations/dm` — find/create a DM using `peerPublicId`
 - `POST /v1/conversations/rooms` — create a private group/channel; returns an invite code once
