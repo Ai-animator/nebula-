@@ -113,3 +113,6 @@ Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_
 `client/legacy-file-migration.js` contains an opt-in browser helper for moving an existing encrypted attachment. It accepts inline legacy base64 ciphertext or a direct HTTPS URL on the exact `ntfy.sh` origin; redirects, other hosts, query strings and fragments are rejected. It copies ciphertext byte-for-byte to the authenticated private-storage upload API, enforces the 400 MiB limit, validates the 12-byte AES-GCM IV, and never decrypts file contents.
 
 The helper returns a new S3 file ID and preserves the legacy IV and media metadata. It does **not** rewrite the imported encrypted message envelope or connect the helper to the current UI. That compatibility work is still required before migrated files can appear in the new client. The live Firebase/ntfy flow remains unchanged.
+
+
+Legacy attachment mappings use `POST /v1/files/{fileId}/legacy-link` after the ciphertext upload. The API accepts only direct `https://ntfy.sh` URLs, stores only their SHA-256 hash, and binds each hash to a ready file in the same conversation. Members can resolve a hash with `GET /v1/files/legacy-resolve?conversationId=...&urlHash=...`; active conversation membership is required. The raw legacy URL is never stored in PostgreSQL.
