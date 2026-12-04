@@ -42,4 +42,4 @@ jobs:
         run: >
           firebase deploy
           --project nebula-59d6f
-          --only functions:createNebulaRoom,functions:joinNebulaRoom,functions:getNebulaRoom,functions:leaveNebulaRoom,functions:setNebulaRoomAdmin,functions:updateNebulaRoom,firestore:rules
+          --only functions:createNebulaRoom,functions:joinNebulaRoom,functions:getNebulaRoom,functions:leaveNebulaRoom,functions:setNebulaRoomAdmin,functions:updateNebulaRoom,functions:deleteNebulaRoom,firestore:rules
