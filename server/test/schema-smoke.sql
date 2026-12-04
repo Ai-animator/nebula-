@@ -54,6 +54,13 @@ INSERT INTO conversation_messages(conversation_id,sender_public_id,client_messag
 SELECT conversation_id,'nb_test_a','smoke-message-a',
        '{"iv":"1234567890123456","ct":"1234567890123456"}'::jsonb,now()
   FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
+INSERT INTO conversation_files(
+  file_id,conversation_id,owner_public_id,object_key,encrypted_size,content_type,original_name,status,ready_at
+)
+SELECT '123e4567-e89b-42d3-a456-426614174099'::uuid,conversation_id,'nb_test_a',
+       'encrypted/smoke/file-1',4,'image/jpeg','photo.enc','ready',now()
+  FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
+
 INSERT INTO legacy_conversation_mappings(provider,legacy_topic_id,conversation_id,kind,imported_by,imported_count)
 SELECT 'firebase','nebula_dm_smoke',conversation_id,'dm','nb_test_a',1
   FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
@@ -83,6 +90,10 @@ BEGIN
 
   SELECT COUNT(*) INTO gift_count FROM nova_gift_inventory WHERE public_id='nb_test_a' AND gift_id='nova-rose' AND quantity=2;
   IF gift_count <> 1 THEN RAISE EXCEPTION 'Gift inventory query failed'; END IF;
+
+  SELECT COUNT(*) INTO gift_count FROM conversation_files
+   WHERE owner_public_id='nb_test_a' AND status='ready' AND encrypted_size=4;
+  IF gift_count <> 1 THEN RAISE EXCEPTION 'Encrypted file metadata query failed'; END IF;
 END $$;
 
 -- Exercise the exact wallet history UNION used by the API.
