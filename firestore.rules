@@ -105,7 +105,10 @@ service cloud.firestore {
       allow delete: if roomOwner(roomId);
 
       match /members/{uid} {
-        allow get, list: if roomMember(roomId) || roomOwner(roomId);
+        // Пользователь может проверить только собственную запись, чтобы безопасно вступить.
+        allow get: if (signedIn() && uid == request.auth.uid)
+          || roomMember(roomId) || roomOwner(roomId);
+        allow list: if roomMember(roomId) || roomOwner(roomId);
 
         allow create: if signedIn()
           && uid == request.auth.uid
