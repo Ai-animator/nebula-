@@ -123,3 +123,10 @@ Legacy attachment mappings use `POST /v1/files/{fileId}/legacy-link` after the c
 The room importer reads the old topic `t/{legacyRoomId}/p`, accepts only `type: "msg"` packets with a valid AES-GCM envelope, and confirms that the packet Firebase UID matches the linked sender's legacy profile ID and an imported active member. Envelopes are inserted unchanged and idempotently; the API does not decrypt room history.
 
 The original room code is essential because the old client derived its key as PBKDF2-SHA-256(code, salt `nebula-room`, 100,000 iterations) -> AES-GCM-256. `importLegacyOnlineRoom(api, firebaseUser, legacyRoomId, legacyRoomCode)` verifies the old code produces the supplied legacy room ID and stores the normalized code in browser IndexedDB keyed by the new conversation UUID. It is not sent to the API. The new client must load that locally held code and use `deriveLegacyRoomKey` for the imported history; this compatibility helper is not yet wired into the live UI.
+
+
+### Legacy attachment migration client
+
+`../client/legacy-migration.js` provides a paginated, client-side migration runner for imported message history. It decrypts each envelope only through a caller-supplied local decrypt function, finds legacy file messages, and moves the original ciphertext into private object storage. URL-backed attachments are linked by a SHA-256 URL digest; inline base64 attachments are linked by a SHA-256 ciphertext digest. This preserves the immutable encrypted message envelope while allowing the new client to resolve the old attachment reference. Repeated runs reuse an existing mapping instead of uploading duplicates.
+
+Ephemeral/vanish attachments are skipped by default to avoid silently changing their privacy semantics. The runner is not connected to the production UI. `loadLegacyAttachmentFromStorage` retrieves ciphertext and `decryptLegacyAttachment` decrypts it locally with the existing chat key.
