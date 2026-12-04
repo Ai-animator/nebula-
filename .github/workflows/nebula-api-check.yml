@@ -50,6 +50,9 @@ jobs:
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
           psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f test/schema-smoke.sql
+      - name: Install API dependencies
+        working-directory: server
+        run: npm install --no-audit --no-fund
       - name: Check JavaScript syntax
         working-directory: server
         run: npm run check
