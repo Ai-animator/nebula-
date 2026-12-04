@@ -404,6 +404,12 @@ test("legacy attachment migration accepts inline ciphertext and rejects untruste
       uploads++;
       assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [1, 2, 3]);
       return { ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174099" } };
+    },
+    async linkLegacyFileByCiphertextHash(fileId, ciphertextHash) {
+      assert.equal(fileId, "123e4567-e89b-42d3-a456-426614174099");
+      assert.match(ciphertextHash, /^[a-f0-9]{64}$/);
+      this.linkedHash = ciphertextHash;
+      return { ok: true };
     }
   };
   const base = {
@@ -416,6 +422,7 @@ test("legacy attachment migration accepts inline ciphertext and rejects untruste
     legacyFile: { data: "AQID", iv: "AAAAAAAAAAAAAAAA", name: "tiny.bin" }
   });
   assert.equal(migrated.encryptedSize, 3);
+  assert.match(api.linkedHash, /^[a-f0-9]{64}$/);
   await assert.rejects(
     migrateLegacyEncryptedFile({
       ...base,
@@ -462,6 +469,11 @@ test("legacy file mapping methods hash URLs and use membership-scoped endpoints"
   assert.deepEqual(JSON.parse(calls[0].options.body), { legacyUrl });
   assert.match(calls[1].url, /^https:\/\/api\.example\.test\/v1\/files\/legacy-resolve\?conversationId=123e4567-e89b-42d3-a456-426614174001&urlHash=[a-f0-9]{64}$/);
   assert.equal(resolved.ok, true);
+  await api.linkLegacyFileByCiphertextHash("123e4567-e89b-42d3-a456-426614174099", "b".repeat(64));
+  const inlineResolved = await api.resolveLegacyFileByCiphertextHash("123e4567-e89b-42d3-a456-426614174001", "b".repeat(64));
+  assert.deepEqual(JSON.parse(calls[2].options.body), { ciphertextHash: "b".repeat(64) });
+  assert.match(calls[3].url, /&ciphertextHash=b{64}$/);
+  assert.equal(inlineResolved.ok, true);
   for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer mapping-access");
   await assert.rejects(api.linkLegacyFile("file-1", "https://attacker.example/file"), /только прямые ссылки/);
 });
