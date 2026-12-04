@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope } from "../../client/nebula-api.js";
+import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope, migrateLegacyAccount } from "../../client/nebula-api.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -146,4 +146,27 @@ test("profile import and contacts use authenticated API endpoints", async () => 
   assert.equal(calls[3].options.method, "POST");
   assert.equal(calls[4].options.method, "DELETE");
   for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer access-token");
+});
+
+test("legacy account migration imports only allowlisted public profile fields", async () => {
+  const calls = [];
+  const api = {
+    authenticated: true,
+    async linkFirebaseIdentity(token) { calls.push(["link", token]); return { ok: true }; },
+    async importLegacyProfile(profile) { calls.push(["profile", profile]); return { ok: true }; },
+    async me() { return { id: "nb_new_123" }; }
+  };
+  const firebaseUser = { async getIdToken(forceRefresh) { assert.equal(forceRefresh, true); return "fresh-firebase-token"; } };
+  const legacyUser = {
+    name: "Old name", username: "old_name", bio: "Hello",
+    phone: "+79990000000", email: "private@example.test",
+    priv: { d: "must-not-be-sent" }
+  };
+  const result = await migrateLegacyAccount(api, firebaseUser, legacyUser);
+  assert.equal(result.account.id, "nb_new_123");
+  assert.equal(result.encryptionMigrated, false);
+  assert.deepEqual(calls, [
+    ["link", "fresh-firebase-token"],
+    ["profile", { name: "Old name", username: "old_name", bio: "Hello" }]
+  ]);
 });
