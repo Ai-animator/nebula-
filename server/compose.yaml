@@ -1,0 +1,43 @@
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: nebula
+      POSTGRES_USER: nebula
+      POSTGRES_PASSWORD: local-only-nebula-password
+    volumes:
+      - nebula_pgdata:/var/lib/postgresql/data
+      - ../database/schema.draft.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
+      - ./migrations/002_auth.sql:/docker-entrypoint-initdb.d/002_auth.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U nebula -d nebula"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  api:
+    build: .
+    environment:
+      NODE_ENV: development
+      HOST: 0.0.0.0
+      PORT: 8080
+      DATABASE_URL: postgres://nebula:local-only-nebula-password@db:5432/nebula
+      DATABASE_SSL: "false"
+      AUTH_ACCESS_SECRET: local-development-only-secret-change-before-any-deployment-123456
+      ACCESS_TOKEN_TTL_SECONDS: 900
+      REFRESH_TOKEN_TTL_DAYS: 30
+      CORS_ORIGINS: http://localhost:5173,http://127.0.0.1:5173
+      COOKIE_SECURE: "false"
+      COOKIE_SAME_SITE: strict
+      API_PUBLIC_URL: http://localhost:8080
+      DEV_SHOW_VERIFICATION_LINK: "true"
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  nebula_pgdata:
