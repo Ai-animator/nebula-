@@ -4,15 +4,19 @@ import cors from "@fastify/cors";
 import helmet from "@fastify/helmet";
 import rateLimit from "@fastify/rate-limit";
 import { pool } from "./db.js";
-import { authRoutes } from "./routes/auth.js";
+import { authenticate, authRoutes } from "./routes/auth.js";
 import { profileRoutes } from "./routes/profile.js";
+import { canSendEmail } from "./mailer.js";
 
 const isProduction = process.env.NODE_ENV === "production";
 if (isProduction && process.env.DEV_SHOW_VERIFICATION_LINK === "true") {
   throw new Error("DEV_SHOW_VERIFICATION_LINK must be false in production");
 }
-if (isProduction && !process.env.COOKIE_SECURE) {
+if (isProduction && process.env.COOKIE_SECURE !== "true") {
   throw new Error("COOKIE_SECURE=true is required in production");
+}
+if (isProduction && !canSendEmail()) {
+  throw new Error("SMTP must be configured in production");
 }
 
 const app = Fastify({
@@ -20,6 +24,7 @@ const app = Fastify({
   bodyLimit: 256 * 1024,
   trustProxy: process.env.TRUST_PROXY === "true"
 });
+app.decorate("authenticate", authenticate);
 
 const allowedOrigins = (process.env.CORS_ORIGINS || "")
   .split(",").map(value => value.trim()).filter(Boolean);
@@ -65,10 +70,7 @@ process.on("SIGINT", shutdown);
 process.on("SIGTERM", shutdown);
 
 try {
-  await app.listen({
-    host: process.env.HOST || "0.0.0.0",
-    port: Number(process.env.PORT || 8080)
-  });
+  await app.listen({ host: process.env.HOST || "0.0.0.0", port: Number(process.env.PORT || 8080) });
 } catch (error) {
   app.log.error(error);
   process.exit(1);
