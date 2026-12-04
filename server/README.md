@@ -16,6 +16,8 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - Conversation membership model for direct messages, private groups and channels.
 - Membership-checked message history and append-only encrypted AES-GCM envelope storage; sender identity is taken from the access token.
 - Community management: rename, rotate invite codes, remove members, set member/admin roles, transfer ownership, and owner-only deletion.
+- Legacy group/channel metadata and independently linked members can be imported from Firestore; old room message bodies are intentionally not imported because their legacy PBKDF2 key format needs a separate safe key migration.
+- Encrypted attachment upload/download using short-lived S3-compatible presigned URLs. The browser encrypts file bytes before upload; PostgreSQL stores metadata only, and download requires active conversation membership.
 - NOVA Stars ledger, promo redemption, gift inventory and gifting, plus a marketplace with the existing 13% platform commission rule. Promo codes are stored as HMAC hashes; every balance change is append-only and idempotent.
 - Public profile lookup and an ECDH P-256 public-key registry; private keys are never uploaded.
 - Allowlisted one-time import of a linked legacy Firebase public profile, including username reservation and conflict handling.
@@ -29,7 +31,7 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 
 - No bulk migration of existing Firebase accounts, passwords, chats or media. The new one-account-at-a-time Firebase UID link proves control of an old account but does not import its data or transfer its Firebase password.
 - The new API is a prototype and is not yet connected to the existing Firebase-based client. It stores opaque encrypted envelopes and supports public-key lookup, but secure key rotation/trust verification, legacy event compatibility, read receipts, typing, edits/deletes, reactions, calls, and room administration/ownership transfer are not implemented.
-- No NOVA Stars, gifts, file storage, music upload, push, or WebRTC integration yet.
+- No music upload, push, or WebRTC integration yet. Encrypted attachment transport now has a private S3-compatible storage API, but it is not configured or deployed.
 - No production provider, domain, DNS, TLS, backups or deployment configured.
 
 ## Browser adapter integration (staging only)
@@ -51,7 +53,7 @@ The Compose file contains a deliberately weak local-only database password and d
 1. Install Node.js 22+ and PostgreSQL.
 2. Create an empty local database.
 3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
-4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`, then `migrations/005_legacy_identities.sql`, then `migrations/006_profiles_contacts.sql`, then `migrations/007_nova_economy.sql`, then `migrations/008_legacy_profile_binding.sql`, then `migrations/009_legacy_conversations.sql`.
+4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`, then `migrations/005_legacy_identities.sql`, then `migrations/006_profiles_contacts.sql`, then `migrations/007_nova_economy.sql`, then `migrations/008_legacy_profile_binding.sql`, then `migrations/009_legacy_conversations.sql`, then `migrations/010_conversation_files.sql`.
 5. Run `npm install`, then `npm run check`, then `npm run dev`.
 
 The schema is a draft and is intended for a disposable test database only. Do not connect this prototype to the live Firebase data.
@@ -100,3 +102,7 @@ In development, a verification URL is returned only when `DEV_SHOW_VERIFICATION_
 - Never put database passwords, SMTP credentials, JWT secrets or service keys in Git.
 - Back up and test restore before any data migration.
 - Do not switch production traffic until account migration, data parity, access-control tests and rollback are complete.
+
+## Encrypted object storage
+
+Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY`. The bucket must remain private and must not allow anonymous reads. Configure bucket CORS to allow the exact web-app origin and browser `PUT` requests with the `Content-Type` header; expose no public object listing. The API issues 10-minute upload URLs and 5-minute download URLs. The browser encrypts attachment bytes with the conversation AES-GCM key before upload; the API verifies object size and metadata and checks active membership for every download. The old ntfy attachment URLs are not automatically copied; a separate opt-in migration must fetch each ciphertext and upload it through this API before changing message references.
