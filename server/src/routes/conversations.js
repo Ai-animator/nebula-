@@ -9,6 +9,10 @@ const roomSchema = z.object({
 }).strict();
 const joinSchema = z.object({ inviteCode: z.string().trim().min(20).max(100) }).strict();
 const paramsSchema = z.object({ conversationId: z.string().uuid() });
+const memberParamsSchema = z.object({ conversationId: z.string().uuid(), publicId: z.string().trim().min(3).max(80) });
+const roleSchema = z.object({ role: z.enum(["admin", "member"]) }).strict();
+const transferSchema = z.object({ newOwnerPublicId: z.string().trim().min(3).max(80) }).strict();
+const titleSchema = z.object({ title: z.string().trim().min(1).max(80) }).strict();
 const messageSchema = z.object({
   clientMessageId: z.string().min(1).max(120),
   envelope: z.object({
@@ -260,6 +264,156 @@ export async function conversationRoutes(app) {
       ts: epoch(row.created_at),
       e: row.envelope || parsed.data.envelope
     });
+  });
+
+
+  app.patch("/conversations/:conversationId", { preHandler: app.authenticate }, async (request, reply) => {
+    const params = paramsSchema.safeParse(request.params);
+    const parsed = titleSchema.safeParse(request.body);
+    if (!params.success || !parsed.success) return reply.code(400).send({ error: "Некорректное название сообщества" });
+    const result = await pool.query(
+      `UPDATE conversations c SET title=$3,updated_at=now()
+        FROM conversation_members m
+       WHERE c.conversation_id=$1 AND c.kind IN ('group','channel')
+         AND m.conversation_id=c.conversation_id AND m.public_id=$2
+         AND m.left_at IS NULL AND m.role IN ('owner','admin')
+       RETURNING c.conversation_id,c.title`,
+      [params.data.conversationId, request.auth.publicId, parsed.data.title]
+    );
+    if (!result.rowCount) return reply.code(404).send({ error: "Сообщество не найдено или нет прав на изменение" });
+    return { ok: true, id: result.rows[0].conversation_id, title: result.rows[0].title };
+  });
+
+  app.post("/conversations/:conversationId/invite/rotate", { preHandler: app.authenticate }, async (request, reply) => {
+    const params = paramsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: "Некорректное сообщество" });
+    const inviteCode = randomBytes(24).toString("base64url");
+    const result = await pool.query(
+      `UPDATE conversations c SET invite_token_hash=$3,updated_at=now()
+        FROM conversation_members m
+       WHERE c.conversation_id=$1 AND c.kind IN ('group','channel')
+         AND m.conversation_id=c.conversation_id AND m.public_id=$2
+         AND m.left_at IS NULL AND m.role IN ('owner','admin')
+       RETURNING c.conversation_id,c.title,c.kind`,
+      [params.data.conversationId, request.auth.publicId, hashInvite(inviteCode)]
+    );
+    if (!result.rowCount) return reply.code(404).send({ error: "Сообщество не найдено или нет прав" });
+    return { ok: true, id: result.rows[0].conversation_id, title: result.rows[0].title, kind: result.rows[0].kind, inviteCode };
+  });
+
+  app.patch("/conversations/:conversationId/members/:publicId", { preHandler: app.authenticate }, async (request, reply) => {
+    const params = memberParamsSchema.safeParse(request.params);
+    const parsed = roleSchema.safeParse(request.body);
+    if (!params.success || !parsed.success) return reply.code(400).send({ error: "Некорректная роль участника" });
+    if (params.data.publicId === request.auth.publicId) return reply.code(400).send({ error: "Нельзя изменить собственную роль этим способом" });
+    const result = await inTransaction(async client => {
+      const actor = await client.query(
+        `SELECT m.role,c.kind FROM conversation_members m
+          JOIN conversations c ON c.conversation_id=m.conversation_id
+         WHERE m.conversation_id=$1 AND m.public_id=$2 AND m.left_at IS NULL
+         FOR UPDATE OF m`,
+        [params.data.conversationId, request.auth.publicId]
+      );
+      if (!actor.rowCount || actor.rows[0].role !== "owner" || !["group","channel"].includes(actor.rows[0].kind)) return "forbidden";
+      const target = await client.query(
+        "SELECT role FROM conversation_members WHERE conversation_id=$1 AND public_id=$2 AND left_at IS NULL FOR UPDATE",
+        [params.data.conversationId, params.data.publicId]
+      );
+      if (!target.rowCount) return "missing";
+      if (target.rows[0].role === "owner") return "owner";
+      await client.query(
+        "UPDATE conversation_members SET role=$3 WHERE conversation_id=$1 AND public_id=$2",
+        [params.data.conversationId, params.data.publicId, parsed.data.role]
+      );
+      return "ok";
+    });
+    if (result === "forbidden") return reply.code(403).send({ error: "Только владелец может менять роли" });
+    if (result === "missing") return reply.code(404).send({ error: "Участник не найден" });
+    if (result === "owner") return reply.code(409).send({ error: "Передача владения выполняется отдельной операцией" });
+    return { ok: true, publicId: params.data.publicId, role: parsed.data.role };
+  });
+
+  app.delete("/conversations/:conversationId/members/:publicId", { preHandler: app.authenticate }, async (request, reply) => {
+    const params = memberParamsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: "Некорректный участник" });
+    if (params.data.publicId === request.auth.publicId) return reply.code(400).send({ error: "Для выхода используйте отдельную операцию" });
+    const result = await inTransaction(async client => {
+      const actor = await client.query(
+        `SELECT m.role,c.kind FROM conversation_members m
+          JOIN conversations c ON c.conversation_id=m.conversation_id
+         WHERE m.conversation_id=$1 AND m.public_id=$2 AND m.left_at IS NULL
+         FOR UPDATE OF m`,
+        [params.data.conversationId, request.auth.publicId]
+      );
+      if (!actor.rowCount || !["owner","admin"].includes(actor.rows[0].role) || !["group","channel"].includes(actor.rows[0].kind)) return "forbidden";
+      const target = await client.query(
+        "SELECT role FROM conversation_members WHERE conversation_id=$1 AND public_id=$2 AND left_at IS NULL FOR UPDATE",
+        [params.data.conversationId, params.data.publicId]
+      );
+      if (!target.rowCount) return "missing";
+      if (target.rows[0].role === "owner") return "owner";
+      if (actor.rows[0].role === "admin" && target.rows[0].role !== "member") return "forbidden";
+      await client.query(
+        "UPDATE conversation_members SET left_at=now() WHERE conversation_id=$1 AND public_id=$2",
+        [params.data.conversationId, params.data.publicId]
+      );
+      return "ok";
+    });
+    if (result === "forbidden") return reply.code(403).send({ error: "Недостаточно прав для удаления этого участника" });
+    if (result === "missing") return reply.code(404).send({ error: "Участник не найден" });
+    if (result === "owner") return reply.code(409).send({ error: "Владельца нельзя удалить из сообщества" });
+    return { ok: true };
+  });
+
+  app.post("/conversations/:conversationId/transfer-owner", { preHandler: app.authenticate }, async (request, reply) => {
+    const params = paramsSchema.safeParse(request.params);
+    const parsed = transferSchema.safeParse(request.body);
+    if (!params.success || !parsed.success) return reply.code(400).send({ error: "Укажите нового владельца" });
+    if (parsed.data.newOwnerPublicId === request.auth.publicId) return reply.code(400).send({ error: "Вы уже владелец" });
+    const result = await inTransaction(async client => {
+      const owner = await client.query(
+        "SELECT role FROM conversation_members WHERE conversation_id=$1 AND public_id=$2 AND left_at IS NULL FOR UPDATE",
+        [params.data.conversationId, request.auth.publicId]
+      );
+      if (!owner.rowCount || owner.rows[0].role !== "owner") return "forbidden";
+      const target = await client.query(
+        "SELECT role FROM conversation_members WHERE conversation_id=$1 AND public_id=$2 AND left_at IS NULL FOR UPDATE",
+        [params.data.conversationId, parsed.data.newOwnerPublicId]
+      );
+      if (!target.rowCount) return "missing";
+      await client.query(
+        "UPDATE conversation_members SET role='admin' WHERE conversation_id=$1 AND public_id=$2",
+        [params.data.conversationId, request.auth.publicId]
+      );
+      await client.query(
+        "UPDATE conversation_members SET role='owner' WHERE conversation_id=$1 AND public_id=$2",
+        [params.data.conversationId, parsed.data.newOwnerPublicId]
+      );
+      await client.query(
+        "UPDATE conversations SET created_by=$2,updated_at=now() WHERE conversation_id=$1",
+        [params.data.conversationId, parsed.data.newOwnerPublicId]
+      );
+      return "ok";
+    });
+    if (result === "forbidden") return reply.code(403).send({ error: "Только владелец может передать сообщество" });
+    if (result === "missing") return reply.code(404).send({ error: "Новый владелец должен быть участником сообщества" });
+    return { ok: true, ownerPublicId: parsed.data.newOwnerPublicId };
+  });
+
+  app.delete("/conversations/:conversationId", { preHandler: app.authenticate }, async (request, reply) => {
+    const params = paramsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: "Некорректное сообщество" });
+    const result = await pool.query(
+      `DELETE FROM conversations c
+        WHERE c.conversation_id=$1 AND c.kind IN ('group','channel')
+          AND EXISTS (SELECT 1 FROM conversation_members m
+            WHERE m.conversation_id=c.conversation_id AND m.public_id=$2
+              AND m.role='owner' AND m.left_at IS NULL)
+        RETURNING c.conversation_id`,
+      [params.data.conversationId, request.auth.publicId]
+    );
+    if (!result.rowCount) return reply.code(404).send({ error: "Сообщество не найдено или вы не владелец" });
+    return { ok: true, deleted: result.rows[0].conversation_id };
   });
 
   app.post("/conversations/:conversationId/leave", { preHandler: app.authenticate }, async (request, reply) => {
