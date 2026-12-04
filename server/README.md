@@ -56,6 +56,7 @@ The schema is a draft and is intended for a disposable test database only. Do no
 - `POST /v1/conversations/dm` — find/create a DM using `peerPublicId`
 - `POST /v1/conversations/rooms` — create a private group/channel; returns an invite code once
 - `POST /v1/conversations/join` — join with `inviteCode`
+- `GET /v1/conversations/{id}/members` — active members (membership required)
 - `GET /v1/conversations/{id}/messages?after=0&limit=100` — membership-checked encrypted history
 - `POST /v1/conversations/{id}/messages` — append `{ "clientMessageId", "envelope": { "iv", "ct" } }`
 - `POST /v1/conversations/{id}/leave` — leave a group/channel (owner transfer/delete is not implemented)
