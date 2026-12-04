@@ -31,7 +31,7 @@ export async function createAccessToken({ publicId, sessionId }) {
     .setIssuer("nebula-api")
     .setAudience("nebula-client")
     .setIssuedAt()
-    .setExpirationTime(Math.max(60, ttl))
+    .setExpirationTime(`${Math.max(60, ttl)}s`)
     .sign(key);
 }
 
