@@ -4,6 +4,9 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 
 ## Included
 
+- Browser-side API adapter in `../client/nebula-api.js` for auth/session refresh, profiles, conversations and encrypted message envelopes. It is intentionally not imported by the production `index.html` yet.
+- ECDH P-256 client identity helper. The private CryptoKey is stored in IndexedDB (not sent to the API); the public JWK and fingerprint are registered with the API.
+
 - Fastify API with explicit CORS allowlist, security headers, request-size limit and rate limiting.
 - PostgreSQL connection pool.
 - Email/password registration using Argon2id.
@@ -23,6 +26,12 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - The new API is a prototype and is not yet connected to the existing Firebase-based client. It stores opaque encrypted envelopes and supports public-key lookup, but secure key rotation/trust verification, legacy event compatibility, read receipts, typing, edits/deletes, reactions, calls, and room administration/ownership transfer are not implemented.
 - No NOVA Stars, gifts, file storage, music upload, push, or WebRTC integration yet.
 - No production provider, domain, DNS, TLS, backups or deployment configured.
+
+## Browser adapter integration (staging only)
+
+The adapter is an ES module and can be imported from a staging page with `import { createNebulaApi, ensureEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope } from "./client/nebula-api.js"`. Create it with an HTTPS API origin, restore the HttpOnly refresh-cookie session, then call `me()` to obtain the API `publicId`. Before enabling encrypted DMs, call `ensureEncryptionIdentity(api, publicId)`, fetch the peer with `getUser(peerPublicId)`, compare/display the key fingerprint for trust verification, derive a direct-message key, and use `encryptEnvelope`/`decryptEnvelope` with `sendEnvelope`/`listMessages`.
+
+Do not connect this adapter to the live `index.html` yet: the current client uses Firebase UIDs, legacy topic IDs, and a different event envelope. A staging identity mapping and compatibility/migration layer are required first. The ECDH key registry currently prevents silent key replacement; key rotation and multi-device key management are not implemented. Fingerprint display/comparison is a necessary trust step before treating the new key exchange as protected against a malicious API.
 
 ## Local development
 
