@@ -63,9 +63,6 @@ SELECT '123e4567-e89b-42d3-a456-426614174099'::uuid,conversation_id,'nb_test_a',
 INSERT INTO conversation_legacy_files(conversation_id,legacy_url_hash,file_id,created_by)
 SELECT conversation_id,repeat('a',64),'123e4567-e89b-42d3-a456-426614174099'::uuid,'nb_test_a'
   FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
-INSERT INTO conversation_legacy_files(conversation_id,legacy_url_hash,file_id,created_by)
-SELECT conversation_id,repeat('a',64),'123e4567-e89b-42d3-a456-426614174099'::uuid,'nb_test_a'
-  FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
 
 INSERT INTO legacy_conversation_mappings(provider,legacy_topic_id,conversation_id,kind,imported_by,imported_count)
 SELECT 'firebase','nebula_dm_smoke',conversation_id,'dm','nb_test_a',1
