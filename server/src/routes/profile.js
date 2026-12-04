@@ -9,12 +9,12 @@ const patchSchema = z.object({
 }).strict().refine(value => Object.keys(value).length > 0);
 
 export async function profileRoutes(app) {
-  app.get("/me", { preHandler: app.authenticate }, async request => {
+  app.get("/me", { preHandler: app.authenticate }, async (request, reply) => {
     const result = await pool.query(
       "SELECT u.public_id, u.contact, p.profile FROM app_users u JOIN profiles p USING(public_id) WHERE u.public_id=$1 AND u.disabled_at IS NULL",
       [request.auth.publicId]
     );
-    if (!result.rowCount) return { error: "Профиль не найден" };
+    if (!result.rowCount) return reply.code(404).send({ error: "Профиль не найден" });
     const row = result.rows[0];
     return { id: row.public_id, profile: row.profile, contact: row.contact };
   });
