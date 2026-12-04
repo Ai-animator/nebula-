@@ -139,6 +139,47 @@ paths:
         "400": { description: Invalid fields }
         "401": { description: Authentication required }
         "404": { description: Profile not found }
+  /v1/users/{publicId}:
+    get:
+      tags: [Profile]
+      summary: Read a limited public profile and its registered ECDH public key
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 80 }
+      responses:
+        "200": { description: Public profile and optional encryption key fingerprint }
+        "404": { description: User not found }
+  /v1/me/encryption-key:
+    put:
+      tags: [Profile]
+      summary: Register the account's ECDH P-256 public key; private keys are never uploaded
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [publicKey]
+              properties:
+                publicKey:
+                  type: object
+                  additionalProperties: false
+                  required: [kty, crv, x, y]
+                  properties:
+                    kty: { type: string, const: EC }
+                    crv: { type: string, const: P-256 }
+                    x: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+                    y: { type: string, pattern: "^[A-Za-z0-9_-]{43}$" }
+      responses:
+        "201": { description: Public key registered }
+        "200": { description: Same key was already registered }
+        "400": { description: Invalid public key }
+        "409": { description: Another key is already registered or this key belongs to another account }
   /v1/conversations:
     get:
       tags: [Conversations]
