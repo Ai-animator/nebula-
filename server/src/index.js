@@ -9,6 +9,7 @@ import { profileRoutes } from "./routes/profile.js";
 import { conversationRoutes } from "./routes/conversations.js";
 import { userRoutes } from "./routes/users.js";
 import { legacyIdentityRoutes } from "./routes/legacy-identities.js";
+import { contactRoutes } from "./routes/contacts.js";
 import { canSendEmail } from "./mailer.js";
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -60,6 +61,7 @@ await app.register(profileRoutes, { prefix: "/v1" });
 await app.register(conversationRoutes, { prefix: "/v1" });
 await app.register(userRoutes, { prefix: "/v1" });
 await app.register(legacyIdentityRoutes, { prefix: "/v1" });
+await app.register(contactRoutes, { prefix: "/v1" });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, "Request failed");
