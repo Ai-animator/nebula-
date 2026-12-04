@@ -415,6 +415,31 @@ paths:
       responses:
         "200": { description: Contact removed }
         "404": { description: Contact not found }
+  /v1/migration/import-dm:
+    post:
+      tags: [Conversations]
+      summary: Import encrypted legacy Firebase direct-message envelopes after both accounts are linked
+      description: Requires a recently authenticated Firebase ID token belonging to the caller. The server reads only the old DM topic's event documents, verifies each sender against the linked Firebase UID/profile-ID mapping, and stores opaque AES-GCM envelopes. Both users must have linked their legacy identities. Plaintext is never decrypted by the server.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken, peerLegacyProfileId]
+              properties:
+                idToken: { type: string, minLength: 100, maxLength: 8192 }
+                peerLegacyProfileId: { type: string, minLength: 1, maxLength: 254 }
+      responses:
+        "200": { description: Encrypted messages imported; repeated imports are idempotent }
+        "400": { description: Invalid legacy peer ID }
+        "401": { description: Firebase token invalid or not recently authenticated }
+        "403": { description: Firebase identity does not match the caller's linked account }
+        "409": { description: Peer has not linked their Firebase account }
+        "413": { description: Legacy topic exceeds the import limit }
+        "503": { description: Firestore unavailable }
   /v1/migration/link-firebase:
     post:
       tags: [Profile]
