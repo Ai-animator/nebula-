@@ -281,6 +281,15 @@ export async function importLegacyDirectMessages(api, firebaseUser, peerLegacyPr
   return api.importLegacyDm(idToken, peerLegacyProfileId);
 }
 
+export async function importLegacyOnlineRoom(api, firebaseUser, legacyRoomId) {
+  if (!api?.authenticated || !firebaseUser?.getIdToken ||
+      typeof legacyRoomId !== "string" || !legacyRoomId) {
+    throw new TypeError("Нужны активная сессия NEBULA API, Firebase-пользователь и ID старого сообщества");
+  }
+  const idToken = await firebaseUser.getIdToken(true);
+  return api.importLegacyRoom(idToken, legacyRoomId);
+}
+
 export async function deriveDirectMessageKey(privateKey, peerPublicJwk) {
   const peerPublicKey = await crypto.subtle.importKey("jwk", peerPublicJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
   return crypto.subtle.deriveKey(
