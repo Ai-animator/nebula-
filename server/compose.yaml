@@ -14,6 +14,7 @@ services:
       - ./migrations/005_legacy_identities.sql:/docker-entrypoint-initdb.d/005_legacy_identities.sql:ro
       - ./migrations/006_profiles_contacts.sql:/docker-entrypoint-initdb.d/006_profiles_contacts.sql:ro
       - ./migrations/007_nova_economy.sql:/docker-entrypoint-initdb.d/007_nova_economy.sql:ro
+      - ./migrations/008_legacy_profile_binding.sql:/docker-entrypoint-initdb.d/008_legacy_profile_binding.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nebula -d nebula"]
       interval: 5s
