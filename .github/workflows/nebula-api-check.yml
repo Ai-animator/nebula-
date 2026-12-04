@@ -11,6 +11,8 @@ on:
     branches: [russian-infrastructure-prep]
     paths:
       - "server/**"
+      - "client/**"
+      - "database/**"
       - ".github/workflows/nebula-api-check.yml"
 
 jobs:
