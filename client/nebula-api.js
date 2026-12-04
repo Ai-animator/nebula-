@@ -188,6 +188,12 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
         method: "POST", body: JSON.stringify({ legacyUrl: url.href })
       });
     },
+    async linkLegacyFileByCiphertextHash(fileId, ciphertextHash) {
+      if (!/^[a-f0-9]{64}$/.test(String(ciphertextHash || ""))) throw new TypeError("Некорректный отпечаток старого файла");
+      return request("/v1/files/" + encodeURIComponent(fileId) + "/legacy-link", {
+        method: "POST", body: JSON.stringify({ ciphertextHash })
+      });
+    },
     async resolveLegacyFile(conversationId, legacyUrl) {
       let url;
       try { url = new URL(legacyUrl); } catch { throw new TypeError("Некорректная ссылка старого вложения"); }
@@ -198,6 +204,11 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
       const urlHash = await sha256Hex(url.href);
       return request("/v1/files/legacy-resolve?conversationId=" +
         encodeURIComponent(conversationId) + "&urlHash=" + urlHash);
+    },
+    resolveLegacyFileByCiphertextHash: (conversationId, ciphertextHash) => {
+      if (!/^[a-f0-9]{64}$/.test(String(ciphertextHash || ""))) throw new TypeError("Некорректный отпечаток старого файла");
+      return request("/v1/files/legacy-resolve?conversationId=" +
+        encodeURIComponent(conversationId) + "&ciphertextHash=" + ciphertextHash);
     },
     listConversations: () => request("/v1/conversations"),
     listMembers: conversationId => request("/v1/conversations/" + encodeURIComponent(conversationId) + "/members"),
