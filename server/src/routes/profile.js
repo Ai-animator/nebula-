@@ -14,7 +14,8 @@ const profileShape = {
   website: z.string().max(160).refine(v => !v || /^https?:\/\//i.test(v)).optional(),
   avatar: imageSchema.optional(),
   cover: imageSchema.optional(),
-  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional()
+  color: z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),
+  hiddenGiftIds: z.array(z.string().min(1).max(80)).max(200).optional()
 };
 const patchSchema = z.object(profileShape).strict().refine(value => Object.keys(value).length > 0);
 const importSchema = z.object({ profile: z.object(profileShape).strict() }).strict();
