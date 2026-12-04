@@ -121,6 +121,15 @@ export async function legacyRoomRoutes(app) {
             [existing.rows[0].conversation_id, request.auth.publicId]
           );
           if (!member.rowCount) return { status: "not-member" };
+          // A member may have linked their old Firebase account after the first
+          // import. Add newly verified legacy members on a later idempotent pass.
+          for (const roomMember of members.values()) {
+            await client.query(
+              `INSERT INTO conversation_members(conversation_id,public_id,role)
+               VALUES($1,$2,$3) ON CONFLICT(conversation_id,public_id) DO NOTHING`,
+              [existing.rows[0].conversation_id, roomMember.publicId, roomMember.role]
+            );
+          }
           return { status: "existing", conversationId: existing.rows[0].conversation_id };
         }
 
