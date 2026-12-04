@@ -114,6 +114,26 @@
 
   .err { color: var(--danger); font-size: 13px; margin-top: 10px; min-height: 18px; text-align: center; }
 
+  .profile-section-page { position:fixed; z-index:140; inset:0; display:flex; flex-direction:column; padding:calc(env(safe-area-inset-top) + 12px) 16px calc(env(safe-area-inset-bottom) + 18px); background:var(--bg); overflow-y:auto; }
+  .profile-section-head { display:flex; align-items:center; gap:12px; padding:8px 0 18px; border-bottom:1px solid var(--border); margin-bottom:16px; }
+  .profile-section-head button { border:0; background:var(--surface-2); color:var(--text); border-radius:12px; width:40px; height:40px; font-size:22px; }
+  .profile-section-head strong { font-size:18px; }
+  .profile-section-body { background:var(--surface); border:1px solid var(--border); border-radius:16px; padding:15px; }
+  .profile-section-body .remember-row { margin:0 0 12px; }
+  .profile-menu { margin:14px 0 20px; padding:4px 12px; border:1px solid var(--border); border-radius:17px; background:rgba(255,255,255,.025); overflow:hidden; }
+  .profile-menu button { display:flex; align-items:center; gap:12px; width:100%; min-height:47px; padding:8px 2px; border:0; border-bottom:1px solid var(--border); background:transparent; color:var(--text); text-align:left; font:inherit; cursor:pointer; }
+  .profile-menu button:last-child { border-bottom:0; }
+  .profile-menu button:active { opacity:.65; }
+  .profile-menu button>span { width:24px; text-align:center; font-size:18px; }
+  .profile-menu button>b { flex:1; font-size:13px; font-weight:600; }
+  .profile-menu button>small { color:var(--muted); font-size:11px; }
+  .profile-menu button>i { color:var(--muted); font-size:20px; font-style:normal; }
+  .profile-menu-gap { height:8px; border-bottom:1px solid var(--border); margin-bottom:5px; }
+  .profile-cover { position:relative; width:100%; height:132px; border-radius:16px; overflow:hidden; margin:0 0 15px; border:1px solid var(--border); background:linear-gradient(120deg,#111827,#312e81 55%,#0f172a); background-size:cover; background-position:center; }
+  .profile-cover:after { content:"NEBULA"; position:absolute; right:14px; bottom:10px; font-size:11px; font-weight:800; letter-spacing:3px; color:rgba(255,255,255,.62); text-shadow:0 1px 8px #000; pointer-events:none; }
+  .profile-cover.small { height:112px; margin:0 0 12px; }
+  .profile-cover-btn { position:absolute; z-index:1; right:8px; top:8px; border:1px solid rgba(255,255,255,.22); border-radius:10px; padding:7px 10px; color:#fff; background:rgba(0,0,0,.48); font-size:11px; backdrop-filter:blur(10px); }
+  .profile-status { display:inline-flex; align-items:center; gap:6px; max-width:100%; margin-top:5px; padding:5px 9px; border-radius:999px; background:rgba(99,102,241,.13); border:1px solid rgba(129,140,248,.22); color:#c7d2fe; font-size:11px; overflow-wrap:anywhere; }
   .avatar { width: 44px; height: 44px; border-radius: 15px; display: flex; align-items: center; justify-content: center; font-weight: 800; font-size: 17px; color: #fff; flex-shrink: 0; overflow: hidden; border: 1px solid rgba(255,255,255,0.16); background: #1e293b; }
   .avatar img { width: 100%; height: 100%; object-fit: cover; }
 
@@ -159,21 +179,28 @@
   .panel { display:flex; flex-wrap:wrap; gap:2px; padding:8px 10px; max-height:170px; overflow-y:auto; background:rgba(8,10,15,.97); border-top:1px solid var(--border); }
   .panel span { font-size:24px; padding:4px; cursor:pointer; } .panel .stk { font-size:40px; }
   .toast { position:fixed; left:50%; bottom:90px; transform:translateX(-50%); background:#1a1d29; border:1px solid var(--border); padding:10px 16px; border-radius:14px; font-size:13px; z-index:80; max-width:90%; text-align:center; }
+  .msg.reply-swipe { animation: replySwipe .38s cubic-bezier(.2,.8,.25,1); }
+  @keyframes replySwipe { 0% { transform:translateX(0); } 38% { transform:translateX(13px); } 100% { transform:translateX(0); } }
+  .msg-day { display:flex; justify-content:center; align-items:center; margin:18px 0 12px; pointer-events:none; }
+  .msg-day span { padding:6px 12px; border:1px solid var(--line); border-radius:999px; background:rgba(20,24,36,.58); color:var(--muted); font-size:11px; font-weight:650; letter-spacing:.2px; backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); box-shadow:0 3px 14px rgba(0,0,0,.08); }
   .msg { cursor:pointer; } .msg.stk { background:none; border:none; padding:2px 6px; } .rd { color:#bae6fd; font-weight:700; }
-  .btn, .qa-btn, .chat-item, .back-btn, .ic-btn, .send-btn, .tab-btn, .nav-btn, .saved-pill, .color-dot, .msg { transition: transform 0.27s ease, background-color 0.36s ease, opacity 0.36s ease, border-color 0.36s ease; }
-  .btn:active, .qa-btn:active, .chat-item:active, .back-btn:active, .ic-btn:active, .send-btn:active, .saved-pill:active, .nav-btn:active { transform: scale(.96); }
-  .screen:not(.hidden), .chat-screen:not(.hidden) { animation: scrIn 0.54s cubic-bezier(.22,.8,.3,1) both; }
-  .modal-back:not(.hidden) { animation: fadeIn 0.36s ease both; }
-  .modal-card { animation: popIn 0.5s cubic-bezier(.2,.9,.3,1.15) both; }
-  .toast { animation: toastIn 0.45s ease both; }
-  .msg.new { animation: msgIn 0.47s cubic-bezier(.22,.8,.3,1) both; }
+  .rc { border:0; cursor:pointer; font:inherit; transition:transform .22s ease, background .22s ease; } .rc:active { transform:scale(.92); } .reply-quote { cursor:pointer; } .reply-quote:active { opacity:.72; }
+  .btn, .qa-btn, .chat-item, .back-btn, .ic-btn, .send-btn, .tab-btn, .nav-btn, .saved-pill, .color-dot, .msg, .card, .input, .composer, .chat-header, .topbar { transition: transform .52s cubic-bezier(.22,.8,.25,1), background-color .58s cubic-bezier(.22,.8,.25,1), opacity .52s ease, border-color .58s ease, box-shadow .58s ease, color .42s ease; }
+  .btn:active, .qa-btn:active, .chat-item:active, .back-btn:active, .ic-btn:active, .send-btn:active, .saved-pill:active, .nav-btn:active { transform: scale(.985); }
+  .screen:not(.hidden), .chat-screen:not(.hidden) { animation: scrIn .82s cubic-bezier(.2,.75,.25,1) both; }
+  .modal-back:not(.hidden) { animation: fadeIn .62s ease both; }
+  .modal-card { animation: popIn .76s cubic-bezier(.2,.75,.25,1) both; }
+  .toast { animation: toastIn .58s ease both; }
+  .msg.new { animation: msgIn .68s cubic-bezier(.2,.75,.25,1) both; }
   .msgs, .screen { scroll-behavior: smooth; overscroll-behavior: contain; -webkit-overflow-scrolling: touch; }
   .space-bg { contain: strict; } .meteor { will-change: transform, opacity; }
-  @keyframes scrIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+  @keyframes scrIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: none; } }
   @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
-  @keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(.94); } to { opacity: 1; transform: none; } }
+  @keyframes popIn { from { opacity: 0; transform: translateY(20px) scale(.97); } to { opacity: 1; transform: none; } }
   @keyframes toastIn { from { opacity: 0; transform: translate(-50%, 10px); } to { opacity: 1; transform: translate(-50%, 0); } }
-  @keyframes msgIn { from { opacity: 0; transform: translateY(10px) scale(.96); } to { opacity: 1; transform: none; } }
+  @keyframes msgIn { from { opacity: 0; transform: translateY(14px) scale(.985); } to { opacity: 1; transform: none; } }
+  body.energy-save .meteor, body.energy-save .space-bg { display:none !important; }
+  body.energy-save *, body.energy-save *:before, body.energy-save *:after { animation-duration:.01ms !important; transition-duration:.01ms !important; scroll-behavior:auto !important; }
   @media (prefers-reduced-motion: reduce) { * { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; } }
 
   body.in-app .brand-title { display: none; }
@@ -289,6 +316,14 @@
   .st-bars{position:absolute;top:calc(10px + env(safe-area-inset-top));left:10px;right:10px;display:flex;gap:4px;z-index:3}
   .st-bars i{flex:1;height:3px;background:rgba(255,255,255,.3);border-radius:2px;overflow:hidden} .st-bars i b{display:block;height:100%;width:0;background:#fff} .st-bars i.done b{width:100%}
   @keyframes stfill{to{width:100%}}
+  .st-bottom{position:absolute;z-index:5;left:0;right:0;bottom:0;padding:16px 14px calc(18px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.78));display:flex;flex-direction:column;gap:12px}
+  .st-reply{display:flex;gap:8px;max-width:430px;width:100%;margin:0 auto}.st-reply input{flex:1;min-width:0;height:42px;border:1px solid rgba(255,255,255,.25);border-radius:22px;padding:0 15px;background:rgba(20,20,20,.62);color:#fff;font-size:14px;outline:none;backdrop-filter:blur(12px)}.st-reply input::placeholder{color:rgba(255,255,255,.68)}.st-reply button{width:42px;height:42px;flex:0 0 42px;border:0;border-radius:50%;background:var(--accent);color:#071018;font-size:19px;font-weight:800}.st-reactions{display:flex;justify-content:space-between;gap:7px;max-width:430px;margin:0 auto;width:100%}
+  .st-reactions button{width:44px;height:44px;border:1px solid rgba(255,255,255,.18);border-radius:50%;background:rgba(255,255,255,.12);backdrop-filter:blur(12px);font-size:21px;cursor:pointer;transition:transform .18s,background .18s}
+  .st-reactions button:active{transform:scale(.82);background:rgba(255,255,255,.28)}
+  .st-stats{min-height:16px;text-align:center;color:rgba(255,255,255,.82);font-size:11px;text-shadow:0 1px 5px #000}
+  .st-head .back-btn{background:rgba(0,0,0,.34);border:1px solid rgba(255,255,255,.2);color:#fff}
+  .st-media img,.st-media video{width:100%;height:100%;max-width:100%;max-height:100%;object-fit:contain}
+  .st-media video{background:#000}
   .st-head{position:absolute;top:calc(22px + env(safe-area-inset-top));left:12px;right:12px;display:flex;align-items:center;gap:10px;z-index:3;text-shadow:0 1px 6px #000}
   .st-head .avatar{width:38px;height:38px;border-radius:50%!important;font-size:14px} .st-head>div:nth-child(2){flex:1;display:flex;flex-direction:column;font-size:14px} .st-head small{opacity:.75}
   /* звонок на весь экран */
@@ -458,47 +493,490 @@
   .nova-panel{width:100%;max-width:500px;max-height:92dvh;overflow:auto;border:1px solid rgba(192,160,255,.24);border-radius:26px;background:linear-gradient(160deg,#171326,#090b12 48%);padding:19px 16px calc(18px + env(safe-area-inset-bottom));box-shadow:0 20px 70px #000b}
   .nova-head{display:flex;align-items:center;gap:12px;margin-bottom:16px}.nova-head .nova-mark{width:52px;height:52px}.nova-close{margin-left:auto;width:36px;height:36px;border:1px solid var(--border);border-radius:50%;background:#ffffff0b;color:#fff;font-size:20px}
   .nova-balance{padding:18px;border-radius:20px;background:radial-gradient(circle at 85% 15%,#8b5cf633,transparent 45%),linear-gradient(120deg,#292044,#151827);border:1px solid #b89bff33;margin-bottom:14px}.nova-balance small{color:#c2b5df}.nova-balance strong{display:block;font-size:34px;letter-spacing:-1px;margin:5px 0}.nova-split{display:flex;gap:12px;flex-wrap:wrap;color:#b9b6c8;font-size:11px}
-  .nova-tabs{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:12px 0}.nova-tabs button{padding:10px;border:1px solid var(--border);border-radius:12px;background:#ffffff08;color:#aeb1c5;font-weight:700}.nova-tabs button.active{background:#7651bd33;color:#fff;border-color:#a78bfa77}
+  .nova-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin:12px 0}.nova-tabs button{font-size:12px;padding:10px 5px}.nova-refresh{border:1px solid #ffffff20;background:#ffffff0b;color:inherit;border-radius:10px;padding:7px 10px;font-size:12px;cursor:pointer}.nova-history-tools{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:4px 0 10px}.nova-history-empty{padding:18px 12px;text-align:center;border:1px dashed #ffffff20;border-radius:14px;color:#aeb1c5;font-size:12px;line-height:1.5}.nova-history-row{display:flex;align-items:center;gap:10px;padding:12px 2px;border-bottom:1px solid #ffffff10}.nova-history-row .ico{width:34px;height:34px;display:grid;place-items:center;border-radius:11px;background:#ffffff0b;font-size:17px}.nova-history-row .desc{flex:1;min-width:0}.nova-history-row b{display:block;font-size:13px}.nova-history-row small{display:block;color:#9699aa;font-size:11px;margin-top:3px}.nova-history-row .amount{font-weight:800;font-size:13px;white-space:nowrap}.nova-history-row .amount.plus{color:#86efac}.nova-history-row .amount.minus{color:#fca5a5}.nova-tabs button{padding:10px;border:1px solid var(--border);border-radius:12px;background:#ffffff08;color:#aeb1c5;font-weight:700}.nova-tabs button.active{background:#7651bd33;color:#fff;border-color:#a78bfa77}
   .nova-label{font-size:12px;color:#aeb1c5;margin:12px 0 6px;display:block}.nova-input{width:100%;padding:13px;border-radius:13px;border:1px solid #ffffff20;background:#05070d;color:#fff;font-size:15px;outline:none}.nova-input:focus{border-color:#a78bfa}.nova-action{width:100%;padding:13px;border:0;border-radius:13px;background:linear-gradient(120deg,#8b5cf6,#5b4bd8);color:#fff;font-weight:800;font-size:14px;margin-top:10px}.nova-muted{color:#9295a8;font-size:12px;line-height:1.45}.nova-item{display:flex;align-items:center;gap:10px;padding:11px 0;border-bottom:1px solid #ffffff10}.nova-item:last-child{border:0}.nova-item .ico{font-size:23px;width:36px;text-align:center}.nova-item .desc{flex:1;min-width:0}.nova-item b{display:block;font-size:13px}.nova-item small{color:#9699aa;font-size:11px}.nova-admin{margin-top:16px;padding-top:14px;border-top:1px solid #ffffff18}.nova-status{font-size:12px;min-height:18px;margin-top:8px;color:#c4b5fd}
+.nova-gift-message{width:min(310px,76vw);padding:10px 8px 7px;text-align:center;overflow:visible}.nova-gift-message svg{display:block;width:100%;height:auto;overflow:visible;filter:drop-shadow(0 8px 18px #ff7b3740)}
+.nova-gift-stage{position:fixed;inset:0;z-index:100000;display:flex;align-items:center;justify-content:center;padding:24px;background:radial-gradient(ellipse at center,#21133ddd 0%,#090711f2 62%,#050509f7 100%);backdrop-filter:blur(8px);animation:novaStageIn .25s ease-out}.nova-gift-stage-card{width:min(88vw,430px);text-align:center;position:relative;animation:novaStagePop .55s cubic-bezier(.16,1.2,.3,1)}.nova-gift-stage-art{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 0 30px #ff9d4c80)}.nova-gift-stage-title{font-size:23px;font-weight:850;margin-top:14px;color:#fff}.nova-gift-stage-sub{font-size:14px;color:#c9c3db;margin-top:7px}.nova-gift-stage-close{position:absolute;right:0;top:-38px;border:0;border-radius:50%;width:34px;height:34px;background:#ffffff20;color:white;font-size:23px}.nova-shop-card{display:flex;align-items:center;gap:12px;padding:12px;margin:8px 0 14px;border:1px solid #ffffff20;border-radius:16px;background:linear-gradient(135deg,#ffffff0d,#ff9b3510)}.nova-shop-preview{width:112px;flex-shrink:0}.nova-shop-preview svg{width:100%;height:auto;overflow:visible}.nova-shop-info{flex:1;min-width:0}.nova-shop-info b{display:block;font-size:14px}.nova-shop-info small{display:block;color:#a6a6b7;font-size:11px;margin:4px 0 9px}.nova-shop-buy{border:0;border-radius:10px;padding:9px 12px;background:linear-gradient(110deg,#ffb33f,#ff713c);color:#27132b;font-weight:850;font-size:12px}.nova-shop-buy:disabled{opacity:.55}@keyframes novaStageIn{from{opacity:0}to{opacity:1}}@keyframes novaStagePop{0%{transform:translateY(28px) scale(.72);opacity:0}70%{transform:translateY(-5px) scale(1.04)}100%{transform:translateY(0) scale(1);opacity:1}}.nova-gift-caption{font-weight:800;font-size:13px;margin-top:3px}.nova-gift-sub{font-size:11px;opacity:.7;margin-top:3px}.nova-gift-fx{position:fixed;inset:0;z-index:99999;pointer-events:none;display:grid;place-items:center;overflow:hidden;background:radial-gradient(circle at center,#17102a55,transparent 58%);animation:novaFxFade 2.25s ease forwards}.nova-gift-fx-art{width:min(82vw,470px);transform-origin:75% 75%;animation:novaGiftFlight 1.65s cubic-bezier(.16,.78,.2,1) both;filter:drop-shadow(0 0 28px #ff963a99)}.nova-gift-fx-art svg{width:100%;display:block}.nova-gift-fx .spark{position:absolute;width:7px;height:7px;border-radius:50%;background:#ffd36c;box-shadow:0 0 15px 5px #ff8a36;animation:novaSpark 1.5s ease-out both}.nova-gift-fx .s1{left:10%;bottom:13%}.nova-gift-fx .s2{left:85%;bottom:18%;animation-delay:.12s}.nova-gift-fx .s3{left:24%;top:18%;animation-delay:.22s}.nova-gift-fx .s4{right:12%;top:24%;animation-delay:.08s}.nova-gift-fx .s5{left:52%;top:8%;animation-delay:.18s}@keyframes novaGiftFlight{0%{transform:translate(48vw,48vh) scale(.08) rotate(24deg);opacity:0}55%{opacity:1}78%{transform:translate(-2vw,-2vh) scale(1.12) rotate(-5deg)}100%{transform:translate(0,0) scale(1) rotate(0);opacity:1}}@keyframes novaFxFade{0%,72%{opacity:1}100%{opacity:0}}@keyframes novaSpark{0%{transform:scale(0);opacity:0}35%{opacity:1}100%{transform:translate(0,-75px) scale(1.8);opacity:0}}@media(prefers-reduced-motion:reduce){.nova-gift-fx,.nova-gift-fx-art,.nova-gift-fx .spark{animation-duration:.01ms!important}}
 
-  /* NEBULA: стабильная прокрутка экранов на iPhone/Safari */
-  .app { min-height: 0; }
-  .app > .screen { min-height: 0; min-width: 0; flex: 1 1 0; }
-  .app > #screen-profile {
-    display: flex;
-    flex-direction: column;
-    min-height: 0;
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-    touch-action: pan-y;
-    flex: 1 1 0;
-  }
-  .app > #screen-profile > .card { flex: 0 0 auto; width: 100%; }
+/* NEBULA gift picker and premium gift reveal */
+.nova-send-picker{position:fixed;inset:0;z-index:99990;display:flex;align-items:center;justify-content:center;padding:calc(14px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom));background:#050611d9;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);animation:novaPickerFade .2s ease-out}
+.nova-send-gift-panel{width:min(100%,560px);max-height:88dvh;overflow:auto;border:1px solid #ffffff20;border-radius:26px;padding:20px;background:radial-gradient(ellipse at 50% -10%,#55418b55,transparent 55%),linear-gradient(155deg,#17182b,#090b15 70%);box-shadow:0 28px 90px #000b,0 0 45px #8b5cf633;color:#fff;animation:novaPickerUp .35s cubic-bezier(.16,1,.3,1)}
+.nova-send-gift-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}.nova-send-gift-kicker{font-size:10px;letter-spacing:2.5px;color:#b9a5ff;font-weight:900}.nova-send-gift-head h2{margin:5px 0 3px;font-size:23px;font-weight:900}.nova-send-gift-head p{margin:0;color:#a6a7bd;font-size:12px}.nova-send-gift-x{flex:0 0 36px;width:36px;height:36px;border:1px solid #ffffff22;border-radius:50%;background:#ffffff10;color:#fff;font-size:24px}.nova-send-gift-balance{display:flex;justify-content:space-between;margin:16px 0 12px;padding:11px 13px;border-radius:13px;background:#ffffff0b;color:#b6b6c8;font-size:12px}.nova-send-gift-balance b{color:#e7d8ff}.nova-send-gift-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px}.nova-send-gift-card{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;padding:13px 10px 11px;border:1px solid #ffffff18;border-radius:18px;background:linear-gradient(145deg,#ffffff0d,#8b5cf610);box-shadow:inset 0 1px #ffffff0a;transition:transform .2s,border-color .2s}.nova-send-gift-card:active{transform:scale(.97)}.nova-send-gift-art{height:76px;width:100%;display:grid;place-items:center;font-size:49px;filter:drop-shadow(0 7px 13px #9b7aff66);animation:novaGiftFloat 3.6s ease-in-out infinite}.nova-send-gift-card:nth-child(even) .nova-send-gift-art{animation-delay:-1.6s}.nova-send-gift-info{width:100%;min-width:0}.nova-send-gift-info b{display:block;font-size:12px;line-height:1.3}.nova-send-gift-info small{display:block;min-height:28px;margin-top:4px;color:#a5a6ba;font-size:10px;line-height:1.35}.nova-send-gift-meta{margin:6px 0;color:#c5b6ff;font-size:10px;font-weight:800}.nova-send-gift-action{width:100%;min-height:36px;padding:8px 6px;border:0;border-radius:11px;background:linear-gradient(110deg,#8b5cf6,#4f8cff);color:#fff;font-size:10px;font-weight:900}.nova-send-gift-action:disabled{opacity:.42}.nova-send-gift-foot{text-align:center;color:#777b95;font-size:10px;margin-top:13px}.nova-send-gift-empty{grid-column:1/-1;text-align:center;color:#a5a6ba;padding:24px}
+.nebula-gift-message{display:flex;flex-direction:column;align-items:center;gap:5px;width:min(260px,70vw);padding:10px 8px 9px;border:1px solid #ffffff18;border-radius:17px;background:radial-gradient(ellipse at 50% 0%,#8b5cf626,transparent 70%);color:#fff;cursor:pointer}.nebula-gift-msg-art{height:116px;width:100%;display:grid;place-items:center;overflow:visible}.nebula-gift-msg-art svg{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 0 15px #ffae5677)}.nebula-gift-msg-emoji{font-size:76px;filter:drop-shadow(0 8px 17px #9d83ff88);animation:novaGiftFloat 3s ease-in-out infinite}.nebula-gift-message b{font-size:13px}.nebula-gift-message small{font-size:10px;color:#b8b2cf}
+.nebula-gift-overlay{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;overflow:hidden;padding:22px;background:radial-gradient(ellipse at 50% 45%,#35205fef 0%,#111020f5 48%,#03040afc 100%);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);animation:nebulaGiftFade .35s ease-out}.nebula-gift-scene{position:relative;width:min(90vw,440px);min-height:440px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;isolation:isolate}.nebula-gift-close{position:absolute;right:0;top:0;width:38px;height:38px;border:1px solid #ffffff30;border-radius:50%;background:#ffffff12;color:#fff;font-size:25px;z-index:8}.nebula-gift-aura{position:absolute;z-index:-2;width:min(78vw,340px);aspect-ratio:1;border-radius:50%;background:radial-gradient(circle,#b69aff4d 0%,#8b5cf622 42%,transparent 72%);filter:blur(7px);animation:nebulaAura 3.8s ease-in-out infinite}.nebula-gift-orbit{position:absolute;z-index:-1;width:min(88vw,390px);height:150px;border:1px solid #c4b5fd44;border-radius:50%;transform:rotate(-22deg);box-shadow:0 0 24px #a78bfa22,inset 0 0 20px #a78bfa12;animation:nebulaOrbit 9s linear infinite}.nebula-gift-orbit.orbit-b{width:min(78vw,340px);height:210px;transform:rotate(58deg);border-color:#f5d0fe35;animation-direction:reverse;animation-duration:13s}.nebula-gift-hero{position:relative;z-index:2;width:min(72vw,330px);height:260px;display:grid;place-items:center;animation:nebulaGiftReveal 1.15s cubic-bezier(.16,1.15,.3,1) both;filter:drop-shadow(0 0 26px #a78bfa88)}.nebula-gift-hero svg{width:100%;height:100%;object-fit:contain}.nebula-gift-hero-emoji{font-size:clamp(110px,32vw,180px);filter:drop-shadow(0 12px 20px #c4b5fd77)}.nebula-gift-reveal-title{z-index:2;margin-top:9px;font-size:clamp(21px,6vw,29px);font-weight:950;letter-spacing:-.5px;text-shadow:0 0 22px #c4b5fd88;animation:nebulaTextReveal .7s .35s both}.nebula-gift-reveal-sub{z-index:2;margin-top:8px;color:#d4cce9;font-size:13px;animation:nebulaTextReveal .7s .5s both}.nebula-gift-sign{margin-top:24px;font-size:9px;letter-spacing:4px;color:#85809e;font-weight:900}.nebula-gift-sign span{color:#c4b5fd}.nebula-gift-particles{position:absolute;inset:0;pointer-events:none}.nebula-gift-particles i{position:absolute;font-style:normal;color:#e9d5ff;text-shadow:0 0 14px #c4b5fd;font-size:20px;animation:nebulaParticle 2.8s ease-in-out infinite}.nebula-gift-particles i:nth-child(1){left:8%;top:24%;animation-delay:-.3s}.nebula-gift-particles i:nth-child(2){right:8%;top:30%;animation-delay:-1.1s}.nebula-gift-particles i:nth-child(3){left:17%;top:65%;animation-delay:-1.8s}.nebula-gift-particles i:nth-child(4){right:14%;top:69%;animation-delay:-.7s}.nebula-gift-particles i:nth-child(5){left:25%;top:12%;animation-delay:-1.4s}.nebula-gift-particles i:nth-child(6){right:23%;top:14%;animation-delay:-.4s}.nebula-gift-particles i:nth-child(7){left:4%;top:48%;animation-delay:-2s}.nebula-gift-particles i:nth-child(8){right:4%;top:49%;animation-delay:-1.6s}.nebula-gift-particles i:nth-child(9){left:37%;top:4%;animation-delay:-.9s}.nebula-gift-particles i:nth-child(10){right:37%;top:5%;animation-delay:-1.9s}.nebula-gift-particles i:nth-child(11){left:30%;bottom:7%;animation-delay:-.6s}.nebula-gift-particles i:nth-child(12){right:30%;bottom:8%;animation-delay:-1.3s}
+@keyframes novaPickerFade{from{opacity:0}to{opacity:1}}@keyframes novaPickerUp{from{opacity:0;transform:translateY(25px) scale(.97)}to{opacity:1;transform:none}}@keyframes novaGiftFloat{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}@keyframes nebulaGiftFade{from{opacity:0}to{opacity:1}}@keyframes nebulaAura{0%,100%{transform:scale(.88);opacity:.65}50%{transform:scale(1.12);opacity:1}}@keyframes nebulaOrbit{from{rotate:0deg}to{rotate:360deg}}@keyframes nebulaGiftReveal{0%{opacity:0;transform:translateY(90px) scale(.18) rotate(-20deg);filter:blur(12px)}55%{opacity:1;transform:translateY(-12px) scale(1.12) rotate(5deg);filter:blur(0)}75%{transform:translateY(5px) scale(.97) rotate(-2deg)}100%{transform:none;filter:drop-shadow(0 0 26px #a78bfa88)}}@keyframes nebulaTextReveal{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}@keyframes nebulaParticle{0%,100%{transform:translateY(0) scale(.6) rotate(0);opacity:.3}50%{transform:translateY(-18px) scale(1.3) rotate(30deg);opacity:1}}
+@media(max-width:390px){.nova-send-gift-panel{padding:15px}.nova-send-gift-grid{gap:7px}.nova-send-gift-art{height:65px;font-size:43px}.nova-send-gift-info b{font-size:11px}.nova-send-gift-action{font-size:9px}}
+@media(prefers-reduced-motion:reduce){.nebula-gift-overlay,.nebula-gift-hero,.nebula-gift-particles i,.nebula-gift-orbit,.nebula-gift-aura,.nova-send-gift-art{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 
-  /* Профиль собеседника: отдельная прокручиваемая область для iPhone */
-  #modal-peer.modal-back {
-    align-items: flex-start;
-    justify-content: center;
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-    touch-action: pan-y;
-    padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+
+/* Individual NOVA gift performances */
+.nova-send-gift-art{position:relative;isolation:isolate;overflow:visible}
+.nova-send-gift-art:before,.nebula-gift-hero:before{content:"";position:absolute;left:50%;top:50%;width:68%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);background:radial-gradient(circle,#c4b5fd35,transparent 68%);opacity:.7;z-index:-1}
+.nova-send-gift-art span{display:inline-block;transform-origin:50% 58%;will-change:transform,filter}
+.nebula-gift-hero-emoji{display:inline-block;transform-origin:50% 58%;will-change:transform,filter}
+.motion-crystal .nova-send-gift-art span,.motion-crystal .nebula-gift-hero-emoji{animation:giftCrystalSpin 4.8s cubic-bezier(.16,.72,.2,1) both, giftCrystalShine 2.2s ease-in-out 4.8s infinite}
+.motion-bloom .nova-send-gift-art span,.motion-bloom .nebula-gift-hero-emoji{animation:giftBloom 2.6s cubic-bezier(.2,.8,.2,1) both, giftBloomIdle 3.8s ease-in-out 2.6s infinite}
+.motion-heart .nova-send-gift-art span,.motion-heart .nebula-gift-hero-emoji{animation:giftHeartbeat 2.1s ease-in-out infinite}
+.motion-rocket .nova-send-gift-art span,.motion-rocket .nebula-gift-hero-emoji{animation:giftRocket 3.4s cubic-bezier(.2,.8,.2,1) infinite}
+.motion-crown .nova-send-gift-art span,.motion-crown .nebula-gift-hero-emoji{animation:giftCrown 3.8s ease-in-out infinite}
+.motion-planet .nova-send-gift-art span,.motion-planet .nebula-gift-hero-emoji{animation:giftPlanet 8s linear infinite}
+.motion-star .nova-send-gift-art span,.motion-star .nebula-gift-hero-emoji{animation:giftStar 3.2s ease-in-out infinite}
+.motion-comet .nova-send-gift-art span,.motion-comet .nebula-gift-hero-emoji{animation:giftComet 2.8s ease-in-out infinite}
+.motion-mystery .nova-send-gift-art span,.motion-mystery .nebula-gift-hero-emoji{animation:giftMystery 3.6s ease-in-out infinite}
+.motion-crystal .nebula-gift-hero{filter:drop-shadow(0 0 34px #67e8f9aa)}
+.motion-bloom .nebula-gift-aura{background:radial-gradient(circle,#fb718566,#c084fc33 48%,transparent 72%)}
+.motion-heart .nebula-gift-aura{background:radial-gradient(circle,#fb718577,#be185d33 48%,transparent 72%)}
+.motion-rocket .nebula-gift-aura{background:radial-gradient(circle,#38bdf866,#6366f133 48%,transparent 72%)}
+.motion-planet .nebula-gift-orbit{border-color:#67e8f966;box-shadow:0 0 28px #38bdf844}
+.motion-crystal .nebula-gift-orbit{border-color:#67e8f988;box-shadow:0 0 32px #22d3ee33}
+.motion-heart .nebula-gift-orbit{border-color:#fb718955}
+@keyframes giftCrystalSpin{0%{transform:perspective(700px) rotateY(0) rotateZ(-24deg) scale(.38);filter:brightness(.65) blur(4px)}38%{transform:perspective(700px) rotateY(520deg) rotateZ(18deg) scale(1.16);filter:brightness(1.65) blur(0)}68%{transform:perspective(700px) rotateY(900deg) rotateZ(-7deg) scale(.96);filter:brightness(1.2)}82%{transform:perspective(700px) rotateY(1080deg) rotateZ(3deg) scale(1.04)}100%{transform:perspective(700px) rotateY(1080deg) rotateZ(0) scale(1);filter:brightness(1)}}
+@keyframes giftCrystalShine{0%,100%{filter:drop-shadow(0 0 12px #67e8f9)}50%{filter:drop-shadow(0 0 30px #a5f3fc) brightness(1.3)}}
+@keyframes giftBloom{0%{transform:scale(.08) rotate(-35deg);filter:blur(8px)}55%{transform:scale(1.18) rotate(9deg);filter:blur(0)}75%{transform:scale(.94) rotate(-4deg)}100%{transform:scale(1) rotate(0)}}
+@keyframes giftBloomIdle{0%,100%{transform:rotate(-4deg) scale(1)}50%{transform:rotate(5deg) scale(1.06)}}
+@keyframes giftHeartbeat{0%,100%{transform:scale(1) rotate(0)}12%{transform:scale(1.16) rotate(-5deg)}24%{transform:scale(1) rotate(4deg)}38%{transform:scale(1.12) rotate(0)}55%{transform:scale(1)}}
+@keyframes giftRocket{0%,100%{transform:translate(0,8px) rotate(-12deg)}18%{transform:translate(-4px,-12px) rotate(-18deg)}38%{transform:translate(5px,-42px) rotate(-8deg);filter:drop-shadow(0 20px 12px #38bdf899)}55%{transform:translate(0,4px) rotate(-12deg)}}
+@keyframes giftCrown{0%,100%{transform:translateY(0) rotate(-4deg)}30%{transform:translateY(-13px) rotate(0) scale(1.08);filter:drop-shadow(0 0 18px #facc15)}60%{transform:translateY(0) rotate(4deg)}}
+@keyframes giftPlanet{from{transform:rotate(-12deg)}to{transform:rotate(348deg)}}
+@keyframes giftStar{0%,100%{transform:rotate(0) scale(.92);filter:brightness(.9)}50%{transform:rotate(180deg) scale(1.14);filter:brightness(1.6) drop-shadow(0 0 20px #fde68a)}}
+@keyframes giftComet{0%,100%{transform:translate(-8px,8px) rotate(-12deg)}45%{transform:translate(18px,-14px) rotate(14deg);filter:drop-shadow(0 0 20px #fb923c)}}
+@keyframes giftMystery{0%,100%{transform:translateY(0) rotate(-3deg) scale(1)}50%{transform:translateY(-13px) rotate(5deg) scale(1.08);filter:drop-shadow(0 0 22px #c4b5fd)}}
+@media(prefers-reduced-motion:reduce){.nova-send-gift-art span,.nebula-gift-hero-emoji{animation:none!important}}
+
+
+/* NEBULA gift 3D depth pass: layered extrusion, perspective, glass highlights */
+.nova-send-gift-art,.nebula-gift-hero{perspective:900px;transform-style:preserve-3d}
+.nova-send-gift-art{isolation:isolate}
+.nova-send-gift-art span,.nebula-gift-hero-emoji{
+  position:relative;transform-style:preserve-3d;
+  text-shadow:
+    0 1px 0 #ffffffaa,0 2px 0 #d9d3ff,0 3px 0 #a9a0d4,
+    0 4px 0 #77709e,0 5px 0 #51496f,
+    0 7px 5px #05040d99,0 12px 18px #0009,
+    0 0 24px #b9a5ff88;
+  -webkit-text-stroke:.35px #ffffff55;
+  filter:drop-shadow(0 13px 10px #0008);
+}
+.nova-send-gift-art:after,.nebula-gift-hero:after{
+  content:"";position:absolute;left:50%;top:50%;width:48%;height:13%;
+  transform:translate(-50%,210%) rotateX(68deg);border-radius:50%;
+  background:radial-gradient(ellipse,#000b 0%,#51458c66 42%,transparent 72%);
+  filter:blur(7px);z-index:-1;pointer-events:none;
+}
+.nebula-gift-hero{transform-style:preserve-3d}
+.nebula-gift-hero svg{filter:drop-shadow(0 5px 0 #34234f) drop-shadow(0 10px 12px #0009) drop-shadow(0 0 25px #a78bfa88);transform:translateZ(24px);transform-style:preserve-3d}
+.nebula-gift-hero-emoji{font-size:clamp(110px,32vw,180px);transform:translateZ(34px) rotateX(-8deg)}
+.motion-crystal .nova-send-gift-art span,.motion-crystal .nebula-gift-hero-emoji{
+  text-shadow:0 1px 0 #ecfeff,0 2px 0 #a5f3fc,0 3px 0 #67e8f9,0 4px 0 #0891b2,0 6px 0 #155e75,0 9px 5px #082f49cc,0 15px 20px #000b,0 0 30px #67e8f9;
+}
+.motion-crystal .nebula-gift-hero-emoji{animation:giftCrystalSpin3d 5.4s cubic-bezier(.12,.75,.18,1) both, giftCrystalShine 2.4s ease-in-out 5.4s infinite}
+.motion-planet .nova-send-gift-art span,.motion-planet .nebula-gift-hero-emoji{ text-shadow:0 2px 0 #64748b,0 5px 0 #334155,0 8px 8px #000b,0 0 26px #67e8f9aa}
+.motion-crown .nova-send-gift-art span,.motion-crown .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fff7ad,0 3px 0 #facc15,0 5px 0 #a16207,0 8px 7px #422006cc,0 0 26px #fbbf24}
+.motion-heart .nova-send-gift-art span,.motion-heart .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fecdd3,0 3px 0 #fb7185,0 5px 0 #9f1239,0 8px 8px #500724cc,0 0 25px #fb7185}
+.motion-star .nova-send-gift-art span,.motion-star .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fef9c3,0 3px 0 #facc15,0 5px 0 #a16207,0 8px 8px #422006cc,0 0 28px #fde68a}
+.motion-bloom .nova-send-gift-art span,.motion-bloom .nebula-gift-hero-emoji{text-shadow:0 1px 0 #fce7f3,0 3px 0 #f9a8d4,0 5px 0 #9d174d,0 8px 8px #500724cc,0 0 24px #fb7185}
+@keyframes giftCrystalSpin3d{
+  0%{transform:translateZ(8px) perspective(700px) rotateY(0) rotateX(25deg) rotateZ(-28deg) scale(.3);opacity:0;filter:brightness(.5) blur(5px)}
+  32%{transform:translateZ(80px) perspective(700px) rotateY(540deg) rotateX(-22deg) rotateZ(18deg) scale(1.18);opacity:1;filter:brightness(1.8) blur(0)}
+  62%{transform:translateZ(44px) perspective(700px) rotateY(900deg) rotateX(12deg) rotateZ(-8deg) scale(.96);filter:brightness(1.2)}
+  82%{transform:translateZ(54px) perspective(700px) rotateY(1080deg) rotateX(-5deg) rotateZ(3deg) scale(1.04)}
+  100%{transform:translateZ(50px) perspective(700px) rotateY(1080deg) rotateX(0) rotateZ(0) scale(1);filter:brightness(1)}
+}
+@media(prefers-reduced-motion:reduce){.nebula-gift-hero svg,.nebula-gift-hero-emoji,.nova-send-gift-art span{transform:none!important}}
+
+
+
+/* NEBULA gifts: stronger 3D motion pass */
+.nova-send-gift-art,.nebula-gift-hero,.nebula-gift-msg-art{perspective:900px;transform-style:preserve-3d}
+.nova-send-gift-art span,.nebula-gift-hero-emoji,.nebula-gift-msg-emoji{display:inline-block;transform-origin:50% 62%;transform-style:preserve-3d;backface-visibility:visible;will-change:transform,filter}
+.nebula-gift-msg-emoji{font-size:52px;filter:drop-shadow(0 10px 5px #0008) drop-shadow(0 0 13px #a78bfa88)}
+.motion-bloom .nebula-gift-hero-emoji,.motion-bloom .nova-send-gift-art span,.motion-bloom .nebula-gift-msg-emoji{animation:novaRose3D 4.8s cubic-bezier(.42,0,.24,1) infinite!important;filter:drop-shadow(0 13px 7px #0009) drop-shadow(0 0 20px #fb718599)}
+.motion-crystal .nebula-gift-hero-emoji,.motion-crystal .nova-send-gift-art span,.motion-crystal .nebula-gift-msg-emoji{animation:novaCrystal3D 5.4s cubic-bezier(.2,.8,.2,1) infinite!important}
+.motion-heart .nebula-gift-hero-emoji,.motion-heart .nova-send-gift-art span,.motion-heart .nebula-gift-msg-emoji{animation:novaHeart3D 2.4s ease-in-out infinite!important}
+.motion-rocket .nebula-gift-hero-emoji,.motion-rocket .nova-send-gift-art span,.motion-rocket .nebula-gift-msg-emoji{animation:novaRocket3D 3.5s ease-in-out infinite!important}
+.motion-crown .nebula-gift-hero-emoji,.motion-crown .nova-send-gift-art span,.motion-crown .nebula-gift-msg-emoji{animation:novaCrown3D 4s ease-in-out infinite!important}
+.motion-planet .nebula-gift-hero-emoji,.motion-planet .nova-send-gift-art span,.motion-planet .nebula-gift-msg-emoji{animation:novaPlanet3D 9s linear infinite!important}
+.motion-star .nebula-gift-hero-emoji,.motion-star .nova-send-gift-art span,.motion-star .nebula-gift-msg-emoji{animation:novaStar3D 3.5s ease-in-out infinite!important}
+.motion-comet .nebula-gift-hero-emoji,.motion-comet .nova-send-gift-art span,.motion-comet .nebula-gift-msg-emoji{animation:novaComet3D 3s ease-in-out infinite!important}
+.motion-mystery .nebula-gift-hero-emoji,.motion-mystery .nova-send-gift-art span,.motion-mystery .nebula-gift-msg-emoji{animation:novaMystery3D 3.8s ease-in-out infinite!important}
+@keyframes novaRose3D{0%,100%{transform:perspective(650px) translateY(3px) rotateX(-8deg) rotateY(-19deg) rotateZ(-5deg) translateZ(0) scale(.96)}25%{transform:perspective(650px) translateY(-13px) rotateX(12deg) rotateY(22deg) rotateZ(5deg) translateZ(30px) scale(1.09)}50%{transform:perspective(650px) translateY(-4px) rotateX(-5deg) rotateY(0deg) rotateZ(-2deg) translateZ(16px) scale(1.03)}75%{transform:perspective(650px) translateY(-10px) rotateX(9deg) rotateY(-25deg) rotateZ(4deg) translateZ(26px) scale(1.07)}}
+@keyframes novaCrystal3D{0%,100%{transform:perspective(700px) rotateY(-22deg) rotateX(12deg) rotateZ(-7deg) translateZ(0)}35%{transform:perspective(700px) rotateY(160deg) rotateX(-15deg) rotateZ(5deg) translateZ(35px) scale(1.12)}70%{transform:perspective(700px) rotateY(330deg) rotateX(10deg) rotateZ(-3deg) translateZ(12px)}}
+@keyframes novaHeart3D{0%,100%{transform:perspective(600px) rotateY(-13deg) rotateX(8deg) scale(1)}18%{transform:perspective(600px) rotateY(18deg) rotateX(-8deg) scale(1.17) translateZ(22px)}35%{transform:perspective(600px) rotateY(-8deg) scale(.98)}52%{transform:perspective(600px) rotateY(12deg) scale(1.1) translateZ(14px)}}
+@keyframes novaRocket3D{0%,100%{transform:perspective(650px) translate3d(0,8px,0) rotateY(-16deg) rotateZ(-12deg)}35%{transform:perspective(650px) translate3d(8px,-30px,35px) rotateY(18deg) rotateZ(-19deg)}60%{transform:perspective(650px) translate3d(-4px,-12px,15px) rotateY(-8deg) rotateZ(-8deg)}}
+@keyframes novaCrown3D{0%,100%{transform:perspective(650px) translateY(2px) rotateX(-8deg) rotateY(-16deg)}35%{transform:perspective(650px) translateY(-15px) translateZ(30px) rotateX(12deg) rotateY(18deg) scale(1.1)}70%{transform:perspective(650px) translateY(-3px) rotateX(-4deg) rotateY(-8deg)}}
+@keyframes novaPlanet3D{from{transform:perspective(700px) rotateY(-18deg) rotateX(12deg) rotateZ(-8deg)}to{transform:perspective(700px) rotateY(342deg) rotateX(12deg) rotateZ(-8deg)}}
+@keyframes novaStar3D{0%,100%{transform:perspective(650px) rotateY(-25deg) rotateX(12deg) rotateZ(-8deg) translateZ(0)}50%{transform:perspective(650px) rotateY(25deg) rotateX(-12deg) rotateZ(8deg) translateZ(28px) scale(1.12)}}
+@keyframes novaComet3D{0%,100%{transform:perspective(650px) translate3d(-5px,8px,0) rotateY(-20deg) rotateZ(-12deg)}50%{transform:perspective(650px) translate3d(12px,-20px,35px) rotateY(25deg) rotateZ(8deg) scale(1.08)}}
+@keyframes novaMystery3D{0%,100%{transform:perspective(650px) translateY(2px) rotateX(-10deg) rotateY(-16deg)}50%{transform:perspective(650px) translateY(-12px) translateZ(25px) rotateX(10deg) rotateY(18deg) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.nebula-gift-hero-emoji,.nova-send-gift-art span,.nebula-gift-msg-emoji{animation:none!important}}
+
+
+/* Actual WebGL gift objects */
+.nova-gift-3d{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;perspective:none!important;transform:none!important}
+.nova-gift-3d canvas{display:block;width:100%;height:100%;outline:0}
+.nova-gift-3d-fallback{display:grid!important;place-items:center!important;border-radius:14px;background:radial-gradient(circle at 50% 45%,rgba(139,92,246,.24),rgba(17,15,34,.08) 68%,transparent 100%)}
+.nova-gift-3d:not(.nova-gift-3d-ready):after{content:attr(data-gift-fallback);font-size:clamp(38px,9vw,66px);line-height:1;filter:drop-shadow(0 8px 14px rgba(139,92,246,.35));animation:novaMystery3D 3.8s ease-in-out infinite}
+.nova-gift-3d-fallback:after{content:attr(data-gift-fallback)}
+.nova-gift-3d:not(.nova-gift-3d-ready){background:radial-gradient(circle at 50% 45%,rgba(139,92,246,.18),rgba(17,15,34,.06) 68%,transparent 100%)}
+.nova-gift-3d-fallback canvas{display:none!important}
+.nova-gift-3d-ready:after{content:none!important}
+.nova-send-gift-art{height:94px!important;min-height:94px;overflow:visible!important}
+.nova-send-gift-art .nova-gift-3d{inset:0}
+.nebula-gift-hero{position:relative!important;overflow:visible}
+.nebula-gift-hero .nova-gift-3d{inset:0}
+.nebula-gift-hero .nova-gift-3d canvas{filter:drop-shadow(0 18px 18px #0008)}
+.nova-gift-3d-ready>span,.nova-gift-3d-ready>.nebula-gift-hero-emoji{opacity:0!important}
+
+
+/* NOVA gift polish: richer materials, cinematic color and model-only presentation */
+.nova-send-gift-card{background:linear-gradient(145deg,rgba(27,24,49,.96),rgba(8,12,25,.98) 62%,rgba(22,16,43,.96));border-color:rgba(184,164,255,.2);box-shadow:inset 0 1px rgba(255,255,255,.08),0 12px 30px rgba(0,0,0,.24);transition:transform .35s cubic-bezier(.2,.8,.2,1),border-color .35s,box-shadow .35s}
+.nova-send-gift-card:active{transform:translateY(-2px) scale(.985);border-color:rgba(196,181,253,.55);box-shadow:0 12px 30px #8b5cf633}
+.nova-send-gift-art{height:112px!important;min-height:112px!important;filter:none!important;animation:none!important;border-radius:15px;background:radial-gradient(ellipse at 50% 65%,rgba(124,92,246,.17),transparent 68%)}
+.nova-gift-object{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none}
+.nova-gift-3d canvas{filter:drop-shadow(0 12px 14px rgba(4,5,20,.62)) saturate(1.2) contrast(1.04)}
+.nova-send-gift-art .nova-gift-3d canvas{filter:drop-shadow(0 9px 10px rgba(4,5,20,.7)) saturate(1.22)}
+.nova-shop-card{display:flex;align-items:center;gap:12px;padding:10px;margin:9px 0;border:1px solid rgba(184,164,255,.18);border-radius:17px;background:linear-gradient(120deg,rgba(31,27,54,.9),rgba(9,12,23,.96));box-shadow:inset 0 1px rgba(255,255,255,.05)}
+.nova-shop-model{position:relative;flex:0 0 88px;width:88px;height:88px;overflow:hidden;border-radius:15px;background:radial-gradient(circle at 50% 55%,rgba(139,92,246,.24),rgba(16,18,35,.12) 68%,transparent)}
+.nova-shop-model .nova-gift-3d{inset:0}
+.nova-collection-gift{min-width:0;position:relative;overflow:hidden;text-align:center;padding:10px 7px 12px;border:1px solid rgba(184,164,255,.2);border-radius:16px;background:linear-gradient(150deg,rgba(47,37,78,.75),rgba(11,14,27,.98));color:white;box-shadow:inset 0 1px rgba(255,255,255,.06)}
+.nova-collection-model{position:relative;height:100px;margin-bottom:4px;background:radial-gradient(circle,rgba(139,92,246,.18),transparent 70%)}
+.nova-collection-model .nova-gift-3d{inset:0}
+.nova-gift-detail-model{position:relative;width:100%;height:190px;margin:0 auto 8px;background:radial-gradient(circle,rgba(139,92,246,.22),transparent 70%)}
+.nova-gift-detail-model .nova-gift-3d{inset:0}
+.nova-gift-detail-card{background:linear-gradient(145deg,#19142b,#090d18)!important;border-color:rgba(196,181,253,.24)!important}
+.message-gift-model{position:relative;width:100%;height:116px}
+.message-gift-model canvas{filter:drop-shadow(0 12px 16px rgba(139,92,246,.3)) saturate(1.2)}
+.hero-gift-model{position:absolute;inset:0}
+.nebula-gift-hero{filter:drop-shadow(0 0 34px rgba(139,92,246,.38))}
+.nebula-gift-aura{background:radial-gradient(circle,rgba(139,92,246,.34),rgba(56,189,248,.11) 42%,transparent 72%)}
+.nebula-gift-orbit{border-color:rgba(167,139,250,.42);box-shadow:0 0 30px rgba(139,92,246,.18),inset 0 0 20px rgba(139,92,246,.1)}
+.nebula-gift-orbit.orbit-b{border-color:rgba(103,232,249,.25)}
+.nova-send-gift-info b{letter-spacing:.1px}
+.nova-send-gift-meta{color:#d5c7ff}
+@media(max-width:390px){.nova-send-gift-art{height:94px!important;min-height:94px!important}.nova-shop-model{flex-basis:78px;width:78px;height:78px}}
+
+
+/* Rich color correction: remove the washed-out white finish */
+.nova-gift-3d canvas{filter:drop-shadow(0 10px 13px rgba(0,0,0,.48)) saturate(1.42) contrast(1.12)!important}
+.nova-send-gift-art .nova-gift-3d canvas{filter:drop-shadow(0 8px 10px rgba(0,0,0,.52)) saturate(1.48) contrast(1.14)!important}
+.message-gift-model canvas{filter:drop-shadow(0 10px 14px rgba(30,12,65,.48)) saturate(1.45) contrast(1.12)!important}
+.nova-shop-model,.nova-collection-model,.nova-gift-detail-model{background:radial-gradient(ellipse at 50% 62%,rgba(106,62,190,.2),rgba(15,13,31,.08) 58%,transparent 76%)}
+.nova-send-gift-card{background:linear-gradient(145deg,#211638 0%,#101426 58%,#17112b 100%);border-color:rgba(167,139,250,.24)}
+.nova-send-gift-art{background:radial-gradient(ellipse at 50% 68%,rgba(125,75,220,.2),transparent 70%)}
+
+
+/* NEBULA gifts: fully custom vector 2D artwork */
+.nova-gift-3d,[data-nova-gift-3d]{display:none!important}
+.nova-gift-2d{position:relative;display:grid;place-items:center;width:100%;height:100%;min-height:82px;isolation:isolate;overflow:visible;pointer-events:none}
+.nova-gift-2d svg{display:block;width:100%;height:100%;max-width:180px;max-height:180px;overflow:visible;filter:drop-shadow(0 9px 10px rgba(0,0,0,.32));transform-origin:50% 58%;animation:nova2dFloat 3.8s ease-in-out infinite}
+.nova-gift-2d .ng-spark{position:absolute;color:#fff0bd;font-size:15px;text-shadow:0 0 12px #c4a5ff;animation:nova2dSpark 2.4s ease-in-out infinite}
+.nova-gift-2d .ng-spark-a{top:12%;right:17%}.nova-gift-2d .ng-spark-b{bottom:18%;left:14%;animation-delay:-1.1s;font-size:12px}
+.nova-gift-2d.ng-comet svg{animation:nova2dComet 3s ease-in-out infinite}
+.nova-gift-2d.ng-comet .ng-comet-tail{transform-origin:90px 70px;animation:nova2dTail 2s ease-in-out infinite}
+.nova-gift-2d.ng-planet .ng-planet-body{transform-box:view-box;transform-origin:80px 69px;animation:nova2dPlanetBody 12s linear infinite}
+.nova-gift-2d.ng-bloom svg{animation:nova2dBloom 4.2s ease-in-out infinite}.nova-gift-2d.ng-bloom .ng-petal{transform-box:view-box;transform-origin:80px 70px;animation:novaPetalOpen .95s cubic-bezier(.18,.8,.24,1) both}.nova-gift-2d.ng-bloom .ng-petal-2{animation-delay:.08s}.nova-gift-2d.ng-bloom .ng-petal-3{animation-delay:.16s}.nova-gift-2d.ng-bloom .ng-petal-4{animation-delay:.24s}.nova-gift-2d.ng-bloom .ng-petal-5{animation-delay:.32s}.nova-gift-2d.ng-bloom .ng-petal-6{animation-delay:.4s}
+.nova-gift-2d.ng-heart svg{animation:nova2dHeart 1.8s ease-in-out infinite}
+.nova-gift-2d.ng-rocket svg{animation:nova2dRocket 3s ease-in-out infinite}
+.nova-gift-2d.ng-crystal svg{animation:nova2dCrystal 4s ease-in-out infinite}
+.nova-gift-2d.ng-crown svg{animation:nova2dCrown 3.4s ease-in-out infinite}
+.nova-gift-2d.ng-star svg{animation:nova2dStar 3.2s ease-in-out infinite}
+.nova-gift-2d.ng-castle svg{animation:nova2dFloat 4.4s ease-in-out infinite}
+.message-gift-model{height:116px;min-height:116px}
+.nova-send-gift-art{display:grid;place-items:center}
+.nova-send-gift-art .nova-gift-2d{height:112px;min-height:112px}
+.nova-shop-model .nova-gift-2d,.nova-collection-model .nova-gift-2d,.nova-gift-detail-model .nova-gift-2d{height:100%;min-height:88px}
+.nebula-gift-hero .nova-gift-2d{width:min(78vw,330px);height:min(68vw,300px);min-height:220px;margin:auto}
+.nebula-gift-hero .nova-gift-2d svg{max-width:100%;max-height:100%;filter:drop-shadow(0 18px 22px rgba(0,0,0,.45))}
+.nebula-gift-message{overflow:hidden}
+.nebula-gift-msg-art{display:grid;place-items:center;min-height:116px}
+@keyframes nova2dFloat{0%,100%{transform:translateY(2px) rotate(-2deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes nova2dSpark{0%,100%{opacity:.35;transform:scale(.7) rotate(0)}50%{opacity:1;transform:scale(1.25) rotate(24deg)}}
+@keyframes nova2dComet{0%,100%{transform:translate(-3px,3px) rotate(-4deg)}50%{transform:translate(5px,-5px) rotate(3deg)}}
+@keyframes nova2dTail{0%,100%{transform:translateX(-2px);opacity:.8}50%{transform:translateX(-8px);opacity:1}}
+@keyframes nova2dPlanetBody{from{transform:rotate(0deg)}to{transform:rotate(360deg)}}
+@keyframes novaPetalOpen{0%{transform:scale(.08) rotate(-35deg);opacity:.2}65%{transform:scale(1.12) rotate(5deg);opacity:1}100%{transform:scale(1) rotate(0);opacity:1}} @keyframes nova2dBloom{0%,100%{transform:rotate(-2deg)}50%{transform:rotate(2deg)}}
+@keyframes nova2dHeart{0%,100%{transform:scale(.96)}50%{transform:scale(1.06)}}
+@keyframes nova2dRocket{0%,100%{transform:translateY(5px) rotate(-3deg)}50%{transform:translateY(-8px) rotate(3deg)}}
+@keyframes nova2dCrystal{0%,100%{transform:rotate(-5deg) scale(.98)}50%{transform:rotate(5deg) scale(1.04)}}
+@keyframes nova2dCrown{0%,100%{transform:translateY(1px) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}
+@keyframes nova2dStar{0%,100%{transform:rotate(-7deg) scale(.96)}50%{transform:rotate(7deg) scale(1.08)}}
+@media(prefers-reduced-motion:reduce){.nova-gift-2d svg,.nova-gift-2d .ng-spark,.nova-gift-2d .ng-comet-tail{animation:none!important}}
+
+/* Gift presentation refinements */
+.msg.gift-msg{width:100%;max-width:100%;display:flex;flex-direction:column;align-items:center;text-align:center}
+.msg.gift-msg .msg-foot{align-self:flex-end}
+.msg.gift-msg .nebula-gift-message{align-self:center;margin-inline:auto}
+.nebula-gift-overlay.motion-comet .nebula-gift-hero{animation:novaCometEnter 1.25s cubic-bezier(.16,.78,.2,1) both}
+.nebula-gift-overlay.motion-comet .nebula-gift-hero .nova-gift-2d{animation:none}
+.nebula-gift-overlay.motion-comet .nebula-gift-hero .nova-gift-2d svg{animation:nova2dComet 2.8s ease-in-out infinite}
+@keyframes novaCometEnter{0%{transform:translate3d(-125vw,18vh,0) rotate(-28deg) scale(.42);opacity:0}65%{opacity:1}100%{transform:translate3d(0,0,0) rotate(0) scale(1);opacity:1}}
+@media(prefers-reduced-motion:reduce){.nebula-gift-overlay.motion-comet .nebula-gift-hero{animation:none!important}.nova-gift-2d.ng-bloom .ng-petal{animation:none!important;transform:none!important}}
+
+.nova-gift-anon-option{display:flex;align-items:center;gap:11px;margin:10px 0 14px;padding:12px;border:1px solid #a78bfa55;border-radius:13px;background:linear-gradient(110deg,#8b5cf61b,#4f8cff12);color:#fff;font-size:12px}
+.nova-gift-anon-option input{width:18px;height:18px;accent-color:#9b7bff;flex:0 0 auto}
+.nova-gift-anon-option span{display:flex;flex-direction:column;gap:3px}
+.nova-gift-anon-option small{color:#aaa5c5;font-size:10px;line-height:1.35}
+
+.nova-profile-gift-art{height:92px;display:grid;place-items:center;margin-bottom:6px}
+.nova-profile-gift-art .nova-gift-2d{height:90px;min-height:90px}
+.nova-profile-gift-sender{font-size:10px;color:#c9b8ff;margin-top:5px;line-height:1.35;overflow-wrap:anywhere}
+.nova-public-gifts-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+.nova-public-gift-card{min-width:0;text-align:center;padding:10px 7px;border:1px solid #ffffff20;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff}
+.nova-public-gift-card b{display:block;font-size:12px}
+.nova-public-gift-card small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+
+.nova-own-profile-gift-card{min-width:0;padding:8px;border:1px solid #ffffff20;border-radius:15px;background:radial-gradient(circle at 50% 0%,#51418a55,#10121d);color:#fff;text-align:center}
+.nova-own-profile-gift-open{width:100%;display:block;padding:3px;border:0;background:transparent;color:inherit;text-align:center}
+.nova-own-profile-gift-open b{display:block;font-size:12px}
+.nova-own-profile-gift-open small{display:block;color:var(--muted);font-size:10px;margin-top:4px}
+.nova-profile-gift-visibility{width:100%;margin-top:8px;padding:7px 5px;border:1px solid #a78bfa55;border-radius:9px;background:#8b5cf61a;color:#cfc1ff;font-size:10px;font-weight:800}
+
+
+/* NEBULA visual pass — premium gift cards, collection and profile surfaces */
+.nova-send-gift-panel{
+  border-color:rgba(185,164,255,.28);
+  background:
+    radial-gradient(ellipse at 12% 0%,rgba(118,83,214,.22),transparent 38%),
+    radial-gradient(ellipse at 100% 20%,rgba(51,125,190,.12),transparent 35%),
+    linear-gradient(155deg,#17182b 0%,#0b0d19 62%,#111027 100%);
+}
+.nova-send-gift-head h2{letter-spacing:-.65px}
+.nova-send-gift-kicker{letter-spacing:2.4px;color:#b9a2ff;text-shadow:0 0 18px #9b7bff66}
+.nova-send-gift-balance{
+  border:1px solid rgba(184,164,255,.2);
+  background:linear-gradient(100deg,rgba(139,92,246,.16),rgba(70,105,190,.08));
+  box-shadow:inset 0 1px rgba(255,255,255,.06),0 8px 24px #0002;
+}
+.nova-send-gift-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(190,174,255,.2);
+  background:linear-gradient(150deg,rgba(35,31,61,.98),rgba(11,14,27,.98) 72%);
+  box-shadow:inset 0 1px rgba(255,255,255,.075),0 10px 24px rgba(0,0,0,.2);
+}
+.nova-send-gift-card:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;
+  background:radial-gradient(ellipse at 50% 0%,rgba(160,129,255,.19),transparent 62%);
+  opacity:.8;transition:opacity .25s ease;
+}
+.nova-send-gift-card:after{
+  content:"✦";position:absolute;right:13px;top:10px;color:#d9ceff;
+  font-size:11px;text-shadow:0 0 12px #b69cff;opacity:.65;pointer-events:none;
+}
+.nova-send-gift-card:active{transform:scale(.985);border-color:#b9a2ff88}
+.nova-send-gift-art{
+  position:relative;border:1px solid rgba(195,177,255,.09);
+  background:radial-gradient(ellipse at 50% 62%,rgba(126,97,240,.2),rgba(26,25,54,.05) 62%,transparent 78%);
+}
+.nova-send-gift-art .nova-gift-2d{filter:drop-shadow(0 10px 14px rgba(7,5,25,.6))}
+.nova-send-gift-info b{font-size:14px;letter-spacing:-.15px}
+.nova-send-gift-info small{color:#aaa9c4;line-height:1.4}
+.nova-send-gift-meta{
+  display:inline-flex;align-items:center;min-height:23px;margin:7px 0 9px;
+  padding:4px 8px;border:1px solid rgba(185,164,255,.16);border-radius:999px;
+  background:rgba(139,92,246,.1);font-size:10px;font-weight:750;
+}
+.nova-send-gift-action{
+  min-height:38px;border:1px solid rgba(255,255,255,.1);
+  background:linear-gradient(110deg,#8b5cf6,#6654d9 58%,#4c70c9);
+  box-shadow:0 5px 16px rgba(104,79,220,.2),inset 0 1px rgba(255,255,255,.2);
+  transition:filter .2s,transform .2s,box-shadow .2s;
+}
+.nova-send-gift-action:not(:disabled):active{transform:translateY(1px) scale(.98);filter:brightness(1.12)}
+.nova-send-gift-action:disabled{background:linear-gradient(110deg,#38334d,#282b3c);border-color:#ffffff0b;box-shadow:none}
+.nova-gift-anon-option{border-color:rgba(173,146,255,.28);background:linear-gradient(110deg,rgba(139,92,246,.16),rgba(61,102,178,.09));box-shadow:inset 0 1px rgba(255,255,255,.045)}
+.nova-gift-anon-option b{font-size:12px}
+.nova-gift-anon-option small{font-size:11px}
+
+.nova-public-gifts-grid{gap:11px}
+.nova-public-gift-card,.nova-own-profile-gift-card{
+  position:relative;isolation:isolate;overflow:hidden;
+  border:1px solid rgba(190,174,255,.22);
+  border-radius:18px;
+  background:
+    radial-gradient(ellipse at 50% -8%,rgba(143,111,245,.25),transparent 62%),
+    linear-gradient(155deg,rgba(32,29,55,.98),rgba(10,13,25,.99) 76%);
+  box-shadow:inset 0 1px rgba(255,255,255,.075),0 9px 22px rgba(0,0,0,.2);
+  transition:transform .24s ease,border-color .24s ease,box-shadow .24s ease;
+}
+.nova-public-gift-card:before,.nova-own-profile-gift-card:before{
+  content:"";position:absolute;z-index:-1;inset:0;pointer-events:none;opacity:.38;
+  background-image:radial-gradient(circle at 14% 20%,#fff 0 1px,transparent 1.7px),radial-gradient(circle at 82% 17%,#c9b8ff 0 1px,transparent 1.8px),radial-gradient(circle at 74% 66%,#fff 0 .8px,transparent 1.6px);
+  background-size:74px 68px,91px 83px,63px 77px;
+}
+.nova-public-gift-card:active,.nova-own-profile-gift-card:active{transform:scale(.985);border-color:rgba(196,181,253,.55)}
+.nova-profile-gift-art{
+  position:relative;height:112px;margin:0 -2px 7px;
+  border-radius:13px;
+  background:radial-gradient(ellipse at 50% 65%,rgba(132,103,244,.19),rgba(37,34,72,.06) 62%,transparent 78%);
+}
+.nova-profile-gift-art:after{
+  content:"";position:absolute;left:20%;right:20%;bottom:3px;height:1px;
+  background:linear-gradient(90deg,transparent,rgba(196,181,253,.5),transparent);
+}
+.nova-profile-gift-art .nova-gift-2d{
+  height:108px;min-height:108px;width:100%;
+  filter:drop-shadow(0 10px 13px rgba(6,5,20,.62));
+}
+.nova-public-gift-card b,.nova-own-profile-gift-open b{
+  display:block;font-size:12px;line-height:1.35;letter-spacing:.05px;
+}
+.nova-profile-gift-sender{
+  display:inline-block;max-width:100%;margin-top:7px;padding:4px 7px;
+  border:1px solid rgba(185,164,255,.17);border-radius:999px;
+  background:rgba(139,92,246,.1);color:#d8cbff;
+  font-size:10px;line-height:1.35;overflow-wrap:anywhere;
+}
+.nova-public-gift-card small,.nova-own-profile-gift-open small{
+  display:inline-flex;align-items:center;justify-content:center;min-width:28px;
+  margin-top:8px;padding:4px 8px;border:1px solid rgba(255,255,255,.1);
+  border-radius:999px;background:rgba(255,255,255,.055);
+  color:#e7e1ff;font-size:10px;font-weight:800;
+}
+.nova-own-profile-gift-card{padding:9px 8px 10px}
+.nova-own-profile-gift-open{position:relative;z-index:1}
+.nova-own-profile-gift-open .nova-profile-gift-art{height:108px}
+.nova-profile-gift-visibility{
+  position:relative;z-index:1;min-height:32px;margin-top:9px;
+  border-color:rgba(173,146,255,.22);border-radius:10px;
+  background:linear-gradient(100deg,rgba(139,92,246,.14),rgba(76,99,170,.1));
+  color:#d9ceff;font-size:10px;transition:background .2s,border-color .2s;
+}
+.nova-profile-gift-visibility:active{background:rgba(139,92,246,.28);border-color:#b9a2ff88}
+.nova-gift-detail-card{
+  border:1px solid rgba(190,174,255,.28)!important;
+  box-shadow:0 24px 80px #000b,0 0 42px rgba(139,92,246,.14)!important;
+}
+.nova-gift-detail-model{background:radial-gradient(circle,rgba(139,92,246,.3),rgba(65,91,170,.08) 48%,transparent 72%)}
+@media(hover:hover){
+  .nova-send-gift-card:hover,.nova-public-gift-card:hover,.nova-own-profile-gift-card:hover{
+    transform:translateY(-3px);border-color:rgba(196,181,253,.48);
+    box-shadow:inset 0 1px rgba(255,255,255,.09),0 15px 32px rgba(0,0,0,.28),0 0 22px rgba(139,92,246,.1);
   }
-  #modal-peer .modal-card {
-    box-sizing: border-box;
-    flex: 0 0 auto;
-    max-height: calc(100dvh - max(32px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
-    overflow-x: hidden;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-    overscroll-behavior-y: contain;
-    touch-action: pan-y;
-    margin: auto;
-  }
+  .nova-send-gift-card:hover:before{opacity:1}
+}
+@media(max-width:380px){
+  .nova-send-gift-panel{padding:15px;border-radius:22px}
+  .nova-send-gift-art{height:100px!important;min-height:100px!important}
+  .nova-public-gifts-grid{gap:8px}
+  .nova-public-gift-card,.nova-own-profile-gift-card{border-radius:15px;padding-left:6px;padding-right:6px}
+}
+@media(prefers-reduced-motion:reduce){
+  .nova-send-gift-card,.nova-public-gift-card,.nova-own-profile-gift-card,.nova-send-gift-action{transition:none!important}
+}
+
+
+/* NEBULA motion refinement: slower, softer motion without delaying input response */
+.nova-gift-2d.ng-bloom .ng-petal{animation-duration:1.55s!important}
+.nova-gift-2d.ng-bloom .ng-petal-2{animation-delay:.13s!important}
+.nova-gift-2d.ng-bloom .ng-petal-3{animation-delay:.26s!important}
+.nova-gift-2d.ng-bloom .ng-petal-4{animation-delay:.39s!important}
+.nova-gift-2d.ng-bloom .ng-petal-5{animation-delay:.52s!important}
+.nova-gift-2d.ng-bloom .ng-petal-6{animation-delay:.65s!important}
+.nebula-gift-overlay.motion-comet .nebula-gift-hero{animation-duration:2.15s!important;animation-timing-function:cubic-bezier(.2,.65,.25,1)!important}
+.nebula-gift-overlay.motion-comet .nebula-gift-hero .nova-gift-2d svg{animation-duration:4.2s!important}
+.motion-comet .nebula-gift-hero-emoji,.motion-comet .nova-send-gift-art span,.motion-comet .nebula-gift-msg-emoji{animation-duration:4.2s!important}
+.motion-bloom .nebula-gift-hero-emoji,.motion-bloom .nova-send-gift-art span,.motion-bloom .nebula-gift-msg-emoji{animation-duration:6s!important}
+.btn,.qa-btn,.chat-item,.back-btn,.ic-btn,.send-btn,.tab-btn,.nav-btn,.saved-pill,.color-dot,.card,.panel,.modal,.popmenu,.chat-header,.topbar{transition-duration:.42s!important;transition-timing-function:cubic-bezier(.22,.72,.24,1)!important}
+.screen{scroll-behavior:smooth}
+@media(prefers-reduced-motion:reduce){
+ .nova-gift-2d.ng-bloom .ng-petal{animation:none!important;transform:none!important}
+ .nebula-gift-overlay.motion-comet .nebula-gift-hero{animation:none!important}
+}
+
+/* Smooth settings navigation: keep the page mounted while it slides */
+.profile-section-page{
+  display:flex!important;
+  transform:translate3d(100%,0,0);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+  transition:transform .56s cubic-bezier(.22,.72,.18,1),opacity .42s ease,visibility 0s linear .56s;
+  will-change:transform,opacity;
+}
+.profile-section-page:not(.hidden){
+  transform:translate3d(0,0,0);
+  opacity:1;
+  visibility:visible;
+  pointer-events:auto;
+  transition:transform .62s cubic-bezier(.2,.72,.18,1),opacity .46s ease,visibility 0s;
+}
+.profile-section-page.hidden{
+  display:flex!important;
+  transform:translate3d(100%,0,0);
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+.profile-section-head,.profile-section-body{
+  transition:transform .48s cubic-bezier(.22,.72,.18,1),opacity .4s ease;
+}
+.profile-section-page:not(.hidden) .profile-section-head{
+  animation:settingsHeadIn .48s cubic-bezier(.2,.72,.18,1) both;
+}
+.profile-section-page:not(.hidden) .profile-section-body{
+  animation:settingsBodyIn .58s cubic-bezier(.2,.72,.18,1) both;
+}
+.profile-section-page:not(.hidden) .profile-section-body>*{
+  animation:settingsItemIn .42s cubic-bezier(.2,.72,.18,1) both;
+}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(2){animation-delay:.035s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(3){animation-delay:.07s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(4){animation-delay:.105s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(5){animation-delay:.14s}
+.profile-section-page:not(.hidden) .profile-section-body>*:nth-child(6){animation-delay:.175s}
+.profile-menu button{transition:background-color .32s ease,color .32s ease,transform .32s cubic-bezier(.2,.72,.18,1),opacity .32s ease}
+.profile-menu button:active{transform:scale(.985);opacity:.8}
+@keyframes settingsHeadIn{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:translateY(0)}}
+@keyframes settingsBodyIn{from{opacity:0;transform:translateY(14px) scale(.99)}to{opacity:1;transform:translateY(0) scale(1)}}
+@keyframes settingsItemIn{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+@media(prefers-reduced-motion:reduce){
+ .profile-section-page,.profile-section-page:not(.hidden),.profile-section-head,.profile-section-body,.profile-menu button{transition:none!important;animation:none!important}
+}
+  .room-info-hero{text-align:center;padding:8px 8px 18px}
+  .room-info-avatar{width:104px;height:104px;margin:0 auto 10px;border-radius:34px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:linear-gradient(145deg,rgba(106,179,243,.3),rgba(167,139,250,.28));border:1px solid var(--gl-bd);font-size:42px}
+  .room-avatar-edit{border:0;background:transparent;color:var(--accent);font-size:12px;padding:4px 10px;margin-bottom:8px}
+  .room-info-title{font-size:21px;font-weight:850}
+  .room-info-sub{font-size:12px;color:var(--muted);margin-top:5px}
+  .room-info-owner{font-size:12px;color:var(--accent);margin-top:9px}
+  .room-info-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:4px 0 18px}
+  .room-info-actions button{min-height:62px;border:1px solid var(--gl-bd);border-radius:16px;background:var(--gl);color:var(--text);font-size:20px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+  .room-info-actions span{font-size:11px}
+  .room-info-section-title{display:flex;justify-content:space-between;font-size:10px;font-weight:800;letter-spacing:1px;color:var(--muted);padding:10px 2px;border-bottom:1px solid var(--border)}
+  .room-member-list{max-height:34vh;overflow:auto}
+  .room-member{display:flex;align-items:center;gap:10px;padding:10px 2px;border-bottom:1px solid var(--border);min-height:54px}
+  .room-member-avatar{width:38px;height:38px;flex:0 0 38px;border-radius:50%;display:grid;place-items:center;background:linear-gradient(135deg,#334155,#64748b);font-weight:800}
+  .room-member-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+  .room-member-main b{font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .room-member-main small{font-size:11px;color:var(--muted)}
+  .room-member>button{border:1px solid var(--gl-bd);background:var(--gl);color:var(--accent);padding:7px 9px;border-radius:10px;font-size:11px}
+  .room-info-footer{display:grid;gap:8px;padding-top:14px}
+  .room-info-footer .btn{font-size:13px;padding:11px}
+  #modal-sheet .modal-card{max-height:88dvh;overflow:auto}
+</style>
+
+<style id="nebula-peer-profile-scroll-fix">
+/* Исправлена прокрутка именно профиля собеседника; остальной интерфейс не меняется. */
+#modal-peer.modal-back {
+  align-items: flex-start !important;
+  justify-content: center !important;
+  overflow-x: hidden !important;
+  overflow-y: auto !important;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom)) !important;
+}
+#modal-peer > .modal-card {
+  box-sizing: border-box;
+  flex: 0 0 auto;
+  max-height: calc(100dvh - max(32px, env(safe-area-inset-top) + env(safe-area-inset-bottom)));
+  overflow-x: hidden;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-y: contain;
+  touch-action: pan-y;
+  margin: auto;
+}
 </style>
 </head>
 <body>
@@ -614,6 +1092,11 @@
   <div class="screen hidden" id="screen-profile">
     <div class="card">
       <button type="button" class="nova-launch" onclick="openNova()"><span class="nova-mark">✦</span><span><strong>NOVA Stars</strong><small>Промокоды, подарки и баланс</small></span><span class="nova-count" id="nova-profile-balance">— ✦</span></button>
+      
+      <div class="profile-cover" id="my-cover-preview">
+        <button type="button" class="profile-cover-btn" onclick="$('profile-cover-in').click()">🖼 Обложка</button>
+      </div>
+      <input type="file" id="profile-cover-in" accept="image/*" hidden onchange="uploadProfileCover(event)">
       <div style="display:flex;align-items:center;gap:14px;margin-bottom:16px;">
         <div class="avatar" id="my-avatar-preview" style="width:68px;height:68px;border-radius:22px;font-size:24px;"></div>
         <div style="flex:1;">
@@ -639,6 +1122,18 @@
         <input class="input" id="edit-bio" type="text" placeholder="На орбите NEBULA">
       </div>
       <div class="field">
+        <label>Статус</label>
+        <input class="input" id="edit-status" type="text" maxlength="60" placeholder="✨ На своей орбите">
+      </div>
+      <div class="field">
+        <label>Город / местоположение</label>
+        <input class="input" id="edit-location" type="text" maxlength="60" placeholder="Например, Tallinn">
+      </div>
+      <div class="field">
+        <label>Ссылка на сайт или соцсеть</label>
+        <input class="input" id="edit-website" type="url" maxlength="160" placeholder="https://...">
+      </div>
+      <div class="field">
         <label>Контакт для входа</label>
         <input class="input" id="edit-contact" type="text" disabled style="opacity:0.65;">
       </div>
@@ -651,8 +1146,37 @@
       <label class="remember-row"><span>🔒 Скрыть телефон/email от других</span><input type="checkbox" id="set-hide" onchange="setPref('hideContact', this.checked)"></label>
       <div class="err" id="prof-msg" style="color:var(--ok);margin-bottom:10px;"></div>
       <button type="button" class="btn btn-primary" onclick="saveProfile()" style="margin-bottom:8px;">Сохранить профиль</button>
+
+      
+
+      <div class="profile-menu" aria-label="Разделы NEBULA">
+        <button type="button" onclick="profileMenuAction('favorites')"><span>⭐</span><b>Избранное</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('calls')"><span>📞</span><b>Недавние звонки</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('devices')"><span>📱</span><b>Устройства</b><small>1</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('folders')"><span>🗂</span><b>Папки с чатами</b><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('notifications')"><span>🔔</span><b>Уведомления и звуки</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('privacy')"><span>🔒</span><b>Конфиденциальность</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('data')"><span>💾</span><b>Данные и память</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('appearance')"><span>🎨</span><b>Оформление</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('energy')"><span>🔋</span><b>Энергосбережение</b><small id="energy-state">Выкл.</small><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('language')"><span>🌐</span><b>Язык</b><small>Русский</small><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('premium')"><span>✦</span><b>NEBULA Premium</b><i>›</i></button>
+        <button type="button" onclick="openNova()"><span>⭐</span><b>Мои звёзды</b><small id="menu-stars">—</small><i>›</i></button><button type="button" onclick="profileMenuAction('gifts')"><span>🎁</span><b>Мои подарки</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('business')"><span>💼</span><b>NEBULA для бизнеса</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('gift')"><span>🎁</span><b>Отправить подарок</b><i>›</i></button>
+        <div class="profile-menu-gap"></div>
+        <button type="button" onclick="profileMenuAction('help')"><span>❔</span><b>Помощь</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('faq')"><span>💬</span><b>Вопросы о NEBULA</b><i>›</i></button>
+        <button type="button" onclick="profileMenuAction('features')"><span>✨</span><b>Возможности NEBULA</b><i>›</i></button>
+      </div>
+
       <div class="section-label" style="margin-top:18px">🎵 Музыка в профиле</div><div id="music-box"></div>
-      <div class="section-label" style="margin-top:18px">🎨 Оформление</div><div id="theme-box"></div>
+      <div id="theme-box" style="display:none"></div>
+      <div class="section-label" style="margin-top:18px">🖼 Фон всех чатов</div>
+      <button type="button" class="btn btn-ghost" style="margin:0 0 8px" onclick="$('global-chat-bg-in').click()">Выбрать свой фон для всех чатов</button>
+      <button type="button" class="btn btn-ghost" style="margin:0 0 12px" onclick="clearChatBackground('global')">Сбросить общий фон</button>
       <div class="section-label" style="margin-top:14px">🔔 Уведомления, когда NEBULA закрыт</div><div id="push-box"></div>
       <button type="button" class="btn btn-ghost" style="margin-top:12px" onclick="inviteFriend()">📨 Пригласить друга</button>
       <div class="danger-zone">
@@ -674,7 +1198,6 @@
       </div>
       <button type="button" class="back-btn" id="call-a" onclick="startCall(false)">📞</button>
       <button type="button" class="back-btn" id="call-v" onclick="startCall(true)">🎥</button>
-      <button type="button" class="back-btn" onclick="chatMenu()">⋯</button>
     </div>
     <div class="bar hidden" id="pin-bar"><div class="bar-txt" id="pin-txt" onclick="jumpPin()"></div><button type="button" class="ic-btn" onclick="unpin()">✕</button></div>
     <div id="chat-search" class="hidden" style="padding:8px 12px;background:rgba(8,10,15,.95);"><input class="input" id="chat-q" placeholder="Поиск по сообщениям" oninput="renderMessages()"></div>
@@ -726,9 +1249,14 @@
 <input type="file" id="story-in" accept="image/*,video/*" class="hidden" onchange="postStory(this)">
 <input type="file" id="vcf-in" accept=".vcf,text/vcard,text/x-vcard,text/directory" class="hidden" onchange="readVcf(this)">
 <input type="file" id="music-in" accept="audio/*" class="hidden" onchange="uploadMusic(this)">
-<div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div></div>
+<input type="file" id="chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('chat', this)">
+<input type="file" id="global-chat-bg-in" accept="image/*" class="hidden" onchange="setChatBackground('global', this)">
+<div class="story-ui hidden" id="story-ui"><div class="st-bars" id="st-bars"></div><div class="st-head"><div class="avatar" id="st-av"></div><div><b id="st-name"></b><small id="st-time"></small></div><button type="button" class="back-btn hidden" id="st-del" onclick="deleteStory()" title="Удалить">🗑</button><button type="button" class="back-btn" onclick="closeStories()">✕</button></div><div class="st-media" id="st-media"></div><div class="st-tap l" onclick="stStep(-1)"></div><div class="st-tap r" onclick="stStep(1)"></div><div class="st-bottom" id="st-bottom"><div class="st-reply"><input id="st-reply-input" type="text" maxlength="500" placeholder="Ответить на историю…" autocomplete="off" onkeydown="if(event.key===\'Enter\'){event.preventDefault();sendStoryReply()}"><button type="button" onclick="sendStoryReply()" aria-label="Отправить ответ">➤</button></div><div class="st-reactions"><button type="button" onclick="reactStory(this.textContent)">❤️</button><button type="button" onclick="reactStory(this.textContent)">😂</button><button type="button" onclick="reactStory(this.textContent)">🔥</button><button type="button" onclick="reactStory(this.textContent)">👏</button><button type="button" onclick="reactStory(this.textContent)">😮</button><button type="button" onclick="reactStory(this.textContent)">😢</button></div><div class="st-stats" id="st-stats"></div></div></div>
+
+<div class="profile-section-page hidden" id="profile-section-page"><div class="profile-section-head"><button type="button" onclick="closeProfileSection()" aria-label="Назад">←</button><strong id="profile-section-title">Раздел</strong></div><div class="profile-section-body" id="profile-section-body"></div></div>
 <div class="modal-back hidden" id="modal-peer" onclick="if(event.target===this)this.classList.add('hidden')">
   <div class="modal-card" style="text-align:center;">
+    <div class="profile-cover small" id="mp-cover"></div>
     <div class="avatar" id="mp-av" style="width:76px;height:76px;border-radius:24px;font-size:28px;margin:0 auto 12px;"></div>
     <div style="font-weight:800;font-size:19px;" id="mp-name">Имя</div>
     <div style="color:var(--accent);font-size:14px;margin-top:2px;" id="mp-user">@username</div>
@@ -736,10 +1264,23 @@
     <div style="background:#05060a;border:1px solid var(--border);border-radius:14px;padding:12px;margin:14px 0;text-align:left;font-size:13px;">
       <div style="color:var(--muted);font-size:11px;">О себе</div>
       <div id="mp-bio" style="margin-bottom:8px;">—</div>
+      <div id="mp-profile-status" class="profile-status" style="display:none"></div>
+      <div id="mp-profile-info" style="font-size:12px;line-height:1.7;margin:8px 0"></div>
       <div style="color:var(--muted);font-size:11px;">Контакт</div>
       <div id="mp-contact">—</div>
     </div>
     <div id="mp-music" style="margin-bottom:10px"></div>
+    <div class="mp-tabs" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:12px 0 10px;">
+      <button type="button" class="tab-btn active" id="mp-tab-gifts" onclick="peerProfileTab('gifts')">🎁 Подарки</button>
+      <button type="button" class="tab-btn" id="mp-tab-media" onclick="peerProfileTab('media')">🖼 Медиа</button>
+      <button type="button" class="tab-btn" id="mp-tab-links" onclick="peerProfileTab('links')">🔗 Ссылки</button>
+    </div>
+    <button type="button" class="btn btn-ghost" style="margin:0 0 8px" onclick="$('chat-bg-in').click()">🖼 Изменить фон этого чата</button>
+    <button type="button" class="btn btn-ghost" style="margin:0 0 10px" onclick="clearChatBackground('chat')">Сбросить фон этого чата</button>
+    <button type="button" class="btn btn-ghost" style="margin:0 0 10px" onclick="openChatSettings()">⚙️ Настройки чата</button>
+    <div id="mp-profile-content" style="text-align:left;max-height:34vh;overflow-y:auto;background:#05060a;border:1px solid var(--border);border-radius:14px;padding:10px;margin-bottom:12px;">
+      <div style="color:var(--muted);font-size:13px;text-align:center;padding:12px;">Загружаем профиль…</div>
+    </div>
     <button type="button" class="btn btn-danger" id="mp-block" onclick="toggleBlock()" style="margin-bottom:8px;">Заблокировать пользователя</button>
     <button type="button" class="btn btn-primary" onclick="document.getElementById('modal-peer').classList.add('hidden')">Закрыть</button>
   </div>
@@ -763,6 +1304,7 @@
 <script>
 (function initStars() {
   const bg = document.getElementById("spaceBg");
+  if (!bg) return;
   for (let i = 0; i < 42; i++) {
     const s = document.createElement("div");
     s.className = "star-dot";
@@ -1027,6 +1569,75 @@ async function roomTopic(code) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nebula-room:" + String(code).trim().toLowerCase()));
   return "nebula_room_v31_" + [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+async function roomCodeHash(code) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nebula-room:" + String(code).trim().toLowerCase()));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
+}
+function roomDoc(f, id) { return f.F.doc(f.db, "rooms", id); }
+function roomMemberDoc(f, id, uid) { return f.F.doc(f.db, "rooms", id, "members", uid); }
+async function refreshRoomFromServer(c) {
+  if (!c || c.type !== "room") return c;
+  const f = await fbReady;
+  if (!f || !f.auth.currentUser) throw new Error("Сначала войдите в NEBULA");
+  const uid = f.auth.currentUser.uid, rr = roomDoc(f, c.id);
+  const [rs, own] = await Promise.all([f.F.getDoc(rr), f.F.getDoc(roomMemberDoc(f, c.id, uid))]);
+  if (!rs.exists()) throw new Error("Сообщество не найдено");
+  if (!own.exists()) throw new Error("Вы не состоите в этом сообществе");
+  const d = rs.data();
+  const ms = await f.F.getDocs(f.F.query(f.F.collection(f.db, "rooms", c.id, "members"), f.F.orderBy("joinedAt"), f.F.limit(500)));
+  c.onlineRoom = true; c.localOnly = false; c.myUid = uid; c.owner = d.ownerUid; c.ownerUid = d.ownerUid;
+  c.title = d.title; c.channel = d.channel ? 1 : 0; c.avatar = d.avatar || "";
+  c.memberCount = Number(d.memberCount || ms.size); c.role = own.data().role;
+  c.members = ms.docs.map(doc => ({ id:doc.id, uid:doc.id, name:doc.data().name||"Участник", role:doc.data().role||"member" }));
+  c.admins = c.members.filter(m => m.role === "admin").map(m => m.id);
+  persistState(); return c;
+}
+async function joinOnlineRoom(code) {
+  const f = await fbReady;
+  if (!f || !f.auth.currentUser) throw new Error("Сначала войдите в NEBULA");
+  code = String(code || "").trim().toLowerCase();
+  const uid = f.auth.currentUser.uid, id = await roomTopic(code), hash = await roomCodeHash(code);
+  const rr = roomDoc(f, id), mr = roomMemberDoc(f, id, uid);
+  await f.F.runTransaction(f.db, async tx => {
+    const [rs, ms] = await Promise.all([tx.get(rr), tx.get(mr)]);
+    if (!rs.exists() || rs.data().codeHash !== hash) throw new Error("Сообщество не найдено или код приглашения неверный");
+    const data = rs.data();
+    if (!ms.exists()) {
+      tx.set(mr, { uid, name:String(me.name||"Участник").slice(0,40), role:"member", joinedAt:f.F.serverTimestamp() });
+      tx.update(rr, { memberCount:Number(data.memberCount||0)+1, updatedAt:f.F.serverTimestamp() });
+    } else {
+      tx.update(mr, { name:String(me.name||"Участник").slice(0,40) });
+    }
+  });
+  const c = chats[id] || { id, type:"room", code, messages:[], updatedAt:Date.now() };
+  c.code = code; await refreshRoomFromServer(c); chats[id] = c; persistState(); ensureRoomSubs(); return c;
+}
+async function leaveOnlineRoom(c) {
+  const f = await fbReady, uid = f && f.auth.currentUser && f.auth.currentUser.uid;
+  if (!uid) throw new Error("Сначала войдите в NEBULA");
+  const rr=roomDoc(f,c.id), mr=roomMemberDoc(f,c.id,uid);
+  await f.F.runTransaction(f.db,async tx=>{
+    const [rs,ms]=await Promise.all([tx.get(rr),tx.get(mr)]);
+    if(!rs.exists()||!ms.exists())return;
+    if(ms.data().role==="owner")throw new Error("Владелец не может покинуть сообщество — удалите его для всех");
+    tx.delete(mr);tx.update(rr,{memberCount:Math.max(0,Number(rs.data().memberCount||1)-1),updatedAt:f.F.serverTimestamp()});
+  });
+}
+async function deleteOnlineRoom(c) {
+  const f=await fbReady,uid=f&&f.auth.currentUser&&f.auth.currentUser.uid;
+  if(!uid)throw new Error("Сначала войдите в NEBULA");
+  const rr=roomDoc(f,c.id),own=await f.F.getDoc(roomMemberDoc(f,c.id,uid));
+  if(!own.exists()||own.data().role!=="owner")throw new Error("Удалить сообщество может только владелец");
+  while(true){
+    const snap=await f.F.getDocs(f.F.query(f.F.collection(f.db,"rooms",c.id,"members"),f.F.orderBy("joinedAt"),f.F.limit(400)));
+    if(snap.empty)break;
+    const batch=f.F.writeBatch(f.db);snap.docs.forEach(d=>batch.delete(d.ref));await batch.commit();
+    if(snap.size<400)break;
+  }
+  await f.F.deleteDoc(rr);
+}
+
+function roomIsSelf(c, m) { return !!m && (c && c.onlineRoom ? m.id === c.myUid : m.id === me.id);}
 function formatLastSeen(ts) {
   if (!ts) return "Был(а) недавно";
   const diff = Date.now() - ts;
@@ -1388,6 +1999,129 @@ function renderAvatar(el, userObj, fallbackName) {
   }
 }
 
+function profileMenuAction(key) {
+  if (key === "favorites") {
+    const id = "saved_" + me.id;
+    if (!chats[id]) chats[id] = { id, type: "saved", title: "Избранное", messages: [], updatedAt: Date.now() };
+    persistState(); openChatById(id); return;
+  }
+  if (key === "calls") { switchTab("calls"); return; }
+  if (key === "stars") { openNova(); return; }
+  if (key === "energy") {
+    me.energySave = !me.energySave; persistState();
+    document.body.classList.toggle("energy-save", !!me.energySave);
+    const el = $("energy-state"); if (el) el.textContent = me.energySave ? "Вкл." : "Выкл.";
+    toast(me.energySave ? "Энергосбережение включено" : "Энергосбережение выключено"); return;
+  }
+  openProfileSection(key);
+}
+function closeProfileSection() {
+  const page = $("profile-section-page");
+  if (page) page.classList.add("hidden");
+}
+function profileSettingExport() {
+  try {
+    const data = { app:"NEBULA", version:1, exportedAt:new Date().toISOString(), profile:me, chats:chats };
+    const blob = new Blob([JSON.stringify(data,null,2)], {type:"application/json"});
+    const url = URL.createObjectURL(blob), a=document.createElement("a");
+    a.href=url; a.download="nebula-backup-"+new Date().toISOString().slice(0,10)+".json";
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url),1500);
+    toast("Резервная копия подготовлена");
+  } catch(e) { toast("Не удалось создать резервную копию"); }
+}
+function profileFolderSave() {
+  const name = prompt("Название папки");
+  if (!name || !name.trim()) return;
+  me.chatFolders = Array.isArray(me.chatFolders) ? me.chatFolders : [];
+  if (me.chatFolders.some(f=>f.name.toLowerCase()===name.trim().toLowerCase())) return toast("Такая папка уже есть");
+  me.chatFolders.push({id:"folder_"+newId(),name:name.trim().slice(0,32),chatIds:[]});
+  persistState(); openProfileSection("folders");
+}
+function profileFolderToggle(fid,cid,checked) {
+  const f=(me.chatFolders||[]).find(x=>x.id===fid); if(!f) return;
+  f.chatIds=Array.isArray(f.chatIds)?f.chatIds:[];
+  f.chatIds=checked?[...new Set([...f.chatIds,cid])]:f.chatIds.filter(x=>x!==cid);
+  persistState();
+}
+function profileFolderDelete(fid) {
+  if(!confirm("Удалить папку? Сами чаты не будут удалены.")) return;
+  me.chatFolders=(me.chatFolders||[]).filter(f=>f.id!==fid); persistState(); openProfileSection("folders");
+}
+function profileFolderOpen(cid) {
+  const c=chats[cid]; if(!c) return toast("Чат не найден");
+  closeProfileSection(); openChatById(cid);
+}
+function profileStorageInfo() {
+  let chars=0;
+  try { for(let i=0;i<localStorage.length;i++){const k=localStorage.key(i)||"";if(k.startsWith("nb_")) chars+=(localStorage.getItem(k)||"").length;} } catch(e){}
+  return chars ? (chars/1024/1024).toFixed(2)+" МБ" : "Нет данных";
+}
+function profileDeviceInfo() {
+  const ua=navigator.userAgent||"";
+  const device=/iPhone/.test(ua)?"iPhone":/iPad/.test(ua)?"iPad":/Android/.test(ua)?"Android":/Mac/.test(ua)?"Mac":/Windows/.test(ua)?"Windows":"Браузер";
+  const browser=/CriOS/.test(ua)?"Chrome":/FxiOS/.test(ua)?"Firefox":/EdgiOS|Edg/.test(ua)?"Edge":/Safari/.test(ua)?"Safari":"встроенный браузер";
+  return {device,browser};
+}
+function openProfileSection(key) {
+  const titles = {
+    devices:"Устройства", folders:"Папки с чатами", gifts:"Моя коллекция подарков", notifications:"Уведомления и звуки",
+    privacy:"Конфиденциальность", data:"Данные и память", appearance:"Оформление",
+    language:"Язык", premium:"NEBULA Premium", business:"NEBULA для бизнеса",
+    gift:"Отправить подарок", help:"Помощь", faq:"Вопросы о NEBULA", features:"Возможности NEBULA"
+  };
+  const page=$("profile-section-page"), title=$("profile-section-title"), body=$("profile-section-body");
+  if(!page||!title||!body) return;
+  title.textContent=titles[key]||"Раздел NEBULA";
+  let html="";
+  if(key==="notifications") {
+    const permission=("Notification" in window)?Notification.permission:"unsupported";
+    const permissionText=permission==="granted"?"Разрешены":permission==="denied"?"Запрещены в настройках браузера":permission==="default"?"Ещё не запрошены":"Не поддерживаются";
+    const notifyChats=Object.values(chats||{}).filter(c=>c&&c.id&&c.type!=="saved").sort((a,b)=>(a.title||"").localeCompare(b.title||""));
+    html='<div style="font-weight:750;margin-bottom:10px">Общие настройки</div><label class="remember-row"><span>🔔 Уведомления о сообщениях</span><input type="checkbox" '+(me.notif!==false?'checked':'')+' onchange="setPref(\'notif\',this.checked)"></label><label class="remember-row"><span>🔊 Звуки уведомлений и звонков</span><input type="checkbox" '+(me.sound!==false?'checked':'')+' onchange="setPref(\'sound\',this.checked)"></label><div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 12px"><button type="button" class="btn btn-ghost" style="width:auto;flex:1" onclick="requestNotificationPermission()">Разрешить уведомления</button><button type="button" class="btn btn-ghost" style="width:auto;flex:1" onclick="testNotificationSound()">Тест звука</button></div><p style="color:var(--muted);font-size:12px;margin-bottom:10px">Разрешение устройства: <b>'+permissionText+'</b>.</p><div id="section-push-box" style="margin:10px 0 18px"></div><div style="font-weight:750;margin:8px 0">Отключение отдельных чатов</div><p style="color:var(--muted);font-size:12px;margin-bottom:10px">Отключённые чаты не будут присылать уведомления и звуки. Переписка продолжит работать.</p>'
+    html+=notifyChats.length?notifyChats.map(c=>'<label class="remember-row"><span style="min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc((c.peerId&&directory[c.peerId]&&directory[c.peerId].name)||c.title||"Чат")+'</span><input type="checkbox" '+(!c.muted?'checked':'')+' onchange="setChatNotifications('+ja(c.id)+',this.checked)"></label>').join(""):'<p style="color:var(--muted);font-size:13px;padding:8px 0">Пока нет чатов</p>';
+  } else if(key==="privacy") {
+    html='<div class="remember-row"><span>🔒 Скрыть телефон и email от других</span><input type="checkbox" '+(!!me.hideContact?'checked':'')+' onchange="setPref(\'hideContact\',this.checked)"></div><p style="color:var(--muted);font-size:13px;line-height:1.5">Скрытие контактных данных применяется к публичной карточке профиля. Не отправляйте другим пользователям пароли и коды подтверждения.</p>';
+  } else if(key==="appearance") {
+    html='<div id="section-theme-box"></div><div style="margin-top:18px"><b>Фон всех чатов</b><button type="button" class="btn btn-ghost" style="margin-top:10px" onclick="$(\'global-chat-bg-in\').click()">Выбрать общий фон</button><button type="button" class="btn btn-ghost" style="margin-top:8px" onclick="clearChatBackground(\'global\')">Сбросить общий фон</button></div><p style="color:var(--muted);font-size:12px;margin-top:12px">Фон отдельного чата меняется в настройках профиля этого чата.</p>';
+  } else if(key==="devices") {
+    const d=profileDeviceInfo();
+    html='<div style="font-size:26px;margin-bottom:8px">📱</div><b>Текущее устройство</b><p style="color:var(--muted);font-size:13px">'+esc(d.device)+' · '+esc(d.browser)+'</p><div class="remember-row"><span>Статус</span><b style="color:var(--ok)">Активно сейчас</b></div><p style="color:var(--muted);font-size:12px;line-height:1.5">NEBULA пока не ведёт серверный список активных сеансов, поэтому здесь отображается только это устройство. Управление удалёнными сеансами появится после подключения серверной системы устройств.</p>';
+  } else if(key==="folders") {
+    const folders=Array.isArray(me.chatFolders)?me.chatFolders:[];
+    const chatList=Object.values(chats||{}).filter(c=>c&&c.id&&c.type!=="saved").sort((a,b)=>(a.title||"").localeCompare(b.title||""));
+    html='<button type="button" class="btn btn-primary" onclick="profileFolderSave()">＋ Создать папку</button><p style="color:var(--muted);font-size:12px">Отметь чаты, которые должны входить в папку. Настройки сохраняются в этом аккаунте на устройстве.</p>';
+    if(!folders.length) html+='<p style="padding:18px;text-align:center;color:var(--muted)">Папок пока нет</p>';
+    folders.forEach(f=>{
+      html+='<div style="border:1px solid var(--border);border-radius:13px;padding:12px;margin:12px 0"><div style="display:flex;align-items:center;gap:8px"><b style="flex:1">🗂 '+esc(f.name)+'</b><button type="button" class="btn btn-ghost" style="width:auto;padding:7px 10px" onclick="profileFolderDelete('+ja(f.id)+')">Удалить</button></div>';
+      const selected=Array.isArray(f.chatIds)?f.chatIds:[];
+      html+=chatList.length?chatList.map(c=>'<label class="remember-row"><span>'+esc(c.title||"Чат")+'</span><input type="checkbox" '+(selected.includes(c.id)?'checked':'')+' onchange="profileFolderToggle('+ja(f.id)+','+ja(c.id)+',this.checked)"></label>').join(""):'<p style="color:var(--muted);font-size:12px">Нет чатов для добавления</p>';
+      html+='</div>';
+    });
+  } else if(key==="data") {
+    html='<div class="remember-row"><span>Объём локальных данных NEBULA</span><b>'+profileStorageInfo()+'</b></div><p style="color:var(--muted);font-size:12px;line-height:1.5">Резервная копия содержит профиль и локально сохранённые чаты. Храни её в безопасном месте: внутри файла могут быть личные сообщения.</p><button type="button" class="btn btn-primary" onclick="profileSettingExport()">⬇ Скачать резервную копию</button><p style="color:var(--muted);font-size:12px;margin-top:12px">Очистка данных и кэша пока отключена, чтобы случайно не удалить переписки.</p>';
+  } else if(key==="language") {
+    html='<div class="remember-row"><span>🇷🇺 Русский</span><b style="color:var(--ok)">Выбран</b></div><p style="color:var(--muted);font-size:13px">Сейчас интерфейс NEBULA доступен на русском языке. Переключатель появится, когда будут готовы переводы остальных языков.</p>';
+  } else if(key==="premium") {
+    html='<div style="font-size:30px;margin-bottom:8px">✦</div><b>NEBULA Premium</b><p style="color:var(--muted);font-size:13px;line-height:1.5">Платная подписка пока не подключена. Покупки и списания не выполняются.</p><div class="remember-row"><span>Расширенные темы и оформление</span><span>Скоро</span></div><div class="remember-row"><span>Дополнительные возможности профиля</span><span>Скоро</span></div>';
+  } else if(key==="gift") {
+    html='<div style="font-size:30px;margin-bottom:8px">🎁</div><b>NOVA Gifts</b><p style="color:var(--muted);font-size:13px;line-height:1.5">Каталог и отправка подарков будут включены после подготовки изображений подарков. Сейчас покупки подарков недоступны.</p><button type="button" class="btn btn-ghost" onclick="openNova()">⭐ Открыть NOVA Stars</button>';
+  } else if(key==="gifts") {
+    html='<div style="font-size:28px;margin-bottom:8px">🎁</div><b>Твоя коллекция NOVA</b><p style="color:var(--muted);font-size:12px;margin:6px 0 12px">Нажми на подарок, чтобы открыть его, отправить или выставить на продажу.</p><div id="own-profile-gifts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px"><div style="color:var(--muted);padding:12px">Загружаем коллекцию…</div></div><button type="button" class="btn btn-ghost" style="margin-top:12px" onclick="openNova();novaTab(&quot;gifts&quot;)">Открыть магазин и биржу подарков</button>';
+    setTimeout(novaLoadOwnProfileGifts,0);
+  } else if(key==="business") {
+    html='<div style="font-size:28px;margin-bottom:8px">💼</div><b>NEBULA для бизнеса</b><p style="color:var(--muted);font-size:13px;line-height:1.5">Бизнес-профили, инструменты команд и управление обращениями ещё не подключены. Действия и платежи в этом разделе не выполняются.</p>';
+  } else if(key==="help") {
+    html='<b>Поддержка NEBULA</b><p style="font-size:13px;line-height:1.6;color:var(--muted)">Нажми на пользователя, чтобы открыть его профиль прямо в NEBULA.</p><div style="display:grid;gap:10px;margin-top:14px"><button type="button" class="remember-row" onclick="openSupportUser(\'propavshiy\')" style="display:flex;align-items:center;gap:12px;text-align:left;width:100%;cursor:pointer"><span style="font-size:22px">👤</span><span style="flex:1"><b>@propavshiy</b><small style="display:block;color:var(--muted);margin-top:3px">Открыть профиль в NEBULA</small></span><span>›</span></button><button type="button" class="remember-row" onclick="openSupportUser(\'павелдуров\')" style="display:flex;align-items:center;gap:12px;text-align:left;width:100%;cursor:pointer"><span style="font-size:22px">👤</span><span style="flex:1"><b>@павелдуров</b><small style="display:block;color:var(--muted);margin-top:3px">Открыть профиль в NEBULA</small></span><span>›</span></button><a href="mailto:ibeketov32@gmail.com" class="remember-row" style="display:flex;align-items:center;gap:12px;text-decoration:none;color:inherit;cursor:pointer"><span style="font-size:22px">✉️</span><span style="flex:1;min-width:0"><b style="overflow-wrap:anywhere">ibeketov32@gmail.com</b><small style="display:block;color:var(--muted);margin-top:3px">Написать на почту</small></span><span>↗</span></a></div><p style="font-size:12px;color:var(--muted);margin-top:14px">Не отправляй никому пароли и коды подтверждения.</p>';
+  } else if(key==="faq") {
+    html='<b>Частые вопросы</b><details style="margin-top:12px"><summary>Как сохранить переписки?</summary><p style="font-size:13px;color:var(--muted)">Открой «Данные и память» и скачай резервную копию.</p></details><details style="margin-top:12px"><summary>Как изменить фон чата?</summary><p style="font-size:13px;color:var(--muted)">Открой нужный чат, затем его профиль и выбери изменение фона.</p></details><details style="margin-top:12px"><summary>Как получить NOVA Stars?</summary><p style="font-size:13px;color:var(--muted)">Бесплатные звёзды выдаются по промокодам.</p></details><details style="margin-top:12px"><summary>Почему не приходят уведомления?</summary><p style="font-size:13px;color:var(--muted)">Проверь разрешение уведомлений для сайта в настройках браузера и устройства.</p></details>';
+  } else if(key==="features") {
+    html='<b>Возможности NEBULA</b><div class="remember-row">💬 Личные и групповые переписки</div><div class="remember-row">📞 Аудио- и видеозвонки</div><div class="remember-row">🖼 Медиа, ссылки и файлы</div><div class="remember-row">🎨 Оформление и фоны чатов</div><div class="remember-row">⭐ NOVA Stars и промокоды</div><div class="remember-row">👤 Профиль, статус и обложка</div><p style="font-size:12px;color:var(--muted)">Список отражает функции интерфейса; некоторые возможности могут зависеть от подключения и разрешений устройства.</p>';
+  }
+  body.innerHTML=html;
+  page.classList.remove("hidden");
+  if(key==="appearance"&&$("theme-box")) $("section-theme-box").innerHTML=$("theme-box").innerHTML;
+  if(key==="notifications"&&$("push-box")) $("section-push-box").innerHTML=$("push-box").innerHTML;
+}
 function fillProfileForm() {
   if (!me) return;
   renderAvatar(document.getElementById("my-avatar-preview"), me, me.name); renderAvatar($("nav-av"), me, me.name);
@@ -1395,11 +2129,18 @@ function fillProfileForm() {
   document.getElementById("edit-name").value = me.name;
   document.getElementById("edit-user").value = me.username;
   document.getElementById("edit-bio").value = me.bio || "";
+  document.getElementById("edit-status").value = me.profileStatus || "";
+  document.getElementById("edit-location").value = me.location || "";
+  document.getElementById("edit-website").value = me.website || "";
+  const cover = $("my-cover-preview");
+  if (cover) cover.style.backgroundImage = me.cover ? "url('" + me.cover + "')" : "";
   document.getElementById("edit-contact").value = [...new Set([me.contactDisplay || me.id, me.phone && "+" + me.phone, me.email].filter(Boolean))].join(" · ");
   document.getElementById("set-notif").checked = me.notif !== false;
   document.getElementById("set-sound").checked = me.sound !== false;
   document.getElementById("set-hide").checked = !!me.hideContact;
   renderThemeUI(); renderPushUI(); renderMusicUI(); pinUI();
+  document.body.classList.toggle("energy-save", !!me.energySave);
+  if ($("energy-state")) $("energy-state").textContent = me.energySave ? "Вкл." : "Выкл.";
 }
 
 function uploadAvatar(e) {
@@ -1424,11 +2165,44 @@ function uploadAvatar(e) {
   reader.readAsDataURL(file);
 }
 
+function uploadProfileCover(e) {
+  const file = e.target.files && e.target.files[0];
+  if (!file || !me) return;
+  if (!/^image\//.test(file.type || "")) { toast("Выбери изображение"); return; }
+  if (file.size > 12 * 1024 * 1024) { toast("Обложка должна быть меньше 12 МБ"); e.target.value = ""; return; }
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const canvas = document.createElement("canvas");
+      const scale = Math.min(1, 1200 / img.width, 420 / img.height);
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      me.cover = canvas.toDataURL("image/jpeg", 0.68);
+      fillProfileForm();
+      saveProfile();
+      e.target.value = "";
+    };
+    img.onerror = () => toast("Не удалось открыть изображение");
+    img.src = ev.target.result;
+  };
+  reader.readAsDataURL(file);
+}
+
 async function saveProfile() {
   if (!me) return;
   const newName = document.getElementById("edit-name").value.trim() || me.name;
   const newUser = normUser(document.getElementById("edit-user").value) || me.username;
   const newBio = document.getElementById("edit-bio").value.trim();
+  const newStatus = document.getElementById("edit-status").value.trim().slice(0, 60);
+  const newLocation = document.getElementById("edit-location").value.trim().slice(0, 60);
+  const newWebsite = document.getElementById("edit-website").value.trim().slice(0, 160);
+  if (newWebsite && !/^https?:\/\//i.test(newWebsite)) {
+    document.getElementById("prof-msg").style.color = "var(--danger)";
+    document.getElementById("prof-msg").textContent = "Ссылка должна начинаться с https:// или http://";
+    return;
+  }
 
   if (Object.values(directory).some(u => u.id !== me.id && u.username === newUser)) {
     document.getElementById("prof-msg").style.color = "var(--danger)";
@@ -1439,6 +2213,9 @@ async function saveProfile() {
   me.name = newName;
   me.username = newUser;
   me.bio = newBio;
+  me.profileStatus = newStatus;
+  me.location = newLocation;
+  me.website = newWebsite;
   me.lastSeen = Date.now();
   directory[me.id] = pubUser();
   persistState();
@@ -1566,6 +2343,16 @@ function renderHome() {
   });
 }
 
+async function openSupportUser(username) {
+  if (!me) return toast("Сначала войди в NEBULA");
+  const clean = normUser(username);
+  try { await syncDirectory(); } catch (e) {}
+  const peer = Object.values(directory || {}).find(u => u && u.id !== me.id && normUser(u.username) === clean);
+  if (!peer) return toast("Пользователь не найден в NEBULA");
+  closeProfileSection();
+  await openDmWith(peer.id);
+  openPeerModal();
+}
 function openDmWith(peerId) {
   const peer = directory[peerId];
   if (!peer || !me) return;
@@ -1575,7 +2362,7 @@ function openDmWith(peerId) {
     persistState();
   }
   document.getElementById("search-input").value = "";
-  openChatById(topic);
+  return openChatById(topic);
 }
 
 function openRoomModal() {
@@ -1584,16 +2371,14 @@ function openRoomModal() {
 }
 
 async function joinRoom() {
-  const code = document.getElementById("room-code-input").value.trim();
+  const code = document.getElementById("room-code-input").value.trim().toLowerCase();
   if (!code) return;
-  if (code.length < 6) return toast("Код комнаты — минимум 6 символов");
-  const topic = await roomTopic(code);
-  if (!chats[topic]) {
-    chats[topic] = { id: topic, type: "room", code: code.toLowerCase(), title: "Комната: " + code.toUpperCase(), messages: [], updatedAt: Date.now() };
-    persistState();
-  }
-  document.getElementById("modal-room").classList.add("hidden");
-  openChatById(topic);
+  if (code.length < 6) return toast("Код сообщества — минимум 6 символов");
+  try {
+    const c = await joinOnlineRoom(code);
+    document.getElementById("modal-room").classList.add("hidden");
+    await openChatById(c.id);
+  } catch(e) { toast((e&&e.message)||"Не удалось вступить в сообщество"); }
 }
 
 async function openChatById(id) {
@@ -1605,13 +2390,14 @@ async function openChatById(id) {
   document.getElementById("screen-profile").classList.add("hidden");
   $("screen-video").classList.add("hidden"); leaveVideoTab();
   document.getElementById("screen-chat").classList.remove("hidden");
+  applyChatBackground();
   $("screen-contacts").classList.add("hidden"); $("screen-calls").classList.add("hidden");
 
   editingId = null; $("chat-search").classList.add("hidden"); $("chat-q").value = ""; $("emoji-panel").classList.add("hidden");
-  const c = activeChat; c.unread = 0; c.loading = true; updateBadges();
+  const c = activeChat; if(c.type==="room"&&c.onlineRoom){try{await refreshRoomFromServer(c);}catch(e){toast((e&&e.message)||"Не удалось загрузить сообщество");}} c.unread = 0; c.loading = true; updateBadges();
   replyTo = null; renderReplyBar(); discardVoice(); $("msg-input").value = c.draft || ""; syncComposer();
   updateChatHeader();
-  document.querySelector(".composer").classList.toggle("hidden", !!(c.channel && c.owner && c.owner !== me.id));
+  document.querySelector(".composer").classList.toggle("hidden", !!(c.channel && !roomIsManager(c)));
   renderMessages();
   await pullChatMessages(c);
   c.loading = false;
@@ -1637,19 +2423,66 @@ function updateChatHeader() {
     stEl.textContent = activeChat.type === "saved" ? "Заметки для себя" : (activeChat.channel ? "Канал" : "Группа");
     stEl.style.color = "var(--muted)";
   }
-  renderAvatar(document.getElementById("chat-peer-av"), activeChat.type === "saved" ? { color: "#2b95e0", name: "★" } : (peer || { color: "#6366f1", name: title }), activeChat.type === "saved" ? "★" : title);
+  renderAvatar(document.getElementById("chat-peer-av"), activeChat.type === "saved" ? { color: "#2b95e0", name: "★" } : (peer || { color: "#6366f1", name: title, avatar: activeChat.avatar }), activeChat.type === "saved" ? "★" : title);
   const tl = TTLS.find(t => t[0] === (activeChat.ttl || 0));
   if (tl && tl[0]) stEl.textContent += " · ⏱ " + tl[1];
+  const room = activeChat.type === "room";
   $("call-a").style.display = $("call-v").style.display = activeChat.peerId ? "" : "none";
+  if (room) stEl.textContent = (activeChat.channel ? "Канал" : "Группа") + " · " + Number(activeChat.memberCount || roomMemberList(activeChat).length) + (activeChat.channel ? " подписчиков" : " участников");
   if ((typingUntil[activeChat.id] || 0) > Date.now()) { stEl.textContent = "печатает…"; stEl.style.color = "var(--accent)"; }
 }
 
+function applyChatBackground() {
+  const box = $("msgs-box");
+  if (!box) return;
+  const src = activeChat && activeChat.chatBackground ? activeChat.chatBackground : (me && me.chatBackground ? me.chatBackground : "");
+  box.style.setProperty("background-image", src ? `linear-gradient(rgba(0,0,0,.24), rgba(0,0,0,.24)), url("${src}")` : "none", "important");
+  box.style.setProperty("background-size", src ? "cover" : "auto", "important");
+  box.style.setProperty("background-position", src ? "center" : "initial", "important");
+  box.style.setProperty("background-repeat", src ? "no-repeat" : "repeat", "important");
+}
+function setChatBackground(scope, input) {
+  const file = input && input.files && input.files[0];
+  if (input) input.value = "";
+  if (!file || !file.type.startsWith("image/")) return;
+  if (file.size > 12 * 1024 * 1024) return toast("Выбери изображение до 12 МБ");
+  const reader = new FileReader();
+  reader.onload = ev => {
+    const img = new Image();
+    img.onload = () => {
+      const scale = Math.min(1, 1600 / Math.max(img.width, img.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(img.width * scale));
+      canvas.height = Math.max(1, Math.round(img.height * scale));
+      canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+      const data = canvas.toDataURL("image/jpeg", .78);
+      if (scope === "global") me.chatBackground = data;
+      else { if (!activeChat) return toast("Сначала открой чат"); activeChat.chatBackground = data; }
+      persistState(); applyChatBackground();
+      toast(scope === "global" ? "Общий фон сохранён ✓" : "Фон этого чата сохранён ✓");
+    };
+    img.onerror = () => toast("Не удалось открыть это изображение");
+    img.src = ev.target.result;
+  };
+  reader.onerror = () => toast("Не удалось прочитать изображение");
+  reader.readAsDataURL(file);
+}
+function clearChatBackground(scope) {
+  if (scope === "global") { if (me) delete me.chatBackground; }
+  else if (activeChat) delete activeChat.chatBackground;
+  persistState(); applyChatBackground();
+  toast(scope === "global" ? "Общий фон сброшен" : "Фон чата сброшен");
+}
+
 function openPeerModal() {
+  if (activeChat && activeChat.type === "room") { openRoomInfo(); return; }
   if (!activeChat || !activeChat.peerId) return;
   const peer = directory[activeChat.peerId];
   if (!peer) return;
   { const mm = $("mp-music"); mm.innerHTML = peer.music ? `<div style="font-size:13px;margin-bottom:6px;text-align:left">🎵 ${esc(peer.music.title)}</div><audio id="mp-audio" controls style="width:100%"></audio>` : ""; if (peer.music) musicSrc(peer).then(u => { const a = $("mp-audio"); if (a && u) a.src = u; }); }
   renderAvatar(document.getElementById("mp-av"), peer, peer.name);
+  const peerCover = $("mp-cover");
+  if (peerCover) peerCover.style.backgroundImage = peer.cover ? "url('" + peer.cover + "')" : "";
   document.getElementById("mp-name").textContent = peer.name;
   document.getElementById("mp-user").textContent = "@" + peer.username;
   const on = isOnline(peer.lastSeen);
@@ -1657,9 +2490,86 @@ function openPeerModal() {
   st.textContent = formatLastSeen(peer.lastSeen);
   st.style.color = on ? "var(--ok)" : "var(--muted)";
   document.getElementById("mp-bio").textContent = peer.bio || "Нет описания";
+  const mpStatus = $("mp-profile-status");
+  if (mpStatus) { mpStatus.textContent = peer.profileStatus || ""; mpStatus.style.display = peer.profileStatus ? "inline-flex" : "none"; }
+  const mpInfo = $("mp-profile-info");
+  if (mpInfo) mpInfo.innerHTML = [peer.location ? "📍 " + esc(peer.location) : "", peer.website ? "🔗 <a href=\"" + esc(peer.website) + "\" target=\"_blank\" rel=\"noopener noreferrer\" style=\"color:var(--accent)\">" + esc(peer.website.replace(/^https?:\/\//i, "")) + "</a>" : ""].filter(Boolean).join("<br>");
   document.getElementById("mp-contact").textContent = peer.hideContact ? "🔒 Скрыт пользователем" : shownNum(peer);
   $("mp-block").textContent = isBlocked(peer.id) ? "Разблокировать" : "Заблокировать пользователя";
   document.getElementById("modal-peer").classList.remove("hidden");
+  peerProfileTab("gifts");
+}
+let peerProfileCurrentTab = "gifts";
+async function peerProfileTab(tab) {
+  const peer = activeChat && activeChat.peerId && directory[activeChat.peerId];
+  if (!peer) return;
+  peerProfileCurrentTab = tab;
+  ["gifts", "media", "links"].forEach(t => {
+    const b = $("mp-tab-" + t);
+    if (b) b.classList.toggle("active", t === tab);
+  });
+  const box = $("mp-profile-content");
+  if (tab === "gifts") {
+    box.innerHTML='<div style="color:var(--muted);text-align:center;padding:12px">Загружаем коллекцию…</div>';
+    try {
+      const result=await novaApi("/profile/gifts?userId="+encodeURIComponent(peer.uid||""));
+      const gifts=Array.isArray(result.gifts)?result.gifts:[];
+      const hiddenIds=new Set((Array.isArray(peer.hiddenGiftIds)?peer.hiddenGiftIds:[]).map(String));
+      const visible=gifts.filter(g=>!(g.hidden||g.hidden_from_profile)&&!hiddenIds.has(String(g.gift_id)));
+      box.innerHTML=visible.length?'<div class="nova-public-gifts-grid">'+visible.map(g=>{
+        const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
+        const anonymous=!!(g.anonymous||g.is_anonymous||g.gift_anonymous);
+        const senderUser=directory&&(directory[g.sender_id||g.senderId]);
+      const sender=anonymous?"Анонимный подарок":(g.sender_name||g.senderName||g.fromName||g.sender?.name||g.from?.name||senderUser?.name||senderUser?.username||"");
+        const senderLine=sender?'<div class="nova-profile-gift-sender">'+(anonymous?"🎭 ":"Подарил: ")+esc(sender)+'</div>':'';
+        return '<div class="nova-public-gift-card"><div class="nova-profile-gift-art">'+novaGift2DMarkup(g.gift_id,item.name||g.name,item.icon||"","profile-gift-model")+'</div><b>'+esc(g.name||item.name||g.gift_id)+'</b>'+senderLine+'<small>×'+Math.max(1,Number(g.quantity||1))+'</small></div>';
+      }).join("")+'</div>':'<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">В этой коллекции пока нет подарков.</div>';
+    } catch(e) { box.innerHTML='<div style="text-align:center;color:var(--muted);padding:14px">'+esc(e.message||"Не удалось загрузить подарки")+'</div>'; }
+    return;
+  }
+  if (tab === "links") {
+    const found = [];
+    const add = (value, label) => {
+      const raw = typeof value === "string" ? value : value && (value.url || value.href || value.link);
+      if (!raw) return;
+      const match = String(raw).match(/https?:\/\/[^\s<>"']+/i);
+      if (!match) return;
+      const url = match[0].replace(/[),.!?]+$/, "");
+      if (!found.some(x => x.url === url)) found.push({ url, label: label || (value && value.title) || url });
+    };
+    (Array.isArray(peer.links) ? peer.links : []).forEach(x => add(x));
+    if (activeChat) activeChat.messages.forEach(m => { if (m.text) { const matches = String(m.text).match(/https?:\/\/[^\s<>"']+/ig) || []; matches.forEach(u => add(u)); } });
+    box.innerHTML = found.length ? found.map(x => `<a href="${esc(x.url)}" target="_blank" rel="noopener noreferrer" style="display:block;padding:10px;border-bottom:1px solid var(--border);color:var(--accent);overflow-wrap:anywhere">${esc(x.label)}</a>`).join("") : '<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">Ссылок пока нет.</div>';
+    return;
+  }
+  const files = activeChat ? activeChat.messages.filter(m => m.kind === "file" && m.file && !m.file.vanish && !m.gone) : [];
+  if (!files.length) { box.innerHTML = '<div style="text-align:center;color:var(--muted);font-size:13px;padding:14px">Общих медиафайлов пока нет.</div>'; return; }
+  box.innerHTML = '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px" id="mp-media-grid"></div>';
+  const grid = $("mp-media-grid");
+  for (const m of files.slice().reverse()) {
+    if (!grid || !document.getElementById("modal-peer") || document.getElementById("modal-peer").classList.contains("hidden")) break;
+    const tile = document.createElement("div");
+    tile.style.cssText = "min-width:0;background:var(--surface-2);border:1px solid var(--border);border-radius:12px;overflow:hidden;padding:7px";
+    const name = document.createElement("div");
+    name.textContent = m.file.name || "Файл";
+    name.style.cssText = "font-size:11px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:5px";
+    const preview = document.createElement("div");
+    preview.style.cssText = "height:104px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:8px;background:#090a0f;color:var(--muted);font-size:25px";
+    preview.textContent = "📎";
+    tile.append(preview, name); grid.appendChild(tile);
+    try {
+      const url = await loadMedia(m.file);
+      if (!grid.isConnected) break;
+      const type = m.file.type || "";
+      if (type.startsWith("image/")) {
+        const img = document.createElement("img"); img.src = url; img.alt = m.file.name || "Изображение"; img.style.cssText = "width:100%;height:104px;object-fit:cover";
+        preview.replaceChildren(img);
+      } else if (type.startsWith("video/")) {
+        const v = document.createElement("video"); v.src = url; v.muted = true; v.playsInline = true; v.preload = "metadata"; v.style.cssText = "width:100%;height:104px;object-fit:cover";
+        preview.replaceChildren(v);
+      } else preview.textContent = "📄";
+    } catch (_) { preview.textContent = "Недоступно"; }
+  }
 }
 
 /* ===== NEBULA v31: E2E, статусы, правка, файлы, звонки ===== */
@@ -1724,7 +2634,7 @@ async function refreshPeer(id, force) {
 }
 // ---- отправка ----
 async function pushOut(c, inner, hdr) {
-  if (c.type === "saved") return true; // Избранное — только на устройстве
+  if (c.type === "saved" || (c.type === "room" && !c.onlineRoom)) return true; // Избранное и локальные комнаты хранятся на устройстве
   hdr = hdr || { id: newId(), fromId: me.id, fromName: me.name, ts: Date.now() };
   if (c.peerId) await refreshPeer(c.peerId);
   let e; try { e = await seal(c, inner); } catch (x) { e = null; }
@@ -1740,14 +2650,14 @@ async function pushOut(c, inner, hdr) {
   return true;
 }
 async function sendBody(body, chat) {
-  const c = chat || activeChat; if (!c) return;
+  const c = chat || activeChat; if (!c) return false;
   const inner = { op: "m", ...body, ttl: c.ttl || 0, reply: (c === activeChat && replyTo) || undefined };
   if (c === activeChat) { replyTo = null; renderReplyBar(); }
   const hdr = { id: newId(), fromId: me.id, fromName: me.name, ts: Date.now() };
   const { op, ...rest } = inner;
   const row = { ...hdr, ...rest }; c.messages.push(row); c.updatedAt = hdr.ts; persistState(); if (c === activeChat) renderMessages();
-  if (!(await pushOut(c, inner, hdr))) { c.messages = c.messages.filter(x => x.id !== hdr.id); persistState(); if (c === activeChat) renderMessages(); }
-  else { row.sent = 1; persistState(); if (activeChat === c) renderMessages(); }
+  if (!(await pushOut(c, inner, hdr))) { c.messages = c.messages.filter(x => x.id !== hdr.id); persistState(); if (c === activeChat) renderMessages(); return false; }
+  row.sent = 1; persistState(); if (activeChat === c) renderMessages(); return true;
 }
 async function sendMsg() {
   if (!activeChat || !me) return;
@@ -1786,7 +2696,7 @@ async function ingest(c, m) {
   if (d.op === "react") { const t = c.messages.find(x => x.id === d.mid); if (t) toggleReact(t, d.e, m.fromId); return true; }
   if (d.op === "read") { c.messages.forEach(t => { if (t.fromId === me.id && d.ids.includes(t.id)) t.read = 1; }); return true; }
   if (d.op !== "m" || c.messages.some(t => t.id === m.id)) return false;
-  if (c.channel && c.owner && m.fromId !== c.owner) return false;
+  if (c.channel && c.owner && m.fromId !== c.owner && !(c.admins || []).includes(m.fromId)) return false;
   if (d.ttl && m.ts + d.ttl * 1000 < Date.now()) return false;
   const { op, ...rest } = d;
   c.messages.push({ id: m.id, fromId: m.fromId, fromName: m.fromName, ts: m.ts, ...rest });
@@ -1814,7 +2724,7 @@ function ackRead(c) {
   pushOut(c, { op: "read", ids });
 }
 async function pullChatMessages(c) {
-  if (!c || c.type === "saved") return;
+  if (!c || c.type === "saved" || (c.type === "room" && !c.onlineRoom)) return;
   let ch = false;
   for (const p of await fetchPackets(c.id, "8760h")) if (p && p.type === "msg") ch = (await ingest(c, p.msg)) || ch;
   afterIngest(c, ch);
@@ -1837,7 +2747,7 @@ async function pullInbox() {
 const roomSubs = {};
 function stopLive() { if (es) { es.close(); es = null; } Object.keys(roomSubs).forEach(k => { roomSubs[k].close(); delete roomSubs[k]; }); }
 function ensureRoomSubs() {
-  for (const c of Object.values(chats)) if (c.type === "room" && !roomSubs[c.id]) {
+  for (const c of Object.values(chats)) if (c.type === "room" && c.onlineRoom && !roomSubs[c.id]) {
     roomSubs[c.id] = liveTopic(c.id, async p => { const cc = chats[c.id]; if (cc && p && p.type === "msg" && await ingest(cc, p.msg)) afterIngest(cc, true); });
   }
 }
@@ -1859,7 +2769,7 @@ async function syncAll(announce = false) {
   }
   await pullInbox();
   ensureRoomSubs();
-  for (const c of Object.values(chats)) if (c.type === "room") await pullChatMessages(c);
+  for (const c of Object.values(chats)) if (c.type === "room" && c.onlineRoom) await pullChatMessages(c);
   Object.values(chats).forEach(c => afterIngest(c, false));
   if (!activeChat && !$("screen-home").classList.contains("hidden")) renderHome();
 }
@@ -1867,6 +2777,7 @@ async function syncAll(announce = false) {
 // ---- отображение ----
 function renderMessages() {
   if (!activeChat) return;
+  applyChatBackground();
   renderPinBar();
   const box = $("msgs-box"), q = ($("chat-q").value || "").trim().toLowerCase();
   const list = activeChat.messages.filter(m => !q || (m.text || "").toLowerCase().includes(q) || (m.file && m.file.name.toLowerCase().includes(q)));
@@ -1874,37 +2785,75 @@ function renderMessages() {
   const forced = box.dataset.cid !== activeChat.id; box.dataset.cid = activeChat.id;
   const near = forced || box.scrollHeight - box.scrollTop - box.clientHeight < 140;
   const first = !shownMap[activeChat.id], sh = shownMap[activeChat.id] = shownMap[activeChat.id] || new Set();
+  let lastDay = "";
+  const todayKey = new Date().toDateString();
+  const yesterday = new Date(); yesterday.setDate(yesterday.getDate() - 1);
+  const yesterdayKey = yesterday.toDateString();
   const html = list.map(m => {
     const isMe = m.fromId === me.id, d = new Date(m.ts);
+    const dayKey = d.toDateString();
+    const dayLabel = dayKey === todayKey ? "Сегодня" : dayKey === yesterdayKey ? "Вчера" : new Intl.DateTimeFormat("ru-RU", { day: "numeric", month: "long", year: d.getFullYear() === new Date().getFullYear() ? undefined : "numeric" }).format(d);
+    const dayDivider = dayKey !== lastDay ? `<div class="msg-day"><span>${esc(dayLabel)}</span></div>` : "";
+    lastDay = dayKey;
     const time = String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0");
     let body;
     if (m.kind === "sticker") body = `<div style="font-size:64px;line-height:1.1">${esc(m.text)}</div>`;
+    else if (m.kind === "gift") body = novaGiftMessageMarkup(m,isMe);
     else if (m.kind === "geo" && m.geo) { const la = +m.geo.lat, lo = +m.geo.lng; body = `<a href="https://www.openstreetmap.org/?mlat=${la}&mlon=${lo}#map=16/${la}/${lo}" target="_blank" rel="noopener" style="color:inherit">📍 Геолокация<br><small>${la.toFixed(5)}, ${lo.toFixed(5)}</small></a>`; }
     else if (m.kind === "file" && m.file && m.file.vanish) body = m.gone ? `<div class="van-gone">🔥 ${isMe ? "Просмотрено" : "Исчезло"}</div>` : `<div class="media" data-mid="${esc(m.id)}">⏳</div>`;
     else if (m.kind === "file" && m.file) body = `<div class="media" data-mid="${esc(m.id)}">⏳ ${esc(m.file.name)}</div>`;
     else if (m.kind === "poll" && m.poll) { const v = m.votes || {}, tot = Object.keys(v).length, mv = v[me.id]; body = `<div><b>📊 ${esc(m.poll.q)}</b>${m.poll.opts.map((o, i) => { const n = Object.values(v).filter(x => x === i).length, pc = tot ? Math.round(n * 100 / tot) : 0; return `<button type="button" class="pollopt" onclick="votePoll(${ja(m.id)},${i})"><i style="width:${pc}%"></i><span>${mv === i ? "✓ " : ""}${esc(o)} — ${n}</span></button>`; }).join("")}<div style="font-size:11px;opacity:.7;margin-top:6px">${tot} голос(ов)</div></div>`; }
     else body = `<div>${fmt(m.text)}</div>`;
     const st = isMe ? (m.read ? ` <span class="rd" title="Прочитано">✓✓</span>` : (m.sent || Date.now() - m.ts > 20000 ? ` <span title="Отправлено">✓</span>` : " 🕓")) : "";
-    return `<div class="msg ${isMe ? "me" : "them"} ${m.kind === "sticker" ? "stk" : ""} ${m.file && m.file.circle ? "circ" : ""} ${!first && !sh.has(m.id) ? "new" : ""}" data-id="${esc(m.id)}">
+    return `${dayDivider}<div class="msg ${isMe ? "me" : "them"} ${m.kind === "sticker" ? "stk" : ""} ${m.kind === "gift" ? "gift-msg" : ""} ${m.file && m.file.circle ? "circ" : ""} ${!first && !sh.has(m.id) ? "new" : ""}" data-id="${esc(m.id)}">
       ${!isMe && activeChat.type === "room" ? `<div class="msg-sender">${esc(m.fromName || "Участник")}${devB(m.fromId)}</div>` : ""}
-      ${m.reply ? `<div class="quote"><b>${esc(m.reply.name)}</b><br>${esc(m.reply.text)}</div>` : ""}
+      ${m.reply ? `<div class="quote reply-quote" data-reply-id="${esc(m.reply.id || "")}"><b>${esc(m.reply.name)}</b><br>${esc(m.reply.text)}</div>` : ""}
       ${m.fwd ? `<div class="quote">↪️ Переслано от <b>${esc(m.fwd)}</b></div>` : ""}
       ${body}
-      ${m.reacts && Object.values(m.reacts).some(u => u.length) ? `<div class="reacts">${Object.entries(m.reacts).filter(([, u]) => u.length).map(([e, u]) => `<span class="rc ${u.includes(me.id) ? "mine" : ""}">${e} ${u.length}</span>`).join("")}</div>` : ""}
+      ${m.reacts && Object.values(m.reacts).some(u => u.length) ? `<div class="reacts">${Object.entries(m.reacts).filter(([, u]) => u.length).map(([e, u]) => `<button type="button" class="rc ${u.includes(me.id) ? "mine" : ""}" data-reaction="${esc(e)}" aria-label="Реакция ${esc(e)}">${e} ${u.length}</button>`).join("")}</div>` : ""}
       <div class="msg-foot">${m.ttl ? "⏱ " : ""}${m.edited ? "изм. " : ""}${time}${st}</div></div>`;
   }).join("");
   const key = html.replace(/ new" data-id/g, '" data-id');
   list.forEach(m => sh.add(m.id));
   if (!forced && box._k === key) return;
-  box._k = key; box.innerHTML = html;
+  box._k = key; box.innerHTML = html; 
   if (near) {
     if (forced) { box.style.scrollBehavior = "auto"; box.scrollTop = box.scrollHeight; }
     else box.scrollTo({ top: box.scrollHeight, behavior: "smooth" });
   }
   hydrateMedia();
+  list.filter(m=>m.kind==="gift"&&m.fromId!==me.id&&Date.now()-m.ts<20000).forEach(m=>{if(!novaGiftFxSeen.has(m.id)){novaGiftFxSeen.add(m.id);const gift=novaGiftCatalog.find(g=>g.gift_id===m.giftId)||{};novaGiftFly(m.giftId,m.giftName||gift.name||"Подарок NEBULA",m.giftIcon||gift.icon||"🎁","Вам отправили подарок");}});
 }
-$("msgs-box").onclick = e => { const el = e.target.closest(".msg"); if (el && !e.target.closest("a,audio,video,.pollopt")) msgMenu(el.dataset.id); };
+$("msgs-box").onclick = e => {
+  const reaction = e.target.closest("[data-reaction]");
+  if (reaction) { e.stopPropagation(); const msg = e.target.closest(".msg"); if (msg && activeChat) react(activeChat, msg.dataset.id, reaction.dataset.reaction); return; }
+  const quote = e.target.closest("[data-reply-id]");
+  if (quote) { e.stopPropagation(); const target = document.querySelector('.msg[data-id="' + CSS.escape(quote.dataset.replyId) + '"]'); if (target) target.scrollIntoView({ behavior: "smooth", block: "center" }); else toast("Исходное сообщение уже недоступно"); return; }
+  const el = e.target.closest(".msg"); if (el && !e.target.closest("a,audio,video,.pollopt")) msgMenu(el.dataset.id);
+};
 $("msgs-box").oncontextmenu = e => { const el = e.target.closest(".msg"); if (el) { e.preventDefault(); msgMenu(el.dataset.id); } };
+let msgSwipeStart = null;
+$("msgs-box").addEventListener("touchstart", e => {
+  const el = e.target.closest(".msg");
+  if (!el || e.target.closest("a,button,input,audio,video,.pollopt,[data-reply-id]")) { msgSwipeStart = null; return; }
+  const t = e.touches[0];
+  msgSwipeStart = { id: el.dataset.id, x: t.clientX, y: t.clientY, el };
+}, { passive: true });
+$("msgs-box").addEventListener("touchend", e => {
+  if (!msgSwipeStart) return;
+  const start = msgSwipeStart; msgSwipeStart = null;
+  const t = e.changedTouches[0], dx = t.clientX - start.x, dy = t.clientY - start.y;
+  if (Math.abs(dx) < 68 || Math.abs(dx) < Math.abs(dy) * 1.45) return;
+  const c = activeChat, m = c && c.messages.find(x => x.id === start.id);
+  if (!m) return;
+  replyTo = { id: m.id, name: m.fromId === me.id ? "Вы" : (m.fromName || "Участник"), text: preview(m).slice(0, 80) };
+  renderReplyBar(); $("msg-input").focus();
+  start.el.classList.remove("reply-swipe");
+  void start.el.offsetWidth;
+  start.el.classList.add("reply-swipe");
+  setTimeout(() => start.el && start.el.classList.remove("reply-swipe"), 420);
+}, { passive: true });
+
 
 const idb = (() => {
   let p; const open = () => p = p || new Promise((res, rej) => { const r = indexedDB.open("nebula_files", 1); r.onupgradeneeded = () => r.result.createObjectStore("f"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
@@ -1986,7 +2935,7 @@ function msgMenu(id) {
   ["👍", "❤️", "😂", "🔥", "😮", "😢"].forEach(e => { const sp = document.createElement("span"); sp.textContent = e; sp.style.cursor = "pointer"; sp.onclick = () => { $("modal-sheet").classList.add("hidden"); react(c, id, e); }; row.appendChild(sp); });
   $("sheet-body").prepend(row);
 }
-function chatMenu() {
+function openChatSettings() {
   const c = activeChat; if (!c) return;
   const i = TTLS.findIndex(t => t[0] === (c.ttl || 0)), nx = TTLS[(i + 1) % TTLS.length];
   sheet([...roomItems(c),
@@ -1999,6 +2948,7 @@ function chatMenu() {
     ["⏱ Исчезающие сообщения: " + TTLS[i][1] + " (сменить на: " + nx[1] + ")", () => { c.ttl = nx[0]; persistState(); updateChatHeader(); toast("Исчезающие сообщения: " + nx[1]); }]
   ]);
 }
+function chatMenu(){ openChatSettings(); }
 const EMO = "😀😂🥹😍😎🤔😢😡👍👎🙏👏🔥❤️🎉✨🚀🌙⭐😴🤝👀💯".match(/\p{Extended_Pictographic}\uFE0F?/gu);
 const STK = ["🪐", "🚀", "👽", "🛸", "☄️", "🌌", "🌠", "🧑‍🚀", "🫶", "😹", "🥳", "💫"];
 function togglePanel() {
@@ -2010,7 +2960,44 @@ function addEmoji(e) { $("msg-input").value += e; syncComposer(); $("msg-input")
 function sendSticker(e) { $("emoji-panel").classList.add("hidden"); sendBody({ kind: "sticker", text: e }); }
 
 // ---- файлы, голос, геолокация ----
-function attachMenu() { sheet([["🖼 Фото, видео, GIF, документ", () => $("file-in").click()], ["🔥 Исчезающее фото/видео", vanishMenu], ["📊 Опрос", pollForm], ["📍 Геолокация", sendGeo]]); }
+function attachMenu() { sheet([["🎁 Отправить подарок", openNovaGiftPicker], ["🖼 Фото, видео, GIF, документ", () => $("file-in").click()], ["🔥 Исчезающее фото/видео", vanishMenu], ["📊 Опрос", pollForm], ["📍 Геолокация", sendGeo]]); }
+const NOVA_COMET_SVG = "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"-75 -40 630 420\" role=\"img\" aria-label=\"Космические кометы\"><defs><linearGradient id=\"nf\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#fff5a8\"/><stop offset=\".48\" stop-color=\"#ffb52e\"/><stop offset=\"1\" stop-color=\"#ff542d\"/></linearGradient><linearGradient id=\"nh\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"1\"><stop stop-color=\"#e4dcff\"/><stop offset=\".55\" stop-color=\"#9d8be8\"/><stop offset=\"1\" stop-color=\"#5944a8\"/></linearGradient><linearGradient id=\"ny\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\"><stop stop-color=\"#fffbd0\"/><stop offset=\"1\" stop-color=\"#ffd84d\"/></linearGradient></defs><g stroke=\"#40266f\" stroke-width=\"5\" stroke-linejoin=\"round\"><g transform=\"translate(280 12) rotate(9)\"><path fill=\"url(#nf)\" d=\"M-25 45 Q20 10 92 33 Q165 58 246 154 Q164 119 117 117 Q38 119 -25 78Z\"/><path fill=\"url(#ny)\" stroke=\"none\" d=\"M-15 58 Q42 28 91 56 Q142 82 190 130 Q122 101 81 105 Q28 100 -15 76Z\"/><path fill=\"url(#nh)\" d=\"M-87 5 Q-53 -35 -10 -12 Q28 7 15 62 Q4 112 -43 105 Q-91 96 -98 52 Q-103 25 -87 5Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" d=\"M-68 20q10 -22 27 -25\"/><ellipse cx=\"-7\" cy=\"33\" rx=\"8\" ry=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-57\" cy=\"65\" r=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-24\" cy=\"79\" r=\"4\" fill=\"#8d7bd4\"/></g><g transform=\"translate(40 122) rotate(13)\"><path fill=\"url(#nf)\" d=\"M-15 48 Q42 0 120 29 Q196 58 279 150 Q202 119 148 123 Q59 128 -15 83Z\"/><path fill=\"url(#ny)\" stroke=\"none\" d=\"M-7 58 Q48 26 111 53 Q169 77 218 129 Q149 101 103 107 Q41 103 -7 78Z\"/><path fill=\"url(#nh)\" d=\"M-80 2 Q-43 -36 -5 -11 Q31 13 13 66 Q-2 112 -48 102 Q-91 92 -94 51 Q-96 23 -80 2Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" d=\"M-63 20q10 -22 27 -25\"/><ellipse cx=\"-8\" cy=\"37\" rx=\"9\" ry=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-59\" cy=\"66\" r=\"6\" fill=\"#8d7bd4\"/><circle cx=\"-27\" cy=\"80\" r=\"4\" fill=\"#8d7bd4\"/></g><g transform=\"translate(180 226) rotate(9) scale(.83)\"><path fill=\"url(#nf)\" d=\"M-20 46 Q36 2 113 31 Q187 59 274 150 Q195 119 143 122 Q53 126 -20 81Z\"/><path fill=\"url(#ny)\" stroke=\"none\" d=\"M-10 57 Q48 25 109 53 Q168 78 217 128 Q148 102 101 106 Q39 101 -10 77Z\"/><path fill=\"url(#nh)\" d=\"M-82 1 Q-46 -36 -7 -12 Q30 12 13 66 Q-2 111 -49 102 Q-92 92 -96 50 Q-98 23 -82 1Z\"/><path fill=\"none\" stroke=\"#fff\" stroke-width=\"7\" d=\"M-65 19q10 -22 27 -25\"/><path fill=\"none\" stroke=\"#483276\" stroke-width=\"5\" d=\"M-53 47l17 0 0 10 15 0m-28 15 13 0 4 9 15 -2\"/><circle cx=\"-8\" cy=\"36\" r=\"5\" fill=\"#8d7bd4\"/></g></g><g fill=\"#ffc15a\" stroke=\"#f36a35\" stroke-width=\"2\"><circle cx=\"526\" cy=\"176\" r=\"5\"/><circle cx=\"502\" cy=\"150\" r=\"4\"/><circle cx=\"455\" cy=\"139\" r=\"4\"/><circle cx=\"246\" cy=\"283\" r=\"5\"/><circle cx=\"266\" cy=\"305\" r=\"4\"/><circle cx=\"300\" cy=\"329\" r=\"4\"/><circle cx=\"538\" cy=\"244\" r=\"3\"/><circle cx=\"16\" cy=\"266\" r=\"4\"/></g></svg>";
+async function openNovaGiftPicker(){
+  if(!activeChat||!me)return toast("Сначала откройте чат");
+  if(activeChat.type==="saved")return toast("В Избранное подарки отправлять нельзя");
+  if(!activeChat.peerId)return toast("Подарки можно отправлять только в личном чате");
+  const peer=directory&&directory[activeChat.peerId];
+  if(!peer||!peer.uid)return toast("Не удалось определить аккаунт собеседника");
+  let root=$("nova-send-picker");
+  if(!root){root=document.createElement("div");root.id="nova-send-picker";root.className="nova-send-picker";root.addEventListener("click",e=>{if(e.target===root)closeNovaGiftPicker();});document.body.appendChild(root);}
+  root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Загружаем каталог…</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div></div>';
+  try{novaWalletCache=await novaApi("/wallet");await novaLoadGiftCatalog();renderNovaGiftPicker();}
+  catch(e){root.innerHTML='<div class="nova-send-gift-panel"><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button><h2>Подарки временно недоступны</h2><p>'+esc(e.message||"Не удалось загрузить каталог")+'</p></div>';}
+}
+async function sendNovaGiftFromPicker(giftId){
+  const chat=activeChat;if(!chat||!chat.peerId)return toast("Откройте личный чат");
+  const peer=directory&&directory[chat.peerId],receiverId=peer&&peer.uid;
+  if(!receiverId)return toast("Не удалось определить получателя подарка");
+  const gift=novaGiftCatalog.find(g=>g.gift_id===giftId);if(!gift)return toast("Подарок не найден");
+  const rows=Array.isArray(novaWalletCache&&novaWalletCache.gifts)?novaWalletCache.gifts:[];
+  const owned=rows.find(g=>g.gift_id===giftId),count=Number(owned&&owned.quantity||0);
+  if(!count){
+    const price=Number(gift.price||0),balance=Number(novaWalletCache&&novaWalletCache.promoStars||0)+Number(novaWalletCache&&novaWalletCache.purchasedStars||0);
+    if(balance<price)return toast("Недостаточно NOVA Stars");
+    if(!confirm("Купить «"+gift.name+"» за "+price.toLocaleString("ru-RU")+" NOVA Stars и сразу отправить?"))return;
+    try{const bought=await novaApi("/gifts/purchase",{giftId});novaWalletCache=bought&&bought.wallet?bought.wallet:bought||novaWalletCache;}
+    catch(e){toast(e.message||"Не удалось купить подарок");return;}
+  }
+  document.querySelectorAll(".nova-send-gift-action").forEach(b=>b.disabled=true);
+  try{
+    const anonymous=!!novaGiftSendAnonymous;const senderName=me&&(me.username||me.name||me.displayName)||"Участник";const transfer=await novaApi("/gifts/send",{receiverId,giftId,anonymous,senderName:anonymous?null:senderName});
+    novaWalletCache=transfer&&transfer.wallet?transfer.wallet:await novaApi("/wallet");novaRenderWallet(novaWalletCache);
+    const delivered=await sendBody({kind:"gift",giftId,giftName:gift.name,giftIcon:gift.icon||"🎁",giftAnonymous:anonymous,giftSenderName:anonymous?null:senderName});
+    closeNovaGiftPicker();
+    if(delivered){novaGiftSendAnonymous=false;novaGiftFly(giftId,gift.name,gift.icon||"🎁","Ты отправил подарок");toast("Подарок отправлен: "+gift.name);}
+    else toast("Подарок уже передан получателю, но сообщение не доставлено. Он найдёт его в своей коллекции.");
+  }catch(e){toast(e.message||"Не удалось отправить подарок");renderNovaGiftPicker();}
+}
 async function pickFiles(inp) { const fs = [...inp.files]; inp.value = ""; for (const f of fs) await sendFile(f); }
 async function sendFile(f, name, circle, vanish) {
   const c = activeChat; if (!c) return;
@@ -2057,6 +3044,27 @@ function setPref(k, v) {
   me[k] = v; persistState();
   if (k === "hideContact") { directory[me.id] = pubUser(); publishPacket(DIR_TOPIC, { type: "profile", user: pubUser() }); }
   if (k === "notif" && v) try { Notification.requestPermission(); } catch (e) {}
+}
+async function requestNotificationPermission(){
+  if(!("Notification" in window))return toast("Уведомления не поддерживаются этим браузером");
+  try{
+    me.notif=true;persistState();
+    const p=await Notification.requestPermission();
+    if(p==="granted"){
+      await ensureWebPush(true);
+      toast(wpState==="ok"?"Push-уведомления подключены ✓":"Разрешение включено; проверяем push-соединение");
+    }else toast(p==="denied"?"Разрешение запрещено в настройках устройства":"Разрешение не выдано");
+    openProfileSection("notifications");
+  }catch(e){toast("Не удалось подключить push-уведомления");openProfileSection("notifications");}
+}
+function testNotificationSound(){
+  if(me&&me.sound!==false){try{beep();toast("Тестовый звук");}catch(e){toast("Не удалось воспроизвести звук");}}
+  else toast("Сначала включите звуки уведомлений");
+}
+function setChatNotifications(id,enabled){
+  const c=chats[id];if(!c)return;
+  c.muted=!enabled;persistState();renderHome();
+  toast(c.muted?"Уведомления этого чата отключены":"Уведомления этого чата включены");
 }
 function notifyIn(c, d, ts) {
   if (Date.now() - ts > 120000 || me.notif === false || c.muted) return;
@@ -2295,7 +3303,7 @@ function resumeApp() { if (!me || document.hidden || Date.now() - lastRes < 2500
 document.addEventListener("visibilitychange", resumeApp);
 window.addEventListener("pageshow", resumeApp); window.addEventListener("online", resumeApp); window.addEventListener("focus", resumeApp);
 
-// ===== v33: Telegram-функции =====
+// ===== v33: NEBULA-функции =====
 function fmtT(ts) { const d = new Date(ts), n = new Date(); return d.toDateString() === n.toDateString() ? String(d.getHours()).padStart(2, "0") + ":" + String(d.getMinutes()).padStart(2, "0") : d.getDate() + "." + String(d.getMonth() + 1).padStart(2, "0"); }
 function togglePass() { const i = $("auth-pass"), sh = i.type === "password"; i.type = sh ? "text" : "password"; $("eye-btn").textContent = sh ? "🙈" : "👁"; }
 function toggleReact(m, e, uid) {
@@ -2440,18 +3448,52 @@ function genRoomCode() {
 }
 function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Скопировано"), () => toast("Не удалось скопировать")); }
 function copyRoomCode() { const v = $("room-code-input").value.trim(); if (!v) return toast("Сначала введите или сгенерируйте код"); copyText(v); }
-function roomItems(c) {
-  if (c.type !== "room") return [];
-  return [
-    ["👥 Участники", () => {
-      const names = new Map([[me.id, me.name + " (вы)"]]);
-      c.messages.forEach(m => { if (m.fromId !== me.id) names.set(m.fromId, m.fromName || "Участник"); });
-      sheet([...[...names.values()].map(n => ["👤 " + n, () => {}]), ["← Назад", chatMenu]]);
-    }],
-    ["🔗 Пригласить в " + (c.channel ? "канал" : "группу"), () => shareInvite(c)],
-    ["🚪 Выйти из комнаты", () => confirmDlg("Выйти из комнаты?", "История комнаты будет удалена с этого устройства.", "Выйти", () => { delete chats[c.id]; persistState(); closeChat(); })]
-  ];
+function roomMemberList(c) {
+  if (c && c.onlineRoom) return (c.members || []).map(m => ({ ...m, id:m.uid||m.id, uid:m.uid||m.id, role:m.role||"member" }));
+  const map=new Map();map.set(me.id,{id:me.id,name:me.name||"Вы"});
+  (c.members||[]).forEach(m=>{if(m&&m.id)map.set(m.id,{id:m.id,name:m.name||"Участник"});});
+  (c.messages||[]).forEach(m=>{if(m&&m.fromId)map.set(m.fromId,{id:m.fromId,name:m.fromName||(directory[m.fromId]&&directory[m.fromId].name)||"Участник"});});
+  if(c.owner&&!map.has(c.owner))map.set(c.owner,{id:c.owner,name:(directory[c.owner]&&directory[c.owner].name)||"Владелец"});
+  return [...map.values()].map(m=>({...m,role:m.id===c.owner?"owner":((c.admins||[]).includes(m.id)?"admin":"member")}));
 }
+function roomIsManager(c){return !!c&&(c.onlineRoom?(c.role==="owner"||c.role==="admin"):(c.owner===me.id||(c.admins||[]).includes(me.id)));}
+async function openRoomInfo(){
+  const c=activeChat;if(!c||c.type!=="room")return;
+  if(c.onlineRoom){try{await refreshRoomFromServer(c);}catch(e){toast((e&&e.message)||"Не удалось обновить участников");}}
+  const members=roomMemberList(c),owner=members.find(m=>m.id===c.owner),isOwner=c.onlineRoom?c.role==="owner":c.owner===me.id,manager=roomIsManager(c);
+  const avatar=c.avatar?'<img src="'+esc(c.avatar)+'" style="width:100%;height:100%;object-fit:cover">':(c.channel?"📢":"👥");
+  const rows=members.map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+(roomIsSelf(c,m)?" (вы)":"")+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Админ":"Участник")+'</small></div>'+(isOwner&&!roomIsSelf(c,m)?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить админом")+'</button>':(m.role==="owner"?"👑":m.role==="admin"?"✦":""))+'</div>').join("");
+  $("sheet-body").innerHTML='<div class="room-info-hero"><div class="room-info-avatar">'+avatar+'</div>'+(manager?'<button class="room-avatar-edit" onclick="document.getElementById(\'room-avatar-file\').click()">✎ Изменить фото</button>':"")+'<div class="room-info-title">'+esc(c.title||"Сообщество")+'</div><div class="room-info-sub">'+Number(c.memberCount||members.length)+(c.channel?" подписчиков":" участников")+'</div><div class="room-info-owner">'+(owner?"Создатель · "+esc(owner.name):"Создатель сообщества")+'</div></div><div class="room-info-actions"><button onclick="shareInvite(activeChat)">🔗<span>Пригласить</span></button>'+(manager?'<button onclick="editRoomTitle()">✏️<span>Изменить</span></button>':"")+'<button onclick="roomMembersManage()">👥<span>Участники</span></button></div><div class="room-info-section-title">'+(c.channel?"ПОДПИСЧИКИ":"УЧАСТНИКИ")+' <span>'+members.length+'</span></div><div class="room-member-list">'+rows+'</div><div class="room-info-footer">'+'<button class="btn btn-ghost" onclick="openChatSettings()">⚙️ Настройки чата</button>'+(manager?'<button class="btn btn-ghost" onclick="roomMembersManage()">⚙️ Управление участниками</button>':"")+'<button class="btn btn-danger" onclick="leaveRoomLocal()">🚪 Покинуть</button></div><input id="room-avatar-file" type="file" accept="image/*" style="display:none" onchange="setRoomAvatar(this)">';
+  $("modal-sheet").classList.remove("hidden");
+}
+function roomMembersManage(){
+  const c=activeChat;if(!c)return;const owner=c.onlineRoom?c.role==="owner":c.owner===me.id;
+  $("sheet-body").innerHTML='<div style="font-size:18px;font-weight:800;margin-bottom:12px">Участники и администраторы</div>'+roomMemberList(c).map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Администратор":"Участник")+'</small></div>'+(owner&&!roomIsSelf(c,m)?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить")+'</button>':"")+'</div>').join("")+'<button class="btn btn-ghost" style="margin-top:12px" onclick="openRoomInfo()">← Назад</button>';
+  $("modal-sheet").classList.remove("hidden");
+}
+async function toggleRoomAdmin(id){
+  const c=activeChat;if(!c||!c.onlineRoom||c.role!=="owner")return toast("Только владелец может менять администраторов");
+  const target=roomMemberList(c).find(m=>m.id===id);if(!target||!target.uid)return toast("Участник не найден");
+  const makeAdmin=target.role!=="admin";
+  try { const f=await fbReady; await f.F.updateDoc(roomMemberDoc(f,c.id,target.uid),{role:makeAdmin?"admin":"member"}); await refreshRoomFromServer(c); await openRoomInfo(); toast(makeAdmin?"Администратор назначен":"Права администратора сняты"); }
+  catch(e) { toast((e&&e.message)||"Не удалось изменить роль"); }
+}
+
+function editRoomTitle(){
+  const c=activeChat;if(!c||!roomIsManager(c))return;
+  $("sheet-body").innerHTML='<div style="font-weight:800;font-size:18px;margin-bottom:12px">Название сообщества</div><input class="input" id="room-title-edit" maxlength="40" value="'+esc(c.title||"")+'"><button class="btn btn-primary" style="margin-top:12px" onclick="saveRoomTitle()">Сохранить</button>';
+  $("modal-sheet").classList.remove("hidden");
+}
+async function saveRoomTitle(){const c=activeChat,n=$("room-title-edit").value.trim();if(!c||!n)return toast("Введите название");try{const f=await fbReady;await f.F.updateDoc(roomDoc(f,c.id),{title:n.slice(0,40),updatedAt:f.F.serverTimestamp()});await refreshRoomFromServer(c);updateChatHeader();await openRoomInfo();toast("Название изменено");}catch(e){toast((e&&e.message)||"Не удалось изменить название");}}
+function setRoomAvatar(input){
+  if(!roomIsManager(activeChat))return toast("Недостаточно прав");
+  const f=input.files&&input.files[0];input.value="";if(!f||!f.type.startsWith("image/"))return;if(f.size>12*1024*1024)return toast("Фото до 12 МБ");
+  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=async()=>{const cv=document.createElement("canvas"),cx=cv.getContext("2d");cv.width=cv.height=256;const z=Math.max(256/im.width,256/im.height),w=im.width*z,h=im.height*z;cx.drawImage(im,(256-w)/2,(256-h)/2,w,h);const avatar=cv.toDataURL("image/jpeg",.55);try{const f=await fbReady;await f.F.updateDoc(roomDoc(f,activeChat.id),{avatar,updatedAt:f.F.serverTimestamp()});await refreshRoomFromServer(activeChat);updateChatHeader();await openRoomInfo();toast("Аватар обновлён");}catch(e){toast((e&&e.message)||"Не удалось сохранить аватар");}};im.src=rd.result;};rd.readAsDataURL(f);
+}
+
+function leaveRoomLocal(){const c=activeChat;if(!c)return;const owner=c.onlineRoom?c.role==="owner":c.owner===me.id;confirmDlg(owner?"Удалить сообщество?":"Покинуть сообщество?",owner?"Сообщество будет удалено для всех участников.":"Вы будете удалены из общего списка участников.",owner?"Удалить":"Покинуть",async()=>{try{if(c.onlineRoom){if(owner)await deleteOnlineRoom(c);else await leaveOnlineRoom(c);}delete chats[c.id];persistState();$("modal-sheet").classList.add("hidden");activeChat=null;switchTab("home");}catch(e){toast((e&&e.message)||"Не удалось выполнить действие");}});}
+function roomItems(c){if(c.type!=="room")return [];return [["👥 Участники",openRoomInfo],["🔗 Пригласить в "+(c.channel?"канал":"группу"),()=>shareInvite(c)],["🚪 Выйти из комнаты",leaveRoomLocal]];}
+
 function confirmDlg(title, text, okLbl, fn, danger = true) {
   const b = $("sheet-body");
   b.innerHTML = `<div style="font-weight:800;font-size:17px;margin-bottom:6px">${esc(title)}</div><div style="font-size:13px;color:var(--muted);margin-bottom:14px">${esc(text)}</div>`;
@@ -2491,29 +3533,42 @@ function groupForm(ch) {
 }
 async function createGroup(ch) {
   const name = $("gr-name").value.trim(); if (!name) return toast("Введите название");
-  const code = [...crypto.getRandomValues(new Uint8Array(16))].map(b => (b % 36).toString(36)).join(""), topic = await roomTopic(code);
-  chats[topic] = { id: topic, type: "room", code, title: name, group: 1, channel: ch ? 1 : 0, owner: me.id, messages: [], updatedAt: Date.now() };
-  persistState(); $("modal-sheet").classList.add("hidden"); ensureRoomSubs(); openChatById(topic);
+  const code = [...crypto.getRandomValues(new Uint8Array(16))].map(b => (b % 36).toString(36)).join("");
+  try {
+    const f=await fbReady;if(!f||!f.auth.currentUser)throw new Error("Сначала войдите в NEBULA");
+    const uid=f.auth.currentUser.uid,topic=await roomTopic(code),hash=await roomCodeHash(code);
+    const rr=roomDoc(f,topic),mr=roomMemberDoc(f,topic,uid),batch=f.F.writeBatch(f.db);
+    batch.set(rr,{title:name.slice(0,40),channel:!!ch,ownerUid:uid,codeHash:hash,memberCount:1,createdAt:f.F.serverTimestamp(),updatedAt:f.F.serverTimestamp(),avatar:""});
+    batch.set(mr,{uid,name:String(me.name||"Участник").slice(0,40),role:"owner",joinedAt:f.F.serverTimestamp()});
+    await batch.commit();
+    const c={id:topic,type:"room",onlineRoom:true,code,title:name.slice(0,40),group:1,channel:ch?1:0,owner:uid,ownerUid:uid,myUid:uid,role:"owner",avatar:"",memberCount:1,members:[{id:uid,uid,name:me.name||"Участник",role:"owner"}],admins:[],messages:[],updatedAt:Date.now()};
+    chats[topic]=c;persistState();$("modal-sheet").classList.add("hidden");ensureRoomSubs();openChatById(topic);
+  } catch(e) { toast((e&&e.message)||"Не удалось создать онлайн-сообщество"); }
 }
+
 function shareInvite(c) {
-  const h = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({ c: c.code, n: c.title, o: c.owner || "", ch: c.channel ? 1 : 0 }))))), url = location.href.split("#")[0] + "#g=" + h;
+  const h = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({ c: c.code, n: c.title, o: c.owner || "", on: me.name || "Создатель", ch: c.channel ? 1 : 0 }))))), url = location.href.split("#")[0] + "#g=" + h;
   const text = "Вступай в «" + c.title + "» в NEBULA: " + url;
   if (navigator.share) navigator.share({ title: "NEBULA", text }).catch(() => {}); else copyText(text);
 }
 async function joinFromHash() {
   if (!me || !location.hash.startsWith("#g=")) return;
   try {
-    const g = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3)))))), topic = await roomTopic(g.c);
-    if (!chats[topic]) { chats[topic] = { id: topic, type: "room", code: String(g.c).toLowerCase(), title: String(g.n || "Группа").slice(0, 40), group: 1, channel: g.ch ? 1 : 0, owner: g.o || "", messages: [], updatedAt: Date.now() }; persistState(); ensureRoomSubs(); toast("Вы вступили в «" + chats[topic].title + "»"); }
-    history.replaceState(null, "", location.pathname + location.search); renderHome();
-  } catch (e) { toast("Ссылка-приглашение не распознана"); }
+    const g=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));
+    const c=await joinOnlineRoom(g.c);
+    history.replaceState(null,"",location.pathname+location.search);renderHome();
+    toast("Вы вступили в «"+c.title+"»");
+  } catch(e) { toast((e&&e.message)||"Ссылка недействительна или сообщество недоступно"); }
 }
+
 window.addEventListener("hashchange", () => joinFromHash());
 
 /* ===== Истории (публичные, 24 часа) ===== */
 const STORY_TOPIC = "nebula_stories_v1";
 let stories = [], stKey = "", sv = null;
 const delSt = new Set();
+const storyViews = new Map(), storyReactions = new Map();
+let storyPaused = false, storyRemaining = 0, storyStarted = 0;
 function canSeeStory(s) { if (!me || !s || delSt.has(s.id)) return false; if (s.fromId === me.id) return true; return !isBlocked(s.fromId) && Object.values(chats || {}).some(c => c && c.peerId === s.fromId); }
 const seenSt = new Set((() => { try { return JSON.parse(localStorage.getItem("nb_sst") || "[]"); } catch (e) { return []; } })());
 function storyForm() {
@@ -2547,9 +3602,12 @@ async function syncStories() {
   for (const p of pk) if (p && p.type === "story_del" && p.id && p.fromId && String(p.id).startsWith(p.fromId + "_")) delSt.add(p.id);
   if (stories.some(s => delSt.has(s.id))) { stories = stories.filter(s => !delSt.has(s.id)); ch = true; }
   for (const p of pk) {
-    if (!p || p.type !== "story" || !/^(image|video)\//.test(p.mime || "") || stories.some(s => s.id === p.id) || !canSeeStory(p)) continue;
-    const src = p.data ? URL.createObjectURL(new Blob([unb64(p.data)], { type: p.mime })) : (String(p.url).startsWith(RELAY + "/") ? p.url : "");
-    if (src) { stories.push({ id: p.id, fromId: p.fromId, name: p.name, ts: p.ts, kind: p.kind === "video" ? "video" : "image", src }); ch = true; }
+    if(!p)continue;
+    if(p.type==="story_view"&&p.storyId&&p.fromId&&p.fromId!==p.ownerId){const set=storyViews.get(p.storyId)||new Set();set.add(p.fromId);storyViews.set(p.storyId,set);}
+    if(p.type==="story_react"&&p.storyId&&p.fromId&&p.emoji){const arr=storyReactions.get(p.storyId)||[];arr.push({fromId:p.fromId,emoji:p.emoji,ts:p.ts||0});storyReactions.set(p.storyId,arr.slice(-100));}
+    if(p.type!=="story"||!/^(image|video)\//.test(p.mime||"")||stories.some(s=>s.id===p.id)||!canSeeStory(p))continue;
+    const src=p.data?URL.createObjectURL(new Blob([unb64(p.data)],{type:p.mime})):(String(p.url).startsWith(RELAY+"/")?p.url:"");
+    if(src){stories.push({id:p.id,fromId:p.fromId,name:p.name,ts:p.ts,kind:p.kind==="video"?"video":"image",src});ch=true;}
   }
   if (ch) renderStories();
 }
@@ -2559,7 +3617,7 @@ function renderStories() {
   const vis = stories.filter(canSeeStory);
   const by = {}; vis.forEach(s => (by[s.fromId] = by[s.fromId] || []).push(s));
   const ids = Object.keys(by).filter(id => id !== me.id).sort((a, b) => Math.max(...by[b].map(x => x.ts)) - Math.max(...by[a].map(x => x.ts)));
-  const item = (id, u, own) => { const l = by[id], seen = l && l.every(s => seenSt.has(s.id)); return `<div class="st-item" onclick="${own && !l ? "storyForm()" : "openStories(" + ja(id) + ")"}"><div class="st-ring ${l ? (seen ? "seen" : "") : "none"}"><div class="avatar" id="stv-${esc(id)}"></div>${own && !l ? '<span class="st-plus">+</span>' : ""}</div><div class="st-name">${own ? "Моя история" : esc((u.name || "").split(" ")[0])}</div></div>`; };
+  const item = (id, u, own) => { const l = by[id], seen = l && l.every(s => seenSt.has(s.id)); return `<div class="st-item" onclick="${own && !l ? "storyForm()" : "openStories(" + ja(id) + ")"}"><div class="st-ring ${l ? (seen ? "seen" : "") : "none"}"><div class="avatar" id="stv-${esc(id)}"></div>${own ? '<span class="st-plus" onclick="event.stopPropagation();storyForm()">+</span>' : ""}</div><div class="st-name">${own ? "Моя история" : esc((u.name || "").split(" ")[0])}</div></div>`; };
   const html = item(me.id, me, true) + ids.map(id => item(id, directory[id] || { name: by[id][0].name }, false)).join("");
   const key = html + ids.map(id => ((directory[id] && directory[id].avatar) || "").length).join();
   if (stKey === key) return; stKey = key; bar.innerHTML = html;
@@ -2571,14 +3629,39 @@ function openStories(uid) {
   $("story-ui").classList.remove("hidden"); showStory();
 }
 function showStory() {
-  clearTimeout(sv.tm); const s = sv.list[sv.i]; seenSt.add(s.id); try { localStorage.setItem("nb_sst", JSON.stringify([...seenSt].slice(-300))); } catch (e) {}
-  renderAvatar($("st-av"), directory[s.fromId] || { name: s.name, color: "#6366f1" }, s.name); $("st-name").textContent = s.fromId === me.id ? "Вы" : s.name; $("st-time").textContent = fmtT(s.ts); $("st-del").classList.toggle("hidden", s.fromId !== me.id);
-  $("st-bars").innerHTML = sv.list.map((x, k) => `<i class="${k < sv.i ? "done" : ""}"><b id="stb-${k}"></b></i>`).join("");
-  const m = $("st-media"), bar = $("stb-" + sv.i), go = d => { bar.style.animation = "stfill " + d + "s linear forwards"; };
-  if (s.kind === "video") { m.innerHTML = `<video src="${esc(s.src)}" autoplay playsinline></video>`; const v = m.firstChild; v.onloadedmetadata = () => go(v.duration || 8); v.onended = () => stStep(1); v.onerror = () => stStep(1); v.play().catch(() => {}); }
-  else { m.innerHTML = `<img src="${esc(s.src)}" alt="">`; go(5); sv.tm = setTimeout(() => stStep(1), 5000); }
+  clearTimeout(sv.tm);storyPaused=false;storyRemaining=0;storyStarted=0;
+  const s=sv.list[sv.i];seenSt.add(s.id);
+  try{localStorage.setItem("nb_sst",JSON.stringify([...seenSt].slice(-300)));}catch(e){}
+  if(s.fromId!==me.id)publishPacket(STORY_TOPIC,{type:"story_view",storyId:s.id,ownerId:s.fromId,fromId:me.id,ts:Date.now()});
+  renderAvatar($("st-av"),directory[s.fromId]||{name:s.name,color:"#6366f1"},s.name);
+  $("st-name").textContent=s.fromId===me.id?"Вы":s.name;$("st-time").textContent=fmtT(s.ts);$("st-del").classList.toggle("hidden",s.fromId!==me.id);
+  $("st-bars").innerHTML=sv.list.map((x,k)=>'<i class="'+(k<sv.i?"done":"")+'"><b id="stb-'+k+'"></b></i>').join("");
+  const views=storyViews.get(s.id),reactions=storyReactions.get(s.id)||[];
+  $("st-stats").textContent=s.fromId===me.id?"◉ "+(views?views.size:0)+" просмотров · "+reactions.length+" реакций":"Удерживайте экран, чтобы поставить на паузу";
+  const m=$("st-media"),bar=$("stb-"+sv.i);
+  const go=d=>{storyRemaining=d*1000;storyStarted=Date.now();bar.style.animation="stfill "+d+"s linear forwards";sv.tm=setTimeout(()=>stStep(1),storyRemaining);};
+  if(s.kind==="video"){m.innerHTML='<video src="'+esc(s.src)+'" autoplay playsinline></video>';const v=m.firstChild;v.onloadedmetadata=()=>{if(!storyPaused)go(Math.min(60,v.duration||8));};v.onended=()=>stStep(1);v.onerror=()=>stStep(1);v.play().catch(()=>{});}
+  else{m.innerHTML='<img src="'+esc(s.src)+'" alt="">';go(5);}
 }
-function stStep(d) { if (!sv) return; sv.i = Math.max(0, sv.i + d); if (sv.i >= sv.list.length) return closeStories(); showStory(); }
+function storyPause(){if(!sv||storyPaused)return;storyPaused=true;if(sv.tm)clearTimeout(sv.tm);if(storyRemaining&&storyStarted)storyRemaining=Math.max(0,storyRemaining-(Date.now()-storyStarted));const b=$("stb-"+sv.i);if(b)b.style.animationPlayState="paused";const v=$("st-media").querySelector("video");if(v)v.pause();}
+function storyResume(){if(!sv||!storyPaused)return;storyPaused=false;const b=$("stb-"+sv.i);if(b)b.style.animationPlayState="running";const v=$("st-media").querySelector("video");if(v){v.play().catch(()=>{});return;}storyStarted=Date.now();sv.tm=setTimeout(()=>stStep(1),storyRemaining||100);}
+async function sendStoryReply(){
+  if(!sv||!me)return;
+  const inp=$("st-reply-input"),text=inp.value.trim();
+  if(!text)return;
+  const story=sv.list[sv.i];
+  if(!story||story.fromId===me.id)return toast("На свою историю ответить нельзя");
+  if(isBlocked(story.fromId))return toast("Нельзя отправить ответ этому пользователю");
+  const peer=directory[story.fromId]||{id:story.fromId,name:story.name||"Пользователь"};
+  const id=dmTopic(me.id,story.fromId);
+  let chat=chats[id];
+  if(!chat){chat=chats[id]={id,type:"dm",peerId:story.fromId,title:peer.name,messages:[],updatedAt:Date.now()};}
+  inp.value="";
+  await sendBody({kind:"text",text:"↩ Ответ на вашу историю:\n"+text,storyReply:{storyId:story.id,storyOwner:story.fromId,storyTs:story.ts}},chat);
+  toast("Ответ отправлен");
+}
+async function reactStory(emoji){if(!sv||sv.list[sv.i].fromId===me.id)return;const s=sv.list[sv.i],ts=Date.now();await publishPacket(STORY_TOPIC,{type:"story_react",storyId:s.id,ownerId:s.fromId,fromId:me.id,emoji,ts});const arr=storyReactions.get(s.id)||[];arr.push({fromId:me.id,emoji,ts});storyReactions.set(s.id,arr);$("st-stats").textContent="Вы отправили реакцию "+emoji+" ✓";toast("Реакция отправлена "+emoji);}
+function stStep(d){if(!sv)return;clearTimeout(sv.tm);const v=$("st-media").querySelector("video");if(v)v.pause();sv.i=Math.max(0,sv.i+d);if(sv.i>=sv.list.length)return closeStories();showStory();}
 async function deleteStory() {
   if (!sv || !me) return; const s = sv.list[sv.i]; if (!s || s.fromId !== me.id) return;
   clearTimeout(sv.tm); if (!confirm("Удалить эту историю?")) { showStory(); return; }
@@ -2588,7 +3671,8 @@ async function deleteStory() {
   if (!sv.list.length) return closeStories();
   sv.i = Math.min(sv.i, sv.list.length - 1); showStory();
 }
-function closeStories() { if (sv) clearTimeout(sv.tm); sv = null; $("st-media").innerHTML = ""; $("story-ui").classList.add("hidden"); stKey = ""; renderStories(); }
+function closeStories(){if(sv)clearTimeout(sv.tm);const v=$("st-media").querySelector("video");if(v)v.pause();storyPaused=false;sv=null;$("st-media").innerHTML="";$("story-ui").classList.add("hidden");stKey="";renderStories();}
+(function storyHoldControls(){const el=$("story-ui");if(!el)return;el.addEventListener("pointerdown",e=>{if(e.target.closest("button"))return;storyPause();});["pointerup","pointercancel","pointerleave"].forEach(t=>el.addEventListener(t,storyResume));})();
 
 /* ===== Музыка в профиле ===== */
 async function musicSrc(u) {
@@ -3041,7 +4125,7 @@ async function pinMenu() {
 
 // ===== NOVA Stars: API через Cloudflare Worker + Firebase Auth =====
 // После публикации Worker замени адрес ниже на свой URL из Cloudflare.
-const NOVA_API_BASE = "https://nebula-nova-stars.vannlegok.workers.dev";
+const NOVA_API_BASE = "https://red-recipe-27e1nebula-nova-stars.vannlegok.workers.dev";
 let novaWalletCache = null;
 async function novaApi(path, data) {
   const f = await fbReady;
@@ -3056,31 +4140,212 @@ async function novaApi(path, data) {
   });
   let result;
   try { result = await response.json(); } catch (_) { throw new Error("Worker вернул непонятный ответ"); }
-  if (!response.ok) throw new Error(result.error || "Ошибка NOVA API (" + response.status + ")");
+  if (!response.ok) {
+    let message = result.error || "Ошибка NOVA API (" + response.status + ")";
+    // Подробности ошибки показываем только владельцу с Firebase admin claim.
+    if (result.details) {
+      try {
+        const tokenInfo = await user.getIdTokenResult();
+        if (tokenInfo.claims && tokenInfo.claims.admin === true) {
+          message += ": " + String(result.details).slice(0, 500);
+        }
+      } catch (_) {}
+    }
+    throw new Error(message);
+  }
   return result;
 }
 function novaSetStatus(t, admin=false) { const el=$(admin?"nova-admin-status":"nova-status"); if(el) el.textContent=t||""; }
 function openNova() { if(!me) return toast("Сначала войдите в NEBULA"); $("nova-modal").classList.remove("hidden"); novaSetStatus(""); novaSetStatus("",true); novaLoad(); }
 function closeNova() { $("nova-modal").classList.add("hidden"); }
-function novaTab(tab) { const gifts=tab==="gifts"; $("nova-tab-code").classList.toggle("active",!gifts); $("nova-tab-gifts").classList.toggle("active",gifts); $("nova-code-view").classList.toggle("hidden",gifts); $("nova-gifts-view").classList.toggle("hidden",!gifts); if(gifts) novaRenderGifts(); }
+function novaTab(tab) {
+  const code=tab==="code", history=tab==="history", gifts=tab==="gifts";
+  $("nova-tab-code").classList.toggle("active",code); $("nova-tab-history").classList.toggle("active",history); $("nova-tab-gifts").classList.toggle("active",gifts);
+  $("nova-code-view").classList.toggle("hidden",!code); $("nova-history-view").classList.toggle("hidden",!history); $("nova-gifts-view").classList.toggle("hidden",!gifts);
+  if(history) novaRenderHistory(); if(gifts) novaRenderGifts();
+}
+function novaRenderHistory(){
+  const box=$("nova-history-list"); if(!box) return;
+  const src=novaWalletCache&&(novaWalletCache.transactions||novaWalletCache.ledger||novaWalletCache.history);
+  const rows=Array.isArray(src)?src.slice():[];
+  if(!rows.length){
+    box.innerHTML='<div class="nova-history-empty">Операций пока нет или сервер ещё не передаёт историю. Баланс и история обновляются после ответа NOVA API.</div>';
+    return;
+  }
+  const stamp=x=>{
+    const v=x.created_at||x.createdAt||x.timestamp||x.created||x.date;
+    if(!v)return 0;
+    const d=new Date(typeof v==="number"&&v<1e12?v*1000:v);
+    return Number.isNaN(d.getTime())?0:d.getTime();
+  };
+  rows.sort((a,b)=>stamp(b)-stamp(a));
+  box.innerHTML=rows.slice(0,100).map(x=>{
+    const amount=Number(x.amount??x.delta??x.stars??0);
+    const safeAmount=Number.isFinite(amount)?amount:0, plus=safeAmount>=0;
+    const type=String(x.type||x.reason||"").toLowerCase();
+    const marketLabels={market_commission:"Комиссия 13% с продажи подарка",market_sale:"Продажа подарка",market_purchase:"Покупка подарка",gift_listed:"Подарок выставлен на биржу"}; const label=String(x.description||x.title||x.reason||marketLabels[type]||x.type||"Операция");
+    const detail=[x.code||x.promo_code?"Промокод "+(x.code||x.promo_code):"",x.gift_id?"Подарок: "+x.gift_id:"",x.status&&x.status!=="completed"?"Статус: "+x.status:""].filter(Boolean).join(" · ");
+    const rawDate=x.created_at||x.createdAt||x.timestamp||x.created||x.date;
+    const parsed=rawDate?new Date(typeof rawDate==="number"&&rawDate<1e12?rawDate*1000:rawDate):null;
+    const date=parsed&&!Number.isNaN(parsed.getTime())?parsed.toLocaleString("ru-RU",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"Дата не указана";
+    const icon=/gift/.test(type+" "+label)?"🎁":/promo|redeem|credit|earn/.test(type)?"✦":plus?"✦":"↗";
+    return '<div class="nova-history-row"><span class="ico">'+icon+'</span><span class="desc"><b>'+esc(label)+'</b><small>'+esc(detail||date)+(detail?" · "+esc(date):"")+'</small></span><span class="amount '+(plus?"plus":"minus")+'">'+(plus?"+":"")+safeAmount.toLocaleString("ru-RU")+' ✦</span></div>';
+  }).join("");
+}
 function novaRenderWallet(w={}) {
   const promo=Number(w.promoStars||0), paid=Number(w.purchasedStars||0), total=promo+paid;
   $("nova-total").textContent=total.toLocaleString("ru-RU")+" ✦";
+  if ($("menu-stars")) $("menu-stars").textContent=total.toLocaleString("ru-RU")+" ✦";
   $("nova-promo-balance").textContent="Промо: "+promo.toLocaleString("ru-RU");
   $("nova-paid-balance").textContent="Покупки: "+paid.toLocaleString("ru-RU");
   $("nova-profile-balance").textContent=total.toLocaleString("ru-RU")+" ✦";
   novaRenderGifts();
+  novaRenderHistory();
+}
+let novaGiftCatalog = [
+  {gift_id:"nova-comet",name:"Космические кометы",price:50,icon:"☄️",desc:"След кометы из далёкой галактики"},
+  {gift_id:"nova-rose",name:"Галактическая роза",price:100,icon:"🌹",desc:"Редкий цветок из звёздной пыли"},
+  {gift_id:"nova-heart",name:"Сердце NOVA",price:150,icon:"💜",desc:"Сияющий знак особенной связи"},
+  {gift_id:"nova-crown",name:"Звёздная корона",price:300,icon:"👑",desc:"Для тех, кто сияет ярче всех"},
+  {gift_id:"nova-planet",name:"Мини-планета",price:500,icon:"🪐",desc:"Маленький собственный мир"},
+  {gift_id:"nova-crystal",name:"Кристалл NEBULA",price:750,icon:"💎",desc:"Кристалл с энергией туманности"},
+  {gift_id:"nova-castle",name:"Космический замок",price:1500,icon:"🏰",desc:"Целая галактика в подарок"}
+];
+async function novaLoadGiftCatalog(){
+  try{
+    const r=await novaApi("/gifts");
+    if(Array.isArray(r.gifts)&&r.gifts.length) novaGiftCatalog=r.gifts.map(g=>{
+      const fallback=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
+      return {...fallback,...g,icon:fallback.icon||"🎁",desc:fallback.desc||"Подарок из вселенной NEBULA"};
+    });
+    novaRenderGifts();
+  }catch(e){novaSetStatus("Каталог пока не обновился: "+(e.message||e));}
+}
+
+let novaGiftViewMode="collection";
+async function novaCurrentUid(){const f=await fbReady;return f&&f.auth&&f.auth.currentUser?f.auth.currentUser.uid:"";}
+async function novaLoadMarket(){
+  const box=$("nova-market-list");if(!box)return;
+  box.innerHTML='<div class="nova-muted" style="padding:12px">Загружаем объявления…</div>';
+  try{
+    const r=await novaApi("/market"),rows=Array.isArray(r.listings)?r.listings:[];
+    const currentUid=await novaCurrentUid();
+    box.innerHTML=rows.length?rows.map(x=>{
+      const item=novaGiftCatalog.find(g=>g.gift_id===x.gift_id)||{};
+      const mine=String(x.seller_id)===String(currentUid);
+      const sellerUser=Object.values(directory||{}).find(u=>String(u.uid||"")===String(x.seller_id));const seller=(sellerUser&&sellerUser.name)||"Пользователь NEBULA";
+      const net=Number(x.price)-Math.floor(Number(x.price)*.13);
+      return '<article style="display:flex;align-items:center;gap:10px;padding:12px;margin:8px 0;border:1px solid #ffffff18;border-radius:16px;background:linear-gradient(135deg,#24204488,#0d101b)"><div style="position:relative;flex:0 0 58px;height:58px;border-radius:15px;background:radial-gradient(circle,#6551a455,#151525);overflow:hidden">'+novaGift3DMarkup(x.gift_id,item.name||x.name,item.icon||"","market-gift-model")+'</div><div style="min-width:0;flex:1"><b style="font-size:13px">'+esc(x.name||item.name||x.gift_id)+'</b><div style="font-size:11px;color:var(--muted);margin:3px 0">Продавец: '+esc(seller)+'</div><b style="color:#c4b5fd;font-size:13px">'+Number(x.price).toLocaleString("ru-RU")+' ✦</b>'+(mine?'<div style="font-size:10px;color:var(--muted)">После продажи: '+net.toLocaleString("ru-RU")+' ✦</div>':'')+'</div>'+(mine?'<button type="button" onclick="novaCancelMarketListing('+ja(x.listing_id)+')" style="border:1px solid #fb718555;border-radius:10px;padding:9px 10px;background:#7f1d1d33;color:#fecaca;font-weight:800">Снять</button>':'<button type="button" onclick="novaBuyMarketListing('+ja(x.listing_id)+')" style="border:0;border-radius:10px;padding:9px 11px;background:linear-gradient(135deg,#38bdf8,#6366f1);color:white;font-weight:800">Купить</button>')+'</article>';
+    }).join(""):'<div class="nova-muted" style="padding:16px;text-align:center">Пока нет объявлений. Выставь свой подарок первым.</div>';
+    
+  }catch(e){box.innerHTML='<div class="nova-muted" style="padding:12px">'+esc(e.message||"Биржа недоступна")+'</div>';}
 }
 function novaRenderGifts(){
+  const box=$("nova-gift-list");if(!box)return;
   const gifts=Array.isArray(novaWalletCache&&novaWalletCache.gifts)?novaWalletCache.gifts:[];
-  $("nova-gift-list").innerHTML=gifts.length?gifts.map(g=>`<div class="nova-item"><span class="ico">🎁</span><span class="desc"><b>${esc(g.gift_id||"Подарок")}</b><small>Количество: ${Number(g.quantity||1)} · Получен по промокоду</small></span></div>`).join(""):'<div class="nova-muted" style="padding:16px 0">Пока подарков нет. Получить подарок можно только по промокоду.</div>';
+  const owned={};gifts.forEach(g=>owned[g.gift_id]=Number(g.quantity||1));
+  const cards=novaGiftCatalog.map(g=>{
+    const id=String(g.gift_id||""),price=Number(g.price||0);
+    return '<article class="nova-shop-card"><div class="nova-shop-model motion-'+novaGiftMotionClass(id,g.name,g.icon)+'">'+novaGift3DMarkup(id,g.name,g.icon,"shop-gift-model")+'</div><div class="nova-shop-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+' · В коллекции: '+(owned[id]||0)+'</small><button class="nova-shop-buy" id="nova-buy-'+esc(id)+'" onclick="novaBuyGift('+ja(id)+')">Купить за '+price.toLocaleString("ru-RU")+' ✦</button></div></article>';
+  }).join("");
+  const collection=gifts.length?gifts.map(g=>{
+    const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
+    return '<button type="button" class="nova-collection-gift" onclick="novaShowGiftDetail('+ja(g.gift_id)+',true)"><div class="nova-collection-model">'+novaGift3DMarkup(g.gift_id,item.name||g.name,item.icon||"","collection-gift-model")+'</div><b style="display:block;font-size:12px">'+esc(item.name||g.name||g.gift_id)+'</b><small style="display:block;color:var(--muted);margin-top:4px">×'+Number(g.quantity||1)+' · нажми</small></button>';
+  }).join(""):'<div class="nova-muted" style="padding:10px 0">Подарков пока нет.</div>';
+  box.innerHTML='<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:12px"><button type="button" class="tab-btn '+(novaGiftViewMode==="collection"?"active":"")+'" onclick="novaGiftMode(\'collection\')">🎁 Коллекция</button><button type="button" class="tab-btn '+(novaGiftViewMode==="market"?"active":"")+'" onclick="novaGiftMode(\'market\')">🛍 Биржа</button></div><div id="nova-collection-view" '+(novaGiftViewMode==="market"?'class="hidden"':'')+'><div style="font-weight:850;margin:4px 0 8px">Магазин подарков</div><div class="nova-muted" style="margin-bottom:8px">Покупай подарки или открывай свою коллекцию. Бесплатные подарки — только по промокодам.</div>'+cards+'<div style="font-weight:800;margin:16px 0 8px">Моя коллекция</div><div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">'+collection+'</div></div><div id="nova-market-view" '+(novaGiftViewMode==="collection"?'class="hidden"':'')+'><div style="font-weight:850;margin:4px 0 6px">Биржа подарков NEBULA</div><div class="nova-muted" style="margin-bottom:10px">Комиссия 13% поступает на DEV-баланс. Продавец получает 87%.</div><button type="button" class="nova-refresh" onclick="novaLoadMarket()">↻ Обновить объявления</button><div id="nova-market-list"></div></div>';
+  
+  if(novaGiftViewMode==="market")novaLoadMarket();
 }
+function novaGiftMode(mode){novaGiftViewMode=mode;novaRenderGifts();}
+async function novaToggleProfileGiftVisibility(giftId){
+  try{
+    const f=await fbReady;if(!f||!f.auth.currentUser||!me)throw new Error("Войдите в аккаунт");
+    const ids=new Set((Array.isArray(me.hiddenGiftIds)?me.hiddenGiftIds:[]).map(String));
+    const key=String(giftId);const willHide=!ids.has(key);
+    if(willHide)ids.add(key);else ids.delete(key);
+    const hiddenGiftIds=[...ids];
+    await f.F.setDoc(f.F.doc(f.db,"profiles",tid(me.id)),{hiddenGiftIds},{merge:true});
+    me.hiddenGiftIds=hiddenGiftIds;
+    if(directory&&directory[me.id])directory[me.id].hiddenGiftIds=hiddenGiftIds;
+    persistState();
+    await novaLoadOwnProfileGifts();
+    toast(willHide?"Подарок скрыт в профиле":"Подарок снова виден в профиле");
+  }catch(e){toast(e.message||"Не удалось изменить видимость подарка");}
+}
+async function novaLoadOwnProfileGifts(){
+  const box=$("own-profile-gifts");if(!box)return;
+  try{
+    const uid=await novaCurrentUid();if(!uid)throw new Error("Не удалось определить аккаунт");
+    const r=await novaApi("/profile/gifts?userId="+encodeURIComponent(uid)),gifts=Array.isArray(r.gifts)?r.gifts:[];
+    const hiddenIds=new Set((Array.isArray(me&&me.hiddenGiftIds)?me.hiddenGiftIds:[]).map(String));
+    box.innerHTML=gifts.length?gifts.map(g=>{
+      const item=novaGiftCatalog.find(x=>x.gift_id===g.gift_id)||{};
+      const anonymous=!!(g.anonymous||g.is_anonymous||g.gift_anonymous);
+      const senderUser=directory&&(directory[g.sender_id||g.senderId]);
+        const sender=anonymous?"Анонимный подарок":(g.sender_name||g.senderName||g.fromName||g.sender?.name||g.from?.name||senderUser?.name||senderUser?.username||"");
+      const senderLine=sender?'<div class="nova-profile-gift-sender">'+(anonymous?"🎭 ":"От: ")+esc(sender)+'</div>':'';
+      const hidden=hiddenIds.has(String(g.gift_id))||!!(g.hidden||g.hidden_from_profile);
+      return '<div class="nova-own-profile-gift-card"><button type="button" class="nova-own-profile-gift-open" onclick="novaShowGiftDetail('+ja(g.gift_id)+',true)"><div class="nova-profile-gift-art">'+novaGift2DMarkup(g.gift_id,item.name||g.name,item.icon||"","profile-gift-model")+'</div><b>'+esc(item.name||g.name||g.gift_id)+'</b>'+senderLine+'<small>×'+Number(g.quantity||1)+'</small></button><button type="button" class="nova-profile-gift-visibility" onclick="novaToggleProfileGiftVisibility('+ja(g.gift_id)+')">'+(hidden?"Показать в профиле":"Скрыть из профиля")+'</button></div>';
+    }).join(""):'<div style="grid-column:1/-1;color:var(--muted);text-align:center;padding:18px">Подарков пока нет</div>';
+  }catch(e){box.innerHTML='<div style="grid-column:1/-1;color:var(--muted);padding:12px">'+esc(e.message||"Не удалось загрузить коллекцию")+'</div>';}
+}
+function novaShowGiftDetail(giftId,owned){
+  const item=novaGiftCatalog.find(g=>g.gift_id===giftId)||{gift_id:giftId,name:giftId,icon:"🎁"};
+  const qty=(novaWalletCache?.gifts||[]).find(g=>g.gift_id===giftId)?.quantity||1;
+  const layer=document.createElement("div");layer.className="modal-back";layer.style.zIndex="100001";
+  layer.innerHTML='<div class="modal-card nova-gift-detail-card" style="text-align:center"><div class="nova-gift-detail-model">'+novaGift3DMarkup(giftId,item.name,item.icon,"detail-gift-model")+'</div><h3 style="margin:8px 0">'+esc(item.name||giftId)+'</h3><p style="font-size:12px;color:var(--muted);margin-bottom:14px">'+esc(item.desc||"Особенный подарок NEBULA")+'</p>'+(owned?'<div style="font-size:12px;color:#c4b5fd;margin-bottom:12px">В вашей коллекции: '+qty+'</div><button class="btn btn-primary" onclick="novaSendOwnedGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Отправить подарок</button><button class="btn btn-ghost" style="margin-top:8px" onclick="novaListGift('+ja(giftId)+');this.closest(\'.modal-back\').remove()">Выставить на продажу</button>':'<div style="color:var(--muted);font-size:12px">Подарок в коллекции пользователя</div>')+'<button class="btn btn-ghost" style="margin-top:8px" onclick="this.closest(\'.modal-back\').remove()">Закрыть</button></div>';
+  layer.addEventListener("click",e=>{if(e.target===layer)layer.remove();});document.body.appendChild(layer);
+}
+async function novaSendOwnedGift(giftId){
+  const username=prompt("Введите @username получателя");if(!username)return;
+  const clean=username.trim().replace(/^@/,"").toLowerCase();
+  const entry=Object.values(directory||{}).find(u=>String(u.username||"").toLowerCase()===clean);
+  if(!entry||!entry.uid)return toast("Пользователь не найден среди ваших контактов");
+  try{await novaApi("/gifts/send",{receiverId:entry.uid,giftId});const r=await novaApi("/wallet");novaWalletCache=r;novaRenderWallet(r);toast("Подарок отправлен 🎁");}
+  catch(e){toast(e.message||"Не удалось отправить подарок");}
+}
+async function novaListGift(giftId){
+  const raw=prompt("За сколько NOVA Stars выставить подарок?");if(raw===null)return;
+  const price=Number(String(raw).replace(/\s/g,""));if(!Number.isSafeInteger(price)||price<1)return toast("Укажи целую цену от 1 ✦");
+  try{const r=await novaApi("/market/list",{giftId,price});novaWalletCache=r.wallet||novaWalletCache;novaRenderWallet(novaWalletCache);novaGiftMode("market");toast("Подарок выставлен. После продажи 13% комиссии поступят на DEV-баланс.");}
+  catch(e){toast(e.message||"Не удалось выставить подарок");}
+}
+async function novaBuyMarketListing(listingId){
+  if(!confirm("Купить этот подарок за NOVA Stars?"))return;
+  try{const r=await novaApi("/market/buy",{listingId});novaWalletCache=r.wallet||novaWalletCache;novaRenderWallet(novaWalletCache);await novaLoadMarket();toast("Покупка успешна! Комиссия DEV: "+Number(r.commission||0).toLocaleString("ru-RU")+" ✦");}
+  catch(e){toast(e.message||"Не удалось купить подарок");}
+}
+async function novaCancelMarketListing(listingId){
+  if(!confirm("Снять объявление? Подарок вернётся в твою коллекцию."))return;
+  try{
+    const r=await novaApi("/market/cancel",{listingId});
+    novaWalletCache=r.wallet||novaWalletCache;
+    novaRenderWallet(novaWalletCache);
+    await novaLoadMarket();
+    toast("Объявление снято, подарок возвращён в коллекцию");
+  }catch(e){toast(e.message||"Не удалось снять объявление");}
+}
+async function novaBuyGift(giftId){
+  const gift=novaGiftCatalog.find(g=>g.gift_id===giftId);if(!gift)return novaSetStatus("Подарок не найден");
+  const b=$("nova-buy-"+giftId);if(!b)return;
+  const total=Number(novaWalletCache&&novaWalletCache.promoStars||0)+Number(novaWalletCache&&novaWalletCache.purchasedStars||0);
+  if(total<Number(gift.price))return novaSetStatus("Недостаточно NOVA Stars. Нужно "+Number(gift.price).toLocaleString("ru-RU")+" ✦");
+  b.disabled=true;b.textContent="Покупаем…";
+  try{
+    const r=await novaApi("/gifts/purchase",{giftId});
+    novaWalletCache=r&&r.wallet?r.wallet:r||novaWalletCache;
+    novaRenderWallet(novaWalletCache);novaRenderGifts();
+    novaSetStatus("Подарок добавлен в коллекцию!");toast((gift.name||"Подарок")+" куплен 🎁");
+  }catch(e){novaSetStatus(e.message||"Не удалось купить подарок");b.disabled=false;b.textContent="Купить за "+Number(gift.price).toLocaleString("ru-RU")+" ✦";}
+}
+async function novaBuyComet(){return novaBuyGift("nova-comet");}
 async function novaLoad(){
   novaSetStatus("Загружаем баланс…");
   try {
     const r=await novaApi("/wallet");
     novaWalletCache=r||{};
     novaRenderWallet(novaWalletCache);
+    await novaLoadGiftCatalog();
     const f=await fbReady, u=f&&f.auth.currentUser;
     let isAdmin=false;
     if(u){try{const tokenInfo=await u.getIdTokenResult();isAdmin=tokenInfo.claims.admin===true;}catch(_){}}
@@ -3092,8 +4357,9 @@ async function novaLoad(){
   }
 }
 async function redeemNova(){
-  const code=$("nova-code").value.trim().toUpperCase();
+  const field=$("nova-code"); const code=field.value.trim().replace(/\s+/g,"").toUpperCase(); field.value=code;
   if(!code) return novaSetStatus("Введите промокод");
+  if(!/^[A-Z0-9_-]{3,48}$/.test(code)) return novaSetStatus("Код: от 3 до 48 символов, только латинские буквы, цифры, дефис и подчёркивание");
   const b=document.querySelector("#nova-code-view .nova-action"); b.disabled=true; b.textContent="Проверяем…";
   try {
     const r=await novaApi("/redeem",{code});
@@ -3104,12 +4370,13 @@ async function redeemNova(){
 }
 function novaRewardFields(){const gift=$("nova-reward-type").value==="gift"; $("nova-stars-fields").classList.toggle("hidden",gift); $("nova-gift-fields").classList.toggle("hidden",!gift);}
 async function createNovaPromo(){
-  const code=$("nova-new-code").value.trim().toUpperCase(), rewardType=$("nova-reward-type").value;
+  const code=$("nova-new-code").value.trim().replace(/\s+/g,"").toUpperCase(), rewardType=$("nova-reward-type").value;
   const maxUses=Number($("nova-max-uses").value||1), expires=$("nova-expires").value;
   const rewardAmount=rewardType==="stars"?Number($("nova-amount").value):1;
   const giftId=rewardType==="gift"?$("nova-gift-name").value.trim():null;
   if(!code) return novaSetStatus("Введите код",true);
-  if(!Number.isInteger(maxUses)||maxUses<1) return novaSetStatus("Максимум активаций должен быть не меньше 1",true);
+  if(!/^[A-Z0-9_-]{3,48}$/.test(code)) return novaSetStatus("Код: 3–48 символов, латиница, цифры, дефис или подчёркивание",true);
+  if(!Number.isInteger(maxUses)||maxUses<1||maxUses>100000) return novaSetStatus("Максимум активаций: от 1 до 100000",true);
   if(rewardType==="stars"&&(!Number.isInteger(rewardAmount)||rewardAmount<1)) return novaSetStatus("Укажите количество звёзд",true);
   if(rewardType==="gift"&&!giftId) return novaSetStatus("Введите название подарка",true);
   const expiresAt=expires?Math.floor(new Date(expires).getTime()/1000):null;
@@ -3144,13 +4411,89 @@ async function createNovaPromo(){
     else if (!me) syncDirectory();
   });
 })();
+
+
+/* Original hand-drawn 2D NOVA gift illustrations. No WebGL, canvas or external 3D engine. */
+let novaGiftArtSequence=0;
+function novaGift2DMarkup(giftId,name,icon,extra=""){
+  const type=novaGiftMotionClass(giftId,name,icon),uid="ng"+(++novaGiftArtSequence);
+  const defs='<defs>'+
+    '<linearGradient id="'+uid+'g" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#fff1b8"/><stop offset=".42" stop-color="#ffb84d"/><stop offset="1" stop-color="#f05a43"/></linearGradient>'+
+    '<linearGradient id="'+uid+'p" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#ff8bc5"/><stop offset=".5" stop-color="#d946a7"/><stop offset="1" stop-color="#7838c9"/></linearGradient>'+
+    '<linearGradient id="'+uid+'b" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#80f2ff"/><stop offset=".52" stop-color="#4779ff"/><stop offset="1" stop-color="#6537bf"/></linearGradient>'+
+    '<radialGradient id="'+uid+'gl"><stop stop-color="#fff" stop-opacity=".9"/><stop offset=".35" stop-color="#b9a2ff" stop-opacity=".3"/><stop offset="1" stop-color="#8b5cf6" stop-opacity="0"/></radialGradient>'+
+    '<filter id="'+uid+'sh" x="-40%" y="-40%" width="180%" height="180%"><feGaussianBlur stdDeviation="4"/></filter>'+
+    '</defs>';
+  let art="";
+  if(type==="comet") art='<g class="ng-comet-tail"><path d="M75 68 Q35 27 8 42 Q35 48 53 73 Q29 88 17 111 Q53 100 83 83Z" fill="#ec4899" opacity=".48"/><path d="M77 69 Q42 48 19 54 Q48 59 64 77 Q42 86 31 99 Q61 92 87 81Z" fill="#ff9e45" opacity=".8"/><path d="M77 72 Q48 63 31 69 Q57 69 75 80Z" fill="#7cecff" opacity=".9"/></g><circle cx="92" cy="72" r="31" fill="#ff6a3d" opacity=".18" filter="url(#'+uid+'sh)"/><circle cx="91" cy="70" r="22" fill="url(#'+uid+'g)" stroke="#ffe0a0" stroke-width="2"/><path d="M81 58 Q96 47 105 63 Q95 58 89 72 Q82 78 77 69Z" fill="#fff4c2" opacity=".9"/><circle cx="98" cy="78" r="5" fill="#fff0b0"/><g fill="#ffd7a1"><circle cx="40" cy="43" r="2.5"/><circle cx="28" cy="94" r="2"/><circle cx="58" cy="30" r="1.8"/><circle cx="18" cy="72" r="1.5"/><circle cx="48" cy="111" r="2.2"/></g>';
+  else if(type==="planet") art='<ellipse cx="80" cy="79" rx="66" ry="23" transform="rotate(-18 80 79)" fill="none" stroke="#f8b86a" stroke-width="9" opacity=".9"/><ellipse cx="80" cy="79" rx="66" ry="23" transform="rotate(-18 80 79)" fill="none" stroke="#fff0bd" stroke-width="2" opacity=".8"/><g class="ng-planet-body"><circle cx="80" cy="69" r="38" fill="url(#'+uid+'b)" stroke="#9cecff" stroke-width="2"/><path d="M47 58 Q64 48 84 57 T115 57 M44 76 Q64 66 83 75 T116 75 M56 91 Q76 82 103 91" fill="none" stroke="#53e5d4" stroke-width="7" stroke-linecap="round" opacity=".72"/><path d="M54 46 Q76 32 99 44" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".38"/></g><ellipse cx="80" cy="79" rx="66" ry="23" transform="rotate(-18 80 79)" fill="none" stroke="#6deaff" stroke-width="3" opacity=".85"/><circle cx="130" cy="35" r="8" fill="#ffd89a" stroke="#fff0cb" stroke-width="2"/>';
+  else if(type==="bloom") art='<path d="M80 76 Q74 103 80 126" fill="none" stroke="#54d58a" stroke-width="6" stroke-linecap="round"/><path d="M79 105 Q52 83 39 100 Q57 119 79 110Z" fill="#35b978" stroke="#9af0b4" stroke-width="2"/><path d="M81 113 Q104 88 123 103 Q108 122 81 119Z" fill="#248f68" stroke="#7ee7a2" stroke-width="2"/><g fill="url(#'+uid+'p)" stroke="#ffc2e4" stroke-width="1.6"><g class="ng-petal ng-petal-1"><ellipse cx="80" cy="52" rx="15" ry="29"/></g><g class="ng-petal ng-petal-2"><ellipse cx="80" cy="52" rx="15" ry="29" transform="rotate(60 80 70)"/></g><g class="ng-petal ng-petal-3"><ellipse cx="80" cy="52" rx="15" ry="29" transform="rotate(120 80 70)"/></g><g class="ng-petal ng-petal-4"><ellipse cx="80" cy="52" rx="15" ry="29" transform="rotate(180 80 70)"/></g><g class="ng-petal ng-petal-5"><ellipse cx="80" cy="52" rx="15" ry="29" transform="rotate(240 80 70)"/></g><g class="ng-petal ng-petal-6"><ellipse cx="80" cy="52" rx="15" ry="29" transform="rotate(300 80 70)"/></g></g><circle cx="80" cy="70" r="13" fill="#ffd45c" stroke="#fff0a5" stroke-width="3"/><circle cx="75" cy="65" r="4" fill="#fff7d1"/>';
+  else if(type==="heart") art='<path d="M80 119 C66 105 27 81 31 54 C35 29 66 25 80 48 C94 25 125 29 129 54 C133 81 94 105 80 119Z" fill="url(#'+uid+'p)" stroke="#ffb8df" stroke-width="3"/><path d="M49 55 Q55 39 70 48" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".7"/><path d="M43 83 Q55 99 69 106" fill="none" stroke="#ffb5e0" stroke-width="3" stroke-linecap="round" opacity=".6"/><path d="M118 28 l4 -9 4 9 9 4 -9 4 -4 9 -4 -9 -9 -4Z" fill="#ffd36b"/>';
+  else if(type==="rocket") art='<g transform="rotate(32 80 72)"><path d="M80 15 C104 33 111 68 96 101 L64 101 C49 68 56 33 80 15Z" fill="url(#'+uid+'b)" stroke="#c4f4ff" stroke-width="3"/><path d="M64 83 L42 107 L68 101Z" fill="#f05a78" stroke="#ffb0bf" stroke-width="2"/><path d="M96 83 L118 107 L92 101Z" fill="#f05a78" stroke="#ffb0bf" stroke-width="2"/><circle cx="80" cy="57" r="12" fill="#14234d" stroke="#a9f3ff" stroke-width="5"/><path d="M70 105 Q80 137 90 105Z" fill="#ffb64f"/><path d="M75 106 Q80 124 85 106Z" fill="#fff0a8"/></g><path d="M48 117 l-8 9 M111 22 l9 -8" stroke="#fff" stroke-width="3" stroke-linecap="round"/>';
+  else if(type==="crown") art='<path d="M28 52 L52 70 L70 35 L91 69 L116 38 L132 52 L120 108 L40 108Z" fill="url(#'+uid+'g)" stroke="#fff0b5" stroke-width="3" stroke-linejoin="round"/><path d="M39 91 H121 L117 108 H43Z" fill="#d77a2d"/><path d="M28 52 L52 70 L70 35 L91 69 L116 38 L132 52" fill="none" stroke="#fff6d5" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/><g fill="#74e9ff" stroke="#fff" stroke-width="1.5"><circle cx="52" cy="78" r="6"/><circle cx="80" cy="77" r="7"/><circle cx="108" cy="77" r="6"/></g><path d="M48 98 H112" stroke="#fff0bd" stroke-width="3" stroke-linecap="round"/>';
+  else if(type==="star") art='<path d="M80 14 L96 55 L140 58 L106 86 L117 129 L80 105 L43 129 L54 86 L20 58 L64 55Z" fill="url(#'+uid+'g)" stroke="#fff0b3" stroke-width="3" stroke-linejoin="round"/><path d="M80 29 L91 61 L122 63 L98 82 L105 111 L80 94Z" fill="#fff1a8" opacity=".58"/><circle cx="69" cy="64" r="5" fill="#fff"/>';
+  else if(type==="castle") art='<path d="M31 116 V55 H49 V39 L65 52 V42 L80 26 L95 42 V52 L111 39 V55 H129 V116Z" fill="#8068c9" stroke="#d7caff" stroke-width="3" stroke-linejoin="round"/><path d="M26 57 L49 35 L62 57 M98 57 L111 35 L134 57" fill="#e08bcb" stroke="#ffd0ed" stroke-width="3"/><path d="M70 116 V86 Q80 69 90 86 V116Z" fill="#22234f" stroke="#f6d5ff" stroke-width="3"/><rect x="47" y="72" width="12" height="17" rx="5" fill="#8deaff"/><rect x="101" y="72" width="12" height="17" rx="5" fill="#8deaff"/><path d="M80 26 V10" stroke="#ffd36b" stroke-width="3"/><path d="M80 10 L101 17 L80 24Z" fill="#ff6d9d"/>';
+  else art='<path d="M80 18 L111 48 L101 91 L80 119 L49 91 L39 48Z" fill="url(#'+uid+'b)" stroke="#d8caff" stroke-width="3" stroke-linejoin="round"/><path d="M80 18 L80 119 M39 48 L111 48 M49 91 L101 91" stroke="#e8e0ff" stroke-width="2" opacity=".65"/><path d="M80 18 L111 48 L80 48Z" fill="#fff" opacity=".24"/><circle cx="80" cy="67" r="10" fill="#fff" opacity=".72"/>';
+  return '<div class="nova-gift-2d '+extra+' ng-'+type+'" aria-hidden="true"><svg viewBox="0 0 160 140" role="img" aria-label="'+esc(name||"Подарок NEBULA")+'" xmlns="http://www.w3.org/2000/svg">'+defs+'<ellipse cx="80" cy="127" rx="42" ry="6" fill="#8b5cf6" opacity=".22"/><circle cx="80" cy="70" r="65" fill="url(#'+uid+'gl)" opacity=".55"/>'+art+'</svg><span class="ng-spark ng-spark-a">✦</span><span class="ng-spark ng-spark-b">✧</span></div>';
+}
+const novaGiftFxSeen = new Set();
+function novaGift3DMarkup(giftId,name,icon,extra=""){return novaGift2DMarkup(giftId,name,icon,extra);}
+function novaGiftMessageMarkup(m,isMe){
+  const gift=novaGiftCatalog.find(g=>g.gift_id===m.giftId)||{};
+  const name=m.giftName||gift.name||"Подарок NEBULA",icon=m.giftIcon||gift.icon||"🎁";
+  const motion=novaGiftMotionClass(m.giftId,name,icon);
+  const art=novaGift2DMarkup(m.giftId,name,icon,"message-gift-model");
+  const caption=isMe?"Вы отправили подарок":"Вам отправили подарок";
+  return '<button type="button" class="nebula-gift-message motion-'+motion+'" onclick="event.stopPropagation();novaGiftFly('+ja(m.giftId)+','+ja(name)+','+ja(icon)+','+ja(caption)+')"><span class="nebula-gift-msg-art">'+art+'</span><b>'+esc(name)+'</b><small>'+(m.giftAnonymous?"🎭 Анонимный подарок · ":"Подарок NOVA · ")+"нажмите, чтобы открыть"+'</small></button>';
+}
+function novaGiftMotionClass(giftId,name,icon){
+  const key=(String(giftId||"")+" "+String(name||"")+" "+String(icon||"")).toLowerCase();
+  if(/comet|комет|meteor|метеор|☄/.test(key))return "comet";
+  if(/crystal|кристалл|gem|diamond|алмаз|бриллиант|💎/.test(key))return "crystal";
+  if(/rose|flower|цвет|роза|🌹|🌸|🌺/.test(key))return "bloom";
+  if(/heart|сердц|любов|❤️|💖|💗/.test(key))return "heart";
+  if(/rocket|ракета|🚀/.test(key))return "rocket";
+  if(/crown|корон|👑/.test(key))return "crown";
+  if(/planet|планет|сатурн|🪐/.test(key))return "planet";
+  if(/star|звезд|звёзд|⭐|🌟/.test(key))return "star";
+  if(/castle|замок|🏰/.test(key))return "castle";
+  return "mystery";
+}
+function novaGiftFly(giftId="nova-comet",giftName="Космические кометы",giftIcon="☄️",caption="Вам отправили подарок"){
+  const old=document.querySelector(".nebula-gift-overlay");if(old)old.remove();
+  const motion=novaGiftMotionClass(giftId,giftName,giftIcon);
+  const layer=document.createElement("div");layer.className="nebula-gift-overlay motion-"+motion;
+  const art=novaGift2DMarkup(giftId,giftName,giftIcon,"hero-gift-model");
+  layer.innerHTML='<div class="nebula-gift-scene motion-'+motion+'"><button type="button" class="nebula-gift-close" aria-label="Закрыть">×</button><div class="nebula-gift-aura"></div><div class="nebula-gift-orbit orbit-a"></div><div class="nebula-gift-orbit orbit-b"></div><div class="nebula-gift-particles"><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i><i>✦</i><i>✧</i></div><div class="nebula-gift-hero">'+art+'</div><div class="nebula-gift-reveal-title">'+esc(giftName)+'</div><div class="nebula-gift-reveal-sub">'+esc(caption)+'</div><div class="nebula-gift-sign">NEBULA <span>✦</span> NOVA</div></div>';
+  document.body.appendChild(layer);
+  const close=()=>layer.remove();layer.querySelector(".nebula-gift-close").addEventListener("click",close);
+  // Закрытие только по явному нажатию на крестик.
+  // Подарок остаётся открытым, пока пользователь сам не нажмёт крестик.
+}
+let novaGiftSendAnonymous=false;
+function closeNovaGiftPicker(){const el=$("nova-send-picker");if(el)el.remove();}
+function renderNovaGiftPicker(){
+  const root=$("nova-send-picker");if(!root)return;
+  const rows=Array.isArray(novaWalletCache&&novaWalletCache.gifts)?novaWalletCache.gifts:[];
+  const owned={};rows.forEach(g=>owned[g.gift_id]=Number(g.quantity||0));
+  const balance=Number(novaWalletCache&&novaWalletCache.promoStars||0)+Number(novaWalletCache&&novaWalletCache.purchasedStars||0);
+  const anonymousOption='<label class="nova-gift-anon-option"><input type="checkbox" '+(novaGiftSendAnonymous?"checked":"")+' onchange="novaGiftSendAnonymous=this.checked"><span><b>Отправить анонимно</b><small>Твоё имя не будет показано в профиле получателя</small></span></label>';
+  const cards=novaGiftCatalog.map(g=>{
+    const id=String(g.gift_id||""),count=owned[id]||0,price=Number(g.price||0);
+    const action=count>0?"Отправить из коллекции":"Купить и отправить · "+price.toLocaleString("ru-RU")+" ✦";
+    const disabled=count===0&&balance<price;
+    return '<article class="nova-send-gift-card"><div class="nova-send-gift-art motion-'+novaGiftMotionClass(id,g.name,g.icon)+'">'+novaGift2DMarkup(id,g.name,g.icon,"picker-gift-model")+'</div><div class="nova-send-gift-info"><b>'+esc(g.name||id)+'</b><small>'+esc(g.desc||"Подарок NEBULA")+'</small><div class="nova-send-gift-meta">'+(count>0?"В коллекции: "+count:"Цена: "+price.toLocaleString("ru-RU")+" ✦")+'</div><button type="button" class="nova-send-gift-action" '+(disabled?"disabled":"")+' onclick="sendNovaGiftFromPicker('+ja(id)+')">'+(disabled?"Недостаточно звёзд":action)+'</button></div></article>';
+  }).join("");
+  root.innerHTML='<div class="nova-send-gift-panel"><div class="nova-send-gift-head"><div><div class="nova-send-gift-kicker">NOVA COLLECTION</div><h2>Отправить подарок</h2><p>Выбери подарок для собеседника</p></div><button type="button" class="nova-send-gift-x" onclick="closeNovaGiftPicker()">×</button></div><div class="nova-send-gift-balance">Твой баланс <b>'+balance.toLocaleString("ru-RU")+' ✦</b></div>'+anonymousOption+'<div class="nova-send-gift-grid">'+(cards||'<div class="nova-send-gift-empty">Каталог подарков пока пуст</div>')+'</div><div class="nova-send-gift-foot">Подарок появится в коллекции получателя</div></div>';
+}
 </script>
 
 <div class="nova-modal hidden" id="nova-modal" onclick="if(event.target===this)closeNova()"><section class="nova-panel">
-  <div class="nova-head"><span class="nova-mark">✦</span><div><div style="font-size:19px;font-weight:850">NOVA Stars</div><div class="nova-muted">Валюта NEBULA</div></div><button class="nova-close" onclick="closeNova()">×</button></div>
+  <div class="nova-head"><span class="nova-mark">✦</span><div style="flex:1"><div style="font-size:19px;font-weight:850">NOVA Stars</div><div class="nova-muted">Валюта NEBULA</div></div><button class="nova-refresh" onclick="novaLoad()" title="Обновить кошелёк" aria-label="Обновить кошелёк">↻</button><button class="nova-close" onclick="closeNova()">×</button></div>
   <div class="nova-balance"><small>ТВОЙ БАЛАНС</small><strong id="nova-total">— ✦</strong><div class="nova-split"><span id="nova-promo-balance">Промо: —</span><span id="nova-paid-balance">Покупки: —</span></div></div>
-  <div class="nova-tabs"><button id="nova-tab-code" class="active" onclick="novaTab('code')">🎟 Промокод</button><button id="nova-tab-gifts" onclick="novaTab('gifts')">🎁 Подарки</button></div>
+  <div class="nova-tabs"><button id="nova-tab-code" class="active" onclick="novaTab('code')">🎟 Код</button><button id="nova-tab-history" onclick="novaTab('history')">↕ История</button><button id="nova-tab-gifts" onclick="novaTab('gifts')">🎁 Подарки</button></div>
   <div id="nova-code-view"><label class="nova-label" for="nova-code">Введите промокод</label><input id="nova-code" class="nova-input" maxlength="48" autocomplete="off" placeholder="Например, NOVA100" onkeydown="if(event.key==='Enter')redeemNova()"><button class="nova-action" onclick="redeemNova()">Активировать промокод</button><div class="nova-muted" style="margin-top:9px">Бесплатные звёзды и подарки выдаются только по промокодам.</div></div>
+  <div id="nova-history-view" class="hidden"><div class="nova-history-tools"><span class="nova-muted">Последние операции</span><button class="nova-refresh" onclick="novaLoad()" aria-label="Обновить историю">↻ Обновить</button></div><div id="nova-history-list"><div class="nova-history-empty">Загружаем историю…</div></div></div>
   <div id="nova-gifts-view" class="hidden"><div id="nova-gift-list" class="nova-muted">Загружаем подарки…</div></div>
   <div id="nova-admin" class="nova-admin hidden"><div style="font-weight:800;margin-bottom:8px">⚙️ Создать промокод</div><label class="nova-label">Код</label><input id="nova-new-code" class="nova-input" maxlength="48" placeholder="Например, WELCOME"><label class="nova-label">Награда</label><select id="nova-reward-type" class="nova-input" onchange="novaRewardFields()"><option value="stars">NOVA Stars</option><option value="gift">Подарок</option></select><div id="nova-stars-fields"><label class="nova-label">Количество звёзд</label><input id="nova-amount" class="nova-input" type="number" min="1" max="1000000" value="100"></div><div id="nova-gift-fields" class="hidden"><label class="nova-label">Название подарка</label><input id="nova-gift-name" class="nova-input" maxlength="60" placeholder="Космическая роза"></div><label class="nova-label">Максимум активаций (от 1 до 100000)</label><input id="nova-max-uses" class="nova-input" type="number" min="1" max="100000" value="1"><label class="nova-label">Действует до (необязательно)</label><input id="nova-expires" class="nova-input" type="datetime-local"><button class="nova-action" onclick="createNovaPromo()">Создать промокод</button><div class="nova-status" id="nova-admin-status"></div><div class="nova-muted">Панель доступна только аккаунтам с Firebase admin custom claim.</div></div>
   <div class="nova-status" id="nova-status" role="status"></div>
