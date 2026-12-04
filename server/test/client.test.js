@@ -284,9 +284,13 @@ test("legacy community import uses a fresh Firebase token and the room ID", asyn
     assert.equal(forceRefresh, true);
     return "fresh-firebase-token";
   } };
-  const result = await importLegacyOnlineRoom(api, firebaseUser, "nebula_room_v31_example");
-  assert.deepEqual(call, { idToken: "fresh-firebase-token", legacyRoomId: "nebula_room_v31_example" });
+  const code = "abcdef123456";
+  const legacyRoomId = await legacyRoomTopicForCode(code);
+  const result = await importLegacyOnlineRoom(api, firebaseUser, legacyRoomId, code, { persistCode: false });
+  assert.deepEqual(call, { idToken: "fresh-firebase-token", legacyRoomId });
   assert.equal(result.importedMemberCount, 2);
+  assert.equal(result.legacyEncryptionReady, true);
+  assert.equal(result.legacyCodeStored, false);
 });
 
 test("encrypted file upload uses a signed object URL then finalizes through the authenticated API", async () => {
@@ -335,9 +339,16 @@ test("legacy room migration helper forces a fresh Firebase token", async () => {
     assert.equal(forceRefresh, true);
     return "fresh-firebase-token";
   } };
-  const result = await importLegacyOnlineRoom(api, firebaseUser, "legacy-room-123");
-  assert.deepEqual(captured, { idToken: "fresh-firebase-token", legacyRoomId: "legacy-room-123" });
+  const code = "roomcode12345";
+  const legacyRoomId = await legacyRoomTopicForCode(code);
+  const result = await importLegacyOnlineRoom(api, firebaseUser, legacyRoomId, code, { persistCode: false });
+  assert.deepEqual(captured, { idToken: "fresh-firebase-token", legacyRoomId });
   assert.equal(result.importedMembers, 3);
+  assert.equal(result.legacyCodeStored, false);
+  await assert.rejects(
+    importLegacyOnlineRoom(api, firebaseUser, "legacy-room-123", code, { persistCode: false }),
+    /не соответствует ID сообщества/
+  );
 });
 
 
