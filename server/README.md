@@ -1,0 +1,50 @@
+# NEBULA API — prototype
+
+This is an isolated backend prototype on the `russian-infrastructure-prep` branch. It does not replace Firebase and is not connected to the live NEBULA website.
+
+## Included
+
+- Fastify API with explicit CORS allowlist, security headers, request-size limit and rate limiting.
+- PostgreSQL connection pool.
+- Email/password registration using Argon2id.
+- Email verification tokens (SMTP in production; optional development-only verification URL).
+- Short-lived signed access tokens and rotating opaque refresh tokens in HttpOnly cookies.
+- Authenticated self-profile read/update endpoints.
+
+## Not included yet
+
+- No migration of existing Firebase accounts or passwords. Firebase password hashes cannot simply be exported; users will need a safe account-linking/password-reset process.
+- No chat/event endpoints yet. The current client stores many message types under shared topic IDs; an authorization/participant model must be designed before exposing these endpoints. Do not build an API that lets any logged-in user read arbitrary topics.
+- No NOVA Stars, gifts, file storage, music upload, push, or WebRTC integration yet.
+- No production provider, domain, DNS, TLS, backups or deployment configured.
+
+## Local development
+
+1. Install Node.js 22+ and PostgreSQL.
+2. Create an empty local database.
+3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
+4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`.
+5. Run `npm install`, then `npm run check`, then `npm run dev`.
+
+The schema is a draft and is intended for a disposable test database only. Do not connect this prototype to the live Firebase data.
+
+## Endpoints
+
+- `GET /health`
+- `POST /v1/auth/register` — `{ "email", "password", "displayName" }`
+- `GET /v1/auth/verify-email?token=...`
+- `POST /v1/auth/login` — `{ "email", "password" }`
+- `POST /v1/auth/refresh` — refresh cookie is HttpOnly
+- `POST /v1/auth/logout`
+- `GET /v1/me` — Bearer access token
+- `PATCH /v1/me/profile` — Bearer access token; allowed fields: name, bio, avatar, color
+
+In development, a verification URL is returned only when `DEV_SHOW_VERIFICATION_LINK=true`. Never enable that option in production. Production requires SMTP and HTTPS.
+
+## Important migration rules
+
+- Keep the existing GitHub Pages site and Firebase project unchanged.
+- Export data only to a private test environment with adult account-owner/guardian assistance where provider terms require it.
+- Never put database passwords, SMTP credentials, JWT secrets or service keys in Git.
+- Back up and test restore before any data migration.
+- Do not switch production traffic until account migration, data parity, access-control tests and rollback are complete.
