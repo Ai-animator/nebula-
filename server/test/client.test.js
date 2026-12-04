@@ -2,6 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, deriveLegacyRoomKey, legacyRoomTopicForCode, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
 import { migrateLegacyEncryptedFile } from "../../client/legacy-file-migration.js";
+import { migrateLegacyConversationAttachments, loadLegacyAttachmentFromStorage, decryptLegacyAttachment } from "../../client/legacy-migration.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -495,4 +496,93 @@ test("legacy group room code reproduces the original topic and PBKDF2 AES-GCM ke
   });
   const unrelatedKey = await deriveLegacyRoomKey("different-room-code");
   await assert.rejects(decryptEnvelope(unrelatedKey, envelope));
+});
+
+
+test("conversation attachment migration scans encrypted messages and migrates inline files idempotently", async () => {
+  let uploaded = 0;
+  let linked = 0;
+  let pageCalls = 0;
+  const api = {
+    authenticated: true,
+    async listMessages(_conversationId, { after, limit }) {
+      pageCalls++;
+      assert.equal(limit, 1);
+      if (after === "0") return {
+        messages: [{ id: "legacy-1", seq: "1", e: { iv: "old", ct: "old" } }],
+        nextCursor: "1"
+      };
+      return { messages: [], nextCursor: after };
+    },
+    async uploadEncryptedFile(_conversationId, blob) {
+      uploaded++;
+      assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [1, 2, 3]);
+      return { ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174099" } };
+    },
+    async linkLegacyFileByCiphertextHash(_fileId, hash) {
+      linked++;
+      assert.match(hash, /^[a-f0-9]{64}$/);
+      return { ok: true };
+    }
+  };
+  const result = await migrateLegacyConversationAttachments({
+    api,
+    conversationId: "123e4567-e89b-42d3-a456-426614174001",
+    pageSize: 1,
+    decryptEnvelope: async () => ({
+      op: "m", kind: "file",
+      file: { data: "AQID", iv: "AAAAAAAAAAAAAAAA", name: "tiny.bin", type: "application/octet-stream" }
+    })
+  });
+  assert.equal(result.scanned, 1);
+  assert.equal(result.attachments, 1);
+  assert.equal(result.migrated, 1);
+  assert.equal(result.failed.length, 0);
+  assert.equal(uploaded, 1);
+  assert.equal(linked, 1);
+  assert.equal(pageCalls, 2);
+});
+
+test("conversation attachment migration preserves vanish semantics by skipping ephemeral files", async () => {
+  const result = await migrateLegacyConversationAttachments({
+    api: {
+      authenticated: true,
+      async listMessages() {
+        return { messages: [{ id: "legacy-vanish", seq: "1", e: {} }], nextCursor: "1" };
+      },
+      async uploadEncryptedFile() { throw new Error("Vanish files must not be copied by default"); }
+    },
+    conversationId: "123e4567-e89b-42d3-a456-426614174001",
+    decryptEnvelope: async () => ({
+      op: "m", kind: "file", file: { url: "https://ntfy.sh/file/once", iv: "AAAAAAAAAAAAAAAA", vanish: "once" }
+    })
+  });
+  assert.equal(result.skippedVanish, 1);
+  assert.equal(result.migrated, 0);
+});
+
+test("legacy attachment retrieval downloads ciphertext and decrypts only on the client", async () => {
+  const key = await crypto.subtle.importKey("raw", new Uint8Array(32).fill(7), "AES-GCM", false, ["encrypt", "decrypt"]);
+  const iv = new Uint8Array(12).fill(3);
+  const plaintext = new TextEncoder().encode("private attachment");
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+  const ivBase64 = btoa(String.fromCharCode(...iv));
+  let downloadedId;
+  const api = {
+    async resolveLegacyFile(_conversationId, url) {
+      assert.equal(url, "https://ntfy.sh/file/old");
+      return { file: { id: "123e4567-e89b-42d3-a456-426614174099", size: ciphertext.byteLength } };
+    },
+    async downloadEncryptedFile(fileId) {
+      downloadedId = fileId;
+      return { file: { size: ciphertext.byteLength }, encryptedBlob: new Blob([ciphertext]) };
+    }
+  };
+  const legacyFile = { url: "https://ntfy.sh/file/old", iv: ivBase64, type: "text/plain" };
+  const stored = await loadLegacyAttachmentFromStorage({
+    api, conversationId: "123e4567-e89b-42d3-a456-426614174001", legacyFile
+  });
+  const decrypted = await decryptLegacyAttachment({ key, legacyFile, encryptedBlob: stored.encryptedBlob });
+  assert.equal(await decrypted.text(), "private attachment");
+  assert.equal(downloadedId, "123e4567-e89b-42d3-a456-426614174099");
 });
