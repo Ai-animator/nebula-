@@ -3432,8 +3432,6 @@ function roomMemberList(c) {
   return [...map.values()].map(m=>({...m,role:m.id===c.owner?"owner":((c.admins||[]).includes(m.id)?"admin":"member")}));
 }
 function roomIsManager(c){return !!c&&(c.onlineRoom?(c.role==="owner"||c.role==="admin"):(c.owner===me.id||(c.admins||[]).includes(me.id)));}
-function roomIsSelf(c,m){return !!m&&(c&&c.onlineRoom?m.id===c.myUid:m.id===me.id);}
-
 async function openRoomInfo(){
   const c=activeChat;if(!c||c.type!=="room")return;
   if(c.onlineRoom){try{await refreshRoomFromServer(c);}catch(e){toast((e&&e.message)||"Не удалось обновить участников");}}
