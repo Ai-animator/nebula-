@@ -344,11 +344,13 @@ test("legacy room migration helper forces a fresh Firebase token", async () => {
 test("legacy encrypted attachment migration copies ciphertext from ntfy without decrypting it", async () => {
   let uploaded;
   let sourceRequest;
+  let linked;
   const api = {
     async uploadEncryptedFile(conversationId, blob, name, contentType) {
       uploaded = { conversationId, blob, name, contentType, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
       return { ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174099" } };
-    }
+    },
+    async linkLegacyFile(fileId, legacyUrl) { linked = { fileId, legacyUrl }; return { ok: true }; }
   };
   const migrated = await migrateLegacyEncryptedFile({
     api,
@@ -378,6 +380,10 @@ test("legacy encrypted attachment migration copies ciphertext from ntfy without 
   assert.equal(migrated.fileId, "123e4567-e89b-42d3-a456-426614174099");
   assert.equal(migrated.iv, "AAAAAAAAAAAAAAAA");
   assert.equal(migrated.encryptedSize, 4);
+  assert.deepEqual(linked, {
+    fileId: "123e4567-e89b-42d3-a456-426614174099",
+    legacyUrl: "https://ntfy.sh/file/legacy-ciphertext"
+  });
 });
 
 test("legacy attachment migration accepts inline ciphertext and rejects untrusted URLs", async () => {
@@ -424,4 +430,27 @@ test("legacy attachment migration enforces its byte limit while streaming", asyn
     /превышает допустимый размер/
   );
   assert.equal(uploads, 0);
+});
+
+
+test("legacy file mapping methods hash URLs and use membership-scoped endpoints", async () => {
+  const calls = [];
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options = {}) => {
+      calls.push({ url, options });
+      return jsonResponse({ ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174099" } });
+    }
+  });
+  api.setAccessToken("mapping-access");
+  const legacyUrl = "https://ntfy.sh/file/legacy-ciphertext";
+  await api.linkLegacyFile("123e4567-e89b-42d3-a456-426614174099", legacyUrl);
+  const resolved = await api.resolveLegacyFile("123e4567-e89b-42d3-a456-426614174001", legacyUrl);
+  assert.equal(calls[0].url, "https://api.example.test/v1/files/123e4567-e89b-42d3-a456-426614174099/legacy-link");
+  assert.equal(calls[0].options.method, "POST");
+  assert.deepEqual(JSON.parse(calls[0].options.body), { legacyUrl });
+  assert.match(calls[1].url, /^https:\/\/api\.example\.test\/v1\/files\/legacy-resolve\?conversationId=123e4567-e89b-42d3-a456-426614174001&urlHash=[a-f0-9]{64}$/);
+  assert.equal(resolved.ok, true);
+  for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer mapping-access");
+  await assert.rejects(api.linkLegacyFile("file-1", "https://attacker.example/file"), /только прямые ссылки/);
 });
