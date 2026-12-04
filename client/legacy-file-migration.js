@@ -71,10 +71,10 @@ export async function resolveLegacyEncryptedFile({ api, conversationId, legacyFi
   try {
     let result;
     if (typeof legacyFile.url === "string" && legacyFile.url) {
-      if (typeof api.resolveLegacyFile !== "function") throw new TypeError("Клиент API не поддерживает поиск старых ссылок");
+      if (typeof api.resolveLegacyFile !== "function") return null;
       result = await api.resolveLegacyFile(conversationId, validateLegacyUrl(legacyFile.url));
     } else if (typeof legacyFile.data === "string" && legacyFile.data) {
-      if (typeof api.resolveLegacyFileByCiphertextHash !== "function") throw new TypeError("Клиент API не поддерживает поиск старых файлов");
+      if (typeof api.resolveLegacyFileByCiphertextHash !== "function") return null;
       const bytes = decodeLegacyBase64(legacyFile.data);
       result = await api.resolveLegacyFileByCiphertextHash(conversationId, await ciphertextSha256(bytes));
     } else {
