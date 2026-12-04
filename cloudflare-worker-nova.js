@@ -465,11 +465,19 @@ export default {
         if (typeof secret !== "string" || new TextEncoder().encode(secret).length < 32) {
           return json({ error: "Экспорт NOVA временно не настроен" }, 503);
         }
+        const wallet = await getWallet(env.DB, uid);
+        const market = await env.DB.prepare(`
+          SELECT listing_id, gift_id, price, created_at
+          FROM gift_market_listings
+          WHERE seller_id = ? AND status = 'active'
+          ORDER BY created_at DESC LIMIT 100
+        `).bind(uid).all();
+        wallet.marketListings = market.results || [];
         const payload = {
           version: 1,
           firebaseUid: uid,
           exportedAt: Date.now(),
-          wallet: await getWallet(env.DB, uid)
+          wallet
         };
         const signature = await signLegacyNovaExport(secret, payload);
         return json({ payload, signature });
