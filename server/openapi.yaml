@@ -487,6 +487,50 @@ paths:
       responses:
         "200": { description: Presigned encrypted download URL }
         "404": { description: File not found or caller is not a member }
+  /v1/files/{fileId}/legacy-link:
+    post:
+      tags: [Conversations]
+      summary: Link a migrated encrypted file to its old ntfy attachment URL
+      description: Requires active membership and ownership of the ready migrated file. Only a SHA-256 hash of a direct https://ntfy.sh URL is stored.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: fileId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [legacyUrl]
+              properties:
+                legacyUrl: { type: string, format: uri, maxLength: 2048 }
+      responses:
+        "200": { description: Legacy URL hash linked to the encrypted file }
+        "400": { description: URL is not a direct ntfy.sh HTTPS URL }
+        "404": { description: File not found or caller does not own it }
+        "409": { description: Legacy URL already maps to another file }
+  /v1/files/legacy-resolve:
+    get:
+      tags: [Conversations]
+      summary: Resolve a legacy attachment URL hash to its migrated file
+      description: Requires active membership in the conversation. The caller supplies a SHA-256 URL hash; the raw legacy URL is not stored.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: query
+          name: urlHash
+          required: true
+          schema: { type: string, pattern: "^[a-f0-9]{64}$" }
+      responses:
+        "200": { description: Migrated file metadata }
+        "404": { description: Chat or migrated file not found }
   /v1/migration/import-dm:
     post:
       tags: [Conversations]
