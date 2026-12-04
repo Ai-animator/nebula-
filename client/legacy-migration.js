@@ -24,15 +24,15 @@ export async function migrateLegacyConversationAttachments({
   const result = { scanned: 0, attachments: 0, migrated: 0, alreadyPresent: 0, skippedVanish: 0, failed: [] };
   let cursor = "0";
   for (let page = 0; page < MAX_PAGES && result.scanned < maxMessages; page++) {
+    const requestedAfter = cursor;
     const batch = await api.listMessages(conversationId, {
-      after: cursor, limit: Math.min(pageSize, maxMessages - result.scanned)
+      after: requestedAfter, limit: Math.min(pageSize, maxMessages - result.scanned)
     });
     const messages = Array.isArray(batch?.messages) ? batch.messages : [];
     if (!messages.length) break;
 
     for (const message of messages) {
       result.scanned++;
-      cursor = String(message.seq || batch.nextCursor || cursor);
       let decoded;
       try { decoded = await decryptEnvelope(message.e, message); }
       catch (error) {
@@ -59,8 +59,9 @@ export async function migrateLegacyConversationAttachments({
       }
     }
 
-    if (!batch.nextCursor || String(batch.nextCursor) === cursor || messages.length < pageSize) break;
-    cursor = String(batch.nextCursor);
+    const nextCursor = String(batch.nextCursor || messages[messages.length - 1]?.seq || requestedAfter);
+    if (!batch.nextCursor || nextCursor === requestedAfter || messages.length < pageSize) break;
+    cursor = nextCursor;
   }
   return result;
 }
