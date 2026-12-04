@@ -622,6 +622,7 @@ test("account migration links legacy identity and imports eligible chats while s
       { id: "dm-old", type: "dm", peerId: "legacy-peer" },
       { id: "local-room", type: "room", onlineRoom: false }
     ],
+    includeNova: false,
     resolveLegacyDirectKey: async () => await crypto.subtle.importKey(
       "raw", new Uint8Array(32).fill(9), "AES-GCM", false, ["encrypt", "decrypt"]
     )
