@@ -326,13 +326,48 @@ export async function importLegacyDirectMessages(api, firebaseUser, peerLegacyPr
   return api.importLegacyDm(idToken, peerLegacyProfileId);
 }
 
-export async function importLegacyOnlineRoom(api, firebaseUser, legacyRoomId) {
-  if (!api?.authenticated || !firebaseUser?.getIdToken ||
-      typeof legacyRoomId !== "string" || !legacyRoomId) {
-    throw new TypeError("Нужны активная сессия NEBULA API, Firebase-пользователь и ID старого сообщества");
+export async function legacyRoomTopicForCode(roomCode) {
+  const code = String(roomCode || "").trim().toLowerCase();
+  if (code.length < 6 || code.length > 180) throw new TypeError("Старый код сообщества должен содержать от 6 до 180 символов");
+  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", encoder.encode("nebula-room:" + code)));
+  const suffix = [...digest.slice(0, 12)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+  return "nebula_room_v31_" + suffix;
+}
+
+export async function deriveLegacyRoomKey(roomCode) {
+  const code = String(roomCode || "").trim().toLowerCase();
+  if (code.length < 6 || code.length > 180) throw new TypeError("Некорректный старый код сообщества");
+  const base = await crypto.subtle.importKey("raw", encoder.encode(code), "PBKDF2", false, ["deriveKey"]);
+  return crypto.subtle.deriveKey(
+    { name: "PBKDF2", salt: encoder.encode("nebula-room"), iterations: 100000, hash: "SHA-256" },
+    base,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+export async function getLegacyRoomCode(conversationId) {
+  if (typeof conversationId !== "string" || !/^[0-9a-f-]{36}$/i.test(conversationId)) {
+    throw new TypeError("Некорректный ID нового сообщества");
   }
+  return (await keyStore("readonly", store => store.get("legacy-room-code:" + conversationId))) || null;
+}
+
+export async function importLegacyOnlineRoom(api, firebaseUser, legacyRoomId, legacyRoomCode) {
+  if (!api?.authenticated || !firebaseUser?.getIdToken ||
+      typeof legacyRoomId !== "string" || !legacyRoomId ||
+      typeof legacyRoomCode !== "string") {
+    throw new TypeError("Нужны активная сессия NEBULA API, Firebase-пользователь, ID и старый код сообщества");
+  }
+  const normalizedCode = legacyRoomCode.trim().toLowerCase();
+  const expectedTopic = await legacyRoomTopicForCode(normalizedCode);
+  if (expectedTopic !== legacyRoomId) throw new TypeError("Старый код не соответствует ID сообщества");
   const idToken = await firebaseUser.getIdToken(true);
-  return api.importLegacyRoom(idToken, legacyRoomId);
+  const result = await api.importLegacyRoom(idToken, legacyRoomId);
+  if (!result?.ok || !result.conversationId) throw new Error("Сервер не подтвердил перенос сообщества");
+  await keyStore("readwrite", store => store.put(normalizedCode, "legacy-room-code:" + result.conversationId));
+  return { ...result, legacyEncryptionReady: true };
 }
 
 export async function deriveDirectMessageKey(privateKey, peerPublicJwk) {
