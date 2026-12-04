@@ -49,6 +49,7 @@ jobs:
             echo "Applying $migration"
             psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f "$migration"
           done
+          psql "$DATABASE_URL" -v ON_ERROR_STOP=1 -f test/schema-smoke.sql
       - name: Check JavaScript syntax
         working-directory: server
         run: npm run check
