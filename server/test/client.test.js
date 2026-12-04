@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, deriveLegacyRoomKey, legacyRoomTopicForCode, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
 import { migrateLegacyEncryptedFile } from "../../client/legacy-file-migration.js";
-import { migrateLegacyConversationAttachments, loadLegacyAttachmentFromStorage, decryptLegacyAttachment, migrateLegacyAccountData } from "../../client/legacy-migration.js";
+import { migrateLegacyConversationAttachments, loadLegacyAttachmentFromStorage, decryptLegacyAttachment, migrateLegacyAccountData, migrateLegacyNova, LEGACY_NOVA_WORKER_URL } from "../../client/legacy-migration.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -631,4 +631,41 @@ test("account migration links legacy identity and imports eligible chats while s
   assert.equal(result.messagesImported, 4);
   assert.equal(result.failures.length, 0);
   assert.deepEqual(calls.map(x => x[0]), ["link", "profile", "dm"]);
+});
+
+
+test("legacy NOVA migration requests a fresh Firebase token and forwards the signed snapshot unchanged", async () => {
+  let request;
+  let imported;
+  const payload = {
+    version: 1, firebaseUid: "firebase-user", exportedAt: Date.now(),
+    wallet: { promoStars: 100, purchasedStars: 50, gifts: [], transactions: [], receivedGifts: [] }
+  };
+  const api = {
+    authenticated: true,
+    async importLegacyNovaSnapshot(snapshot, signature) {
+      imported = { snapshot, signature };
+      return { ok: true, promoStars: 100, purchasedStars: 50 };
+    }
+  };
+  const result = await migrateLegacyNova({
+    api,
+    firebaseUser: { async getIdToken(force) {
+      assert.equal(force, true);
+      return "fresh-firebase-id-token";
+    } },
+    fetchImpl: async (url, options) => {
+      request = { url, options };
+      return jsonResponse({ payload, signature: "A".repeat(43) });
+    }
+  });
+  assert.equal(request.url, LEGACY_NOVA_WORKER_URL + "/migration/export");
+  assert.equal(request.options.headers.Authorization, "Bearer fresh-firebase-id-token");
+  assert.equal(request.options.credentials, "omit");
+  assert.deepEqual(imported, { snapshot: payload, signature: "A".repeat(43) });
+  assert.equal(result.promoStars, 100);
+  await assert.rejects(migrateLegacyNova({
+    api, firebaseUser: { getIdToken: async () => "token" },
+    workerUrl: "http://insecure.example", fetchImpl: async () => jsonResponse({})
+  }), /только с HTTPS/);
 });
