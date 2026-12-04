@@ -1,0 +1,93 @@
+import { migrateLegacyEncryptedFile, resolveLegacyEncryptedFile } from "./legacy-file-migration.js";
+
+const MAX_MESSAGES = 10000;
+const MAX_PAGES = 100;
+
+export async function migrateLegacyConversationAttachments({
+  api, conversationId, decryptEnvelope, pageSize = 100,
+  maxMessages = MAX_MESSAGES, includeVanish = false, onProgress
+} = {}) {
+  if (!api?.authenticated || typeof api.listMessages !== "function" ||
+      typeof decryptEnvelope !== "function" ||
+      typeof api.uploadEncryptedFile !== "function") {
+    throw new TypeError("Нужны авторизованный API и функция расшифровки старых сообщений на устройстве");
+  }
+  if (typeof conversationId !== "string" ||
+      !/^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(conversationId)) {
+    throw new TypeError("Некорректный ID новой переписки");
+  }
+  if (!Number.isInteger(pageSize) || pageSize < 1 || pageSize > 200 ||
+      !Number.isInteger(maxMessages) || maxMessages < 1 || maxMessages > MAX_MESSAGES) {
+    throw new RangeError("Некорректные ограничения переноса");
+  }
+
+  const result = { scanned: 0, attachments: 0, migrated: 0, alreadyPresent: 0, skippedVanish: 0, failed: [] };
+  let cursor = "0";
+  for (let page = 0; page < MAX_PAGES && result.scanned < maxMessages; page++) {
+    const batch = await api.listMessages(conversationId, {
+      after: cursor, limit: Math.min(pageSize, maxMessages - result.scanned)
+    });
+    const messages = Array.isArray(batch?.messages) ? batch.messages : [];
+    if (!messages.length) break;
+
+    for (const message of messages) {
+      result.scanned++;
+      cursor = String(message.seq || batch.nextCursor || cursor);
+      let decoded;
+      try { decoded = await decryptEnvelope(message.e, message); }
+      catch (error) {
+        result.failed.push({ messageId: message.id, reason: "decrypt", error: String(error?.message || error) });
+        continue;
+      }
+      if (decoded?.op !== "m" || decoded.kind !== "file" || !decoded.file) continue;
+      result.attachments++;
+      if (decoded.file.vanish && !includeVanish) {
+        result.skippedVanish++;
+        continue;
+      }
+      try {
+        const migrated = await migrateLegacyEncryptedFile({
+          api, conversationId, legacyFile: decoded.file
+        });
+        if (migrated.alreadyMigrated) result.alreadyPresent++;
+        else result.migrated++;
+      } catch (error) {
+        result.failed.push({ messageId: message.id, reason: "attachment", error: String(error?.message || error) });
+      }
+      if (typeof onProgress === "function") {
+        onProgress({ ...result, failed: result.failed.slice() });
+      }
+    }
+
+    if (!batch.nextCursor || String(batch.nextCursor) === cursor || messages.length < pageSize) break;
+    cursor = String(batch.nextCursor);
+  }
+  return result;
+}
+
+export async function loadLegacyAttachmentFromStorage({ api, conversationId, legacyFile } = {}) {
+  const mapped = await resolveLegacyEncryptedFile({ api, conversationId, legacyFile });
+  if (!mapped?.id) throw new Error("Старое вложение ещё не перенесено в хранилище NEBULA");
+  const downloaded = await api.downloadEncryptedFile(mapped.id);
+  return {
+    ...legacyFile,
+    storage: "nebula-s3",
+    fileId: mapped.id,
+    encryptedBlob: downloaded.encryptedBlob,
+    encryptedSize: downloaded.file?.size ?? downloaded.encryptedBlob.size
+  };
+}
+
+export async function decryptLegacyAttachment({ key, legacyFile, encryptedBlob } = {}) {
+  if (!key || !legacyFile?.iv || !(encryptedBlob instanceof Blob)) {
+    throw new TypeError("Недостаточно данных для расшифровки старого вложения");
+  }
+  const iv = Uint8Array.from(atob(legacyFile.iv), character => character.charCodeAt(0));
+  if (iv.byteLength !== 12) throw new TypeError("Некорректный AES-GCM IV старого вложения");
+  const plaintext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv },
+    key,
+    await encryptedBlob.arrayBuffer()
+  );
+  return new Blob([plaintext], { type: legacyFile.type || "application/octet-stream" });
+}
