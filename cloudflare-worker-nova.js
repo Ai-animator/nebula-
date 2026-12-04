@@ -91,7 +91,7 @@ async function signLegacyNovaExport(secret, payload) {
     "HMAC", key, new TextEncoder().encode(JSON.stringify(payload))
   );
   return btoa(String.fromCharCode(...new Uint8Array(signature)))
-    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+    .replaceAll("+", "-").replaceAll("/", "_").replace(/=+$/g, "");
 }
 async function ensureUser(DB, uid) {
   await DB.prepare("INSERT OR IGNORE INTO users (user_id) VALUES (?)").bind(uid).run();
