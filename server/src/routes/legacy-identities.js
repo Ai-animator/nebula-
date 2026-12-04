@@ -1,75 +1,11 @@
-import { jwtVerify, createRemoteJWKSet } from "jose";
 import { z } from "zod";
 import { inTransaction, pool } from "../db.js";
+import { verifyFreshFirebaseToken, verifyLegacyProfileOwner } from "../firebase-legacy.js";
 
-const FIREBASE_PROJECT_ID = String(process.env.FIREBASE_PROJECT_ID || "").trim();
-const FIREBASE_WEB_API_KEY = String(process.env.FIREBASE_WEB_API_KEY || "").trim();
-const FIREBASE_ISSUER = FIREBASE_PROJECT_ID
-  ? `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`
-  : "";
-const FIREBASE_JWKS = createRemoteJWKSet(
-  new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
-);
 const linkSchema = z.object({
   idToken: z.string().min(100).max(8192),
   legacyProfileId: z.string().trim().min(1).max(254).refine(value => !value.includes("/"))
 }).strict();
-
-async function verifyFreshFirebaseToken(idToken) {
-  if (!FIREBASE_PROJECT_ID || !FIREBASE_WEB_API_KEY) {
-    throw Object.assign(new Error("Firebase linking is not configured"), { statusCode: 503 });
-  }
-  let payload;
-  try {
-    ({ payload } = await jwtVerify(idToken, FIREBASE_JWKS, {
-      issuer: FIREBASE_ISSUER,
-      audience: FIREBASE_PROJECT_ID,
-      algorithms: ["RS256"]
-    }));
-  } catch {
-    throw Object.assign(new Error("Не удалось подтвердить старый аккаунт Firebase"), { statusCode: 401 });
-  }
-
-  const uid = typeof payload.sub === "string" ? payload.sub : "";
-  const authTime = Number(payload.auth_time);
-  const now = Math.floor(Date.now() / 1000);
-  if (!uid || uid.length > 128 || !Number.isFinite(authTime) ||
-      authTime > now + 60 || now - authTime > 10 * 60) {
-    throw Object.assign(new Error("Повторно войдите в старый аккаунт Firebase и сразу повторите привязку"), { statusCode: 401 });
-  }
-  if (!payload.firebase || typeof payload.firebase.sign_in_provider !== "string") {
-    throw Object.assign(new Error("Токен Firebase не содержит подтверждённый способ входа"), { statusCode: 401 });
-  }
-  return { uid, authTime, signInProvider: payload.firebase.sign_in_provider };
-}
-
-async function verifyLegacyProfileOwner(idToken, uid, legacyProfileId) {
-  const url = new URL(
-    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/profiles/${encodeURIComponent(legacyProfileId)}`
-  );
-  url.searchParams.set("key", FIREBASE_WEB_API_KEY);
-  let response;
-  try {
-    response = await fetch(url, {
-      headers: { Authorization: "Bearer " + idToken, Accept: "application/json" },
-      signal: AbortSignal.timeout(8000)
-    });
-  } catch {
-    throw Object.assign(new Error("Не удалось проверить старый профиль Firebase. Попробуйте позже."), { statusCode: 503 });
-  }
-  if (response.status === 404) {
-    throw Object.assign(new Error("Старый профиль Firebase не найден"), { statusCode: 404 });
-  }
-  if (!response.ok) {
-    throw Object.assign(new Error("Firebase не разрешил проверить принадлежность старого профиля"), { statusCode: response.status === 401 ? 401 : 403 });
-  }
-  const document = await response.json();
-  const fields = document.fields || {};
-  if (fields.uid?.stringValue !== uid || fields.id?.stringValue !== legacyProfileId) {
-    throw Object.assign(new Error("Этот профиль NEBULA не принадлежит вошедшему аккаунту Firebase"), { statusCode: 403 });
-  }
-  return true;
-}
 
 export async function legacyIdentityRoutes(app) {
   app.post("/migration/link-firebase", {
