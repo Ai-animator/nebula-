@@ -119,7 +119,6 @@ export async function migrateLegacyEncryptedFile({
   let encryptedBytes;
   let legacyUrl = null;
   const inlineCiphertext = typeof legacyFile.data === "string" && Boolean(legacyFile.data);
-  const inlineCiphertext = typeof legacyFile.data === "string" && Boolean(legacyFile.data);
   if (typeof legacyFile.data === "string" && legacyFile.data) {
     encryptedBytes = decodeLegacyBase64(legacyFile.data);
   } else {
