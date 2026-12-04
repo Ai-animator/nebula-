@@ -35,6 +35,13 @@ export async function legacyIdentityRoutes(app) {
         if (byFirebase.rowCount) {
           const row = byFirebase.rows[0];
           if (row.public_id !== request.auth.publicId) return { status: "firebase-used" };
+          if (!row.legacy_profile_id) {
+            await client.query(
+              "UPDATE legacy_identities SET legacy_profile_id=$2 WHERE provider='firebase' AND provider_subject=$1",
+              [identity.uid, parsed.data.legacyProfileId]
+            );
+            return { status: "linked", linkedAt: row.linked_at };
+          }
           if (row.legacy_profile_id !== parsed.data.legacyProfileId) return { status: "profile-mismatch" };
           return { status: "same", linkedAt: row.linked_at };
         }
