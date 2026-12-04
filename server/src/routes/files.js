@@ -1,4 +1,4 @@
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { z } from "zod";
 import { HeadObjectCommand, PutObjectCommand, GetObjectCommand } from "@aws-sdk/client-s3";
 import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
@@ -12,6 +12,19 @@ const createSchema = z.object({
   originalName: z.string().trim().min(1).max(255)
 }).strict();
 const fileParams = z.object({ fileId: z.string().uuid() });
+const legacyLinkSchema = z.object({ legacyUrl: z.string().url().max(2048) }).strict();
+const legacyResolveSchema = z.object({
+  conversationId: z.string().uuid(),
+  urlHash: z.string().regex(/^[a-f0-9]{64}$/)
+}).strict();
+
+function normalizeLegacyAttachmentUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { return null; }
+  if (url.protocol !== "https:" || url.origin !== "https://ntfy.sh" ||
+      url.username || url.password || url.search || url.hash || url.pathname === "/") return null;
+  return url.href;
+}
 const epoch = value => new Date(value).getTime();
 
 async function memberOf(conversationId, publicId) {
@@ -24,6 +37,66 @@ async function memberOf(conversationId, publicId) {
 }
 
 export async function fileRoutes(app) {
+  app.post("/files/:fileId/legacy-link", {
+    preHandler: app.authenticate,
+    config: { rateLimit: { max: 30, timeWindow: "1 minute" } }
+  }, async (request, reply) => {
+    const params = fileParams.safeParse(request.params);
+    const parsed = legacyLinkSchema.safeParse(request.body);
+    if (!params.success || !parsed.success) {
+      return reply.code(400).send({ error: "Некорректные параметры привязки старого файла" });
+    }
+    const legacyUrl = normalizeLegacyAttachmentUrl(parsed.data.legacyUrl);
+    if (!legacyUrl) return reply.code(400).send({ error: "Разрешены только прямые ссылки ntfy.sh без перенаправлений" });
+
+    const owned = await pool.query(
+      `SELECT f.conversation_id
+         FROM conversation_files f
+         JOIN conversation_members m
+           ON m.conversation_id=f.conversation_id
+          AND m.public_id=$2 AND m.left_at IS NULL
+        WHERE f.file_id=$1 AND f.owner_public_id=$2 AND f.status='ready'`,
+      [params.data.fileId, request.auth.publicId]
+    );
+    if (!owned.rowCount) return reply.code(404).send({ error: "Готовый файл не найден" });
+
+    const conversationId = owned.rows[0].conversation_id;
+    const urlHash = createHash("sha256").update(legacyUrl).digest("hex");
+    await pool.query(
+      `INSERT INTO conversation_legacy_files(conversation_id,legacy_url_hash,file_id,created_by)
+       VALUES($1,$2,$3,$4) ON CONFLICT(conversation_id,legacy_url_hash) DO NOTHING`,
+      [conversationId, urlHash, params.data.fileId, request.auth.publicId]
+    );
+    const linked = await pool.query(
+      "SELECT file_id FROM conversation_legacy_files WHERE conversation_id=$1 AND legacy_url_hash=$2",
+      [conversationId, urlHash]
+    );
+    if (linked.rows[0]?.file_id !== params.data.fileId) {
+      return reply.code(409).send({ error: "Эта старая ссылка уже привязана к другому файлу" });
+    }
+    return { ok: true, conversationId, fileId: params.data.fileId, urlHash };
+  });
+
+  app.get("/files/legacy-resolve", {
+    preHandler: app.authenticate,
+    config: { rateLimit: { max: 120, timeWindow: "1 minute" } }
+  }, async (request, reply) => {
+    const parsed = legacyResolveSchema.safeParse(request.query);
+    if (!parsed.success) return reply.code(400).send({ error: "Некорректные параметры поиска старого файла" });
+    if (!await memberOf(parsed.data.conversationId, request.auth.publicId)) {
+      return reply.code(404).send({ error: "Чат не найден" });
+    }
+    const found = await pool.query(
+      `SELECT f.file_id,f.encrypted_size,f.content_type,f.original_name
+         FROM conversation_legacy_files l
+         JOIN conversation_files f ON f.file_id=l.file_id AND f.status='ready'
+        WHERE l.conversation_id=$1 AND l.legacy_url_hash=$2`,
+      [parsed.data.conversationId, parsed.data.urlHash]
+    );
+    if (!found.rowCount) return reply.code(404).send({ error: "Перенесённый файл не найден" });
+    const file = found.rows[0];
+    return { file: { id: file.file_id, size: Number(file.encrypted_size), contentType: file.content_type, name: file.original_name } };
+  });
   app.post("/files/upload-url", {
     preHandler: app.authenticate,
     config: { rateLimit: { max: 30, timeWindow: "1 minute" } }
