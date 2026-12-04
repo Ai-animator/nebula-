@@ -15,6 +15,7 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - Authenticated self-profile read/update endpoints.
 - Conversation membership model for direct messages, private groups and channels.
 - Membership-checked message history and append-only encrypted AES-GCM envelope storage; sender identity is taken from the access token.
+- Community management: rename, rotate invite codes, remove members, set member/admin roles, transfer ownership, and owner-only deletion.
 - Public profile lookup and an ECDH P-256 public-key registry; private keys are never uploaded.
 - Allowlisted one-time import of a linked legacy Firebase public profile, including username reservation and conflict handling.
 - Authenticated directory search and private saved NEBULA contacts. Phone-book contacts remain on the device and are never uploaded automatically.
