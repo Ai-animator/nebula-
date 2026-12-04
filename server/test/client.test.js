@@ -79,3 +79,21 @@ test("ECDH P-256 peers derive compatible AES-GCM keys and exchange encrypted env
   assert.notEqual(envelope.ct, JSON.stringify(payload));
   assert.deepEqual(await decryptEnvelope(bobKey, envelope), payload);
 });
+
+test("public ECDH key registration uses the authenticated API endpoint", async () => {
+  let captured;
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options) => {
+      captured = { url, options };
+      return jsonResponse({ ok: true, fingerprint: "a".repeat(64), version: 1 });
+    }
+  });
+  api.setAccessToken("access-token");
+  const publicKey = { kty: "EC", crv: "P-256", x: "x".repeat(43), y: "y".repeat(43) };
+  await api.registerEncryptionKey(publicKey);
+  assert.equal(captured.url, "https://api.example.test/v1/me/encryption-key");
+  assert.equal(captured.options.method, "PUT");
+  assert.equal(captured.options.headers.Authorization, "Bearer access-token");
+  assert.deepEqual(JSON.parse(captured.options.body), { publicKey });
+});
