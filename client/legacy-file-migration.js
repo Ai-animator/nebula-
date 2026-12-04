@@ -82,6 +82,7 @@ export async function migrateLegacyEncryptedFile({
   let encryptedBytes;
   let legacyUrl = null;
   const inlineCiphertext = typeof legacyFile.data === "string" && Boolean(legacyFile.data);
+  const inlineCiphertext = typeof legacyFile.data === "string" && Boolean(legacyFile.data);
   if (typeof legacyFile.data === "string" && legacyFile.data) {
     encryptedBytes = decodeLegacyBase64(legacyFile.data);
   } else {
@@ -120,6 +121,13 @@ export async function migrateLegacyEncryptedFile({
       throw new TypeError("Клиент API не поддерживает привязку старых ссылок");
     }
     await api.linkLegacyFile(result.file.id, legacyUrl);
+  } else if (inlineCiphertext) {
+    if (typeof api.linkLegacyFileByCiphertextHash !== "function") {
+      throw new TypeError("Клиент API не поддерживает привязку старых файлов");
+    }
+    const digest = await crypto.subtle.digest("SHA-256", encryptedBytes);
+    const ciphertextHash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    await api.linkLegacyFileByCiphertextHash(result.file.id, ciphertextHash);
   } else if (inlineCiphertext) {
     if (typeof api.linkLegacyFileByCiphertextHash !== "function") {
       throw new TypeError("Клиент API не поддерживает привязку старых файлов");
