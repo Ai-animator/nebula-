@@ -203,11 +203,12 @@ export async function conversationRoutes(app) {
       const existing = await pool.query(
         `SELECT message_seq,client_message_id,created_at,envelope
            FROM conversation_messages
-          WHERE conversation_id=$1 AND sender_public_id=$2 AND client_message_id=$3`,
-        [params.data.conversationId, request.auth.publicId, parsed.data.clientMessageId]
+          WHERE conversation_id=$1 AND sender_public_id=$2 AND client_message_id=$3
+            AND envelope=$4::jsonb`,
+        [params.data.conversationId, request.auth.publicId, parsed.data.clientMessageId, JSON.stringify(parsed.data.envelope)]
       );
       row = existing.rows[0];
-      if (!row || JSON.stringify(row.envelope) !== JSON.stringify(parsed.data.envelope)) {
+      if (!row) {
         return reply.code(409).send({ error: "Идентификатор сообщения уже использован" });
       }
     } else {
