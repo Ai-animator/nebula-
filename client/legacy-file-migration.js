@@ -61,6 +61,31 @@ function validateLegacyUrl(value) {
  * into private S3 storage. It never decrypts the payload or sends plaintext to
  * the API. The caller must separately update the imported message reference.
  */
+async function ciphertextSha256(bytes) {
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+export async function resolveLegacyEncryptedFile({ api, conversationId, legacyFile } = {}) {
+  if (!api || typeof legacyFile !== "object" || !legacyFile) throw new TypeError("Не найден старый файл");
+  try {
+    let result;
+    if (typeof legacyFile.url === "string" && legacyFile.url) {
+      if (typeof api.resolveLegacyFile !== "function") throw new TypeError("Клиент API не поддерживает поиск старых ссылок");
+      result = await api.resolveLegacyFile(conversationId, validateLegacyUrl(legacyFile.url));
+    } else if (typeof legacyFile.data === "string" && legacyFile.data) {
+      if (typeof api.resolveLegacyFileByCiphertextHash !== "function") throw new TypeError("Клиент API не поддерживает поиск старых файлов");
+      const bytes = decodeLegacyBase64(legacyFile.data);
+      result = await api.resolveLegacyFileByCiphertextHash(conversationId, await ciphertextSha256(bytes));
+    } else {
+      return null;
+    }
+    return result?.file?.id ? result.file : null;
+  } catch (error) {
+    if (error?.status === 404) return null;
+    throw error;
+  }
+}
 export async function migrateLegacyEncryptedFile({
   api, conversationId, legacyFile, fetchImpl = globalThis.fetch,
   maxBytes = MAX_ENCRYPTED_FILE_BYTES
@@ -77,6 +102,18 @@ export async function migrateLegacyEncryptedFile({
   if (typeof fetchImpl !== "function") throw new TypeError("Fetch недоступен");
   if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > MAX_ENCRYPTED_FILE_BYTES) {
     throw new RangeError("Некорректный лимит размера файла");
+  }
+
+  const existing = await resolveLegacyEncryptedFile({ api, conversationId, legacyFile });
+  if (existing) {
+    return {
+      storage: "nebula-s3", fileId: existing.id, encryptedSize: existing.size,
+      iv: legacyFile.iv, name: existing.name || legacyFile.name || "file",
+      type: String(legacyFile.type || "application/octet-stream").slice(0, 120),
+      size: Number.isFinite(Number(legacyFile.size)) ? Number(legacyFile.size) : null,
+      circle: legacyFile.circle === true, vanish: legacyFile.vanish === true,
+      legacyUrl: legacyFile.url || null, alreadyMigrated: true
+    };
   }
 
   let encryptedBytes;
@@ -125,8 +162,7 @@ export async function migrateLegacyEncryptedFile({
     if (typeof api.linkLegacyFileByCiphertextHash !== "function") {
       throw new TypeError("Клиент API не поддерживает привязку старых файлов");
     }
-    const digest = await crypto.subtle.digest("SHA-256", encryptedBytes);
-    const ciphertextHash = [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+    const ciphertextHash = await ciphertextSha256(encryptedBytes);
     await api.linkLegacyFileByCiphertextHash(result.file.id, ciphertextHash);
   } else if (inlineCiphertext) {
     if (typeof api.linkLegacyFileByCiphertextHash !== "function") {
