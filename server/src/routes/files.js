@@ -12,11 +12,15 @@ const createSchema = z.object({
   originalName: z.string().trim().min(1).max(255)
 }).strict();
 const fileParams = z.object({ fileId: z.string().uuid() });
-const legacyLinkSchema = z.object({ legacyUrl: z.string().url().max(2048) }).strict();
+const legacyLinkSchema = z.object({
+  legacyUrl: z.string().url().max(2048).optional(),
+  ciphertextHash: z.string().regex(/^[a-f0-9]{64}$/).optional()
+}).strict().refine(value => Boolean(value.legacyUrl) !== Boolean(value.ciphertextHash));
 const legacyResolveSchema = z.object({
   conversationId: z.string().uuid(),
-  urlHash: z.string().regex(/^[a-f0-9]{64}$/)
-}).strict();
+  urlHash: z.string().regex(/^[a-f0-9]{64}$/).optional(),
+  ciphertextHash: z.string().regex(/^[a-f0-9]{64}$/).optional()
+}).strict().refine(value => Boolean(value.urlHash) !== Boolean(value.ciphertextHash));
 
 function normalizeLegacyAttachmentUrl(value) {
   let url;
@@ -46,8 +50,11 @@ export async function fileRoutes(app) {
     if (!params.success || !parsed.success) {
       return reply.code(400).send({ error: "Некорректные параметры привязки старого файла" });
     }
-    const legacyUrl = normalizeLegacyAttachmentUrl(parsed.data.legacyUrl);
-    if (!legacyUrl) return reply.code(400).send({ error: "Разрешены только прямые ссылки ntfy.sh без перенаправлений" });
+    const legacyUrl = parsed.data.legacyUrl ? normalizeLegacyAttachmentUrl(parsed.data.legacyUrl) : null;
+    const ciphertextHash = parsed.data.ciphertextHash || null;
+    if (parsed.data.legacyUrl && !legacyUrl) {
+      return reply.code(400).send({ error: "Разрешены только прямые ссылки ntfy.sh без перенаправлений" });
+    }
 
     const owned = await pool.query(
       `SELECT f.conversation_id
@@ -61,20 +68,36 @@ export async function fileRoutes(app) {
     if (!owned.rowCount) return reply.code(404).send({ error: "Готовый файл не найден" });
 
     const conversationId = owned.rows[0].conversation_id;
-    const urlHash = createHash("sha256").update(legacyUrl).digest("hex");
+    if (legacyUrl) {
+      const urlHash = createHash("sha256").update(legacyUrl).digest("hex");
+      await pool.query(
+        `INSERT INTO conversation_legacy_files(conversation_id,legacy_url_hash,file_id,created_by)
+         VALUES($1,$2,$3,$4) ON CONFLICT(conversation_id,legacy_url_hash) DO NOTHING`,
+        [conversationId, urlHash, params.data.fileId, request.auth.publicId]
+      );
+      const linked = await pool.query(
+        "SELECT file_id FROM conversation_legacy_files WHERE conversation_id=$1 AND legacy_url_hash=$2",
+        [conversationId, urlHash]
+      );
+      if (linked.rows[0]?.file_id !== params.data.fileId) {
+        return reply.code(409).send({ error: "Эта старая ссылка уже привязана к другому файлу" });
+      }
+      return { ok: true, conversationId, fileId: params.data.fileId, urlHash };
+    }
+
     await pool.query(
-      `INSERT INTO conversation_legacy_files(conversation_id,legacy_url_hash,file_id,created_by)
-       VALUES($1,$2,$3,$4) ON CONFLICT(conversation_id,legacy_url_hash) DO NOTHING`,
-      [conversationId, urlHash, params.data.fileId, request.auth.publicId]
+      `INSERT INTO conversation_legacy_files(conversation_id,legacy_ciphertext_hash,file_id,created_by)
+       VALUES($1,$2,$3,$4) ON CONFLICT(conversation_id,legacy_ciphertext_hash) DO NOTHING`,
+      [conversationId, ciphertextHash, params.data.fileId, request.auth.publicId]
     );
     const linked = await pool.query(
-      "SELECT file_id FROM conversation_legacy_files WHERE conversation_id=$1 AND legacy_url_hash=$2",
-      [conversationId, urlHash]
+      "SELECT file_id FROM conversation_legacy_files WHERE conversation_id=$1 AND legacy_ciphertext_hash=$2",
+      [conversationId, ciphertextHash]
     );
     if (linked.rows[0]?.file_id !== params.data.fileId) {
-      return reply.code(409).send({ error: "Эта старая ссылка уже привязана к другому файлу" });
+      return reply.code(409).send({ error: "Эти данные старого файла уже привязаны к другому объекту" });
     }
-    return { ok: true, conversationId, fileId: params.data.fileId, urlHash };
+    return { ok: true, conversationId, fileId: params.data.fileId, ciphertextHash };
   });
 
   app.get("/files/legacy-resolve", {
@@ -90,8 +113,10 @@ export async function fileRoutes(app) {
       `SELECT f.file_id,f.encrypted_size,f.content_type,f.original_name
          FROM conversation_legacy_files l
          JOIN conversation_files f ON f.file_id=l.file_id AND f.status='ready'
-        WHERE l.conversation_id=$1 AND l.legacy_url_hash=$2`,
-      [parsed.data.conversationId, parsed.data.urlHash]
+        WHERE l.conversation_id=$1
+          AND (($2::text IS NOT NULL AND l.legacy_url_hash=$2)
+            OR ($3::text IS NOT NULL AND l.legacy_ciphertext_hash=$3))`,
+      [parsed.data.conversationId, parsed.data.urlHash || null, parsed.data.ciphertextHash || null]
     );
     if (!found.rowCount) return reply.code(404).send({ error: "Перенесённый файл не найден" });
     const file = found.rows[0];
