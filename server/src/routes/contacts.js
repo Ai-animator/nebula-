@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { inTransaction, pool } from "../db.js";
+import { pool } from "../db.js";
 
 const addSchema = z.object({
   publicId: z.string().trim().min(3).max(80),
