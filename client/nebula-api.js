@@ -131,6 +131,18 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     listLegacyIdentities: () => request("/v1/migration/legacy-identities"),
     getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
     registerEncryptionKey: publicKey => request("/v1/me/encryption-key", { method: "PUT", body: JSON.stringify({ publicKey }) }),
+    getNovaWallet: () => request("/v1/wallet"),
+    getNovaGifts: () => request("/v1/gifts"),
+    redeemNovaCode: code => request("/v1/redeem", { method: "POST", body: JSON.stringify({ code }) }),
+    buyNovaGift: giftId => request("/v1/gifts/purchase", { method: "POST", body: JSON.stringify({ giftId, clientActionId: crypto.randomUUID() }) }),
+    sendNovaGift: (receiverPublicId, giftId, anonymous = false) => request("/v1/gifts/send", { method: "POST", body: JSON.stringify({ receiverPublicId, giftId, anonymous, clientActionId: crypto.randomUUID() }) }),
+    getNovaMarket: () => request("/v1/market"),
+    listNovaGift: (giftId, price) => request("/v1/market/list", { method: "POST", body: JSON.stringify({ giftId, price, clientActionId: crypto.randomUUID() }) }),
+    buyNovaListing: listingId => request("/v1/market/buy", { method: "POST", body: JSON.stringify({ listingId, clientActionId: crypto.randomUUID() }) }),
+    cancelNovaListing: listingId => request("/v1/market/cancel", { method: "POST", body: JSON.stringify({ listingId }) }),
+    getProfileGifts: publicId => request("/v1/profile/gifts?publicId=" + encodeURIComponent(publicId)),
+    createNovaPromo: promo => request("/v1/admin/promos", { method: "POST", body: JSON.stringify(promo) }),
+    getNovaDevBalance: () => request("/v1/admin/dev-wallet"),
     async createDm(peerPublicId) {
       return request("/v1/conversations/dm", { method: "POST", body: JSON.stringify({ peerPublicId }) });
     },
