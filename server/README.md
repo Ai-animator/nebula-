@@ -10,6 +10,8 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - Email verification tokens (SMTP in production; optional development-only verification URL).
 - Short-lived signed access tokens and rotating opaque refresh tokens in HttpOnly cookies.
 - Authenticated self-profile read/update endpoints.
+- OpenAPI contract in `openapi.yaml`.
+- Docker Compose stack for isolated local development.
 
 ## Not included yet
 
