@@ -269,3 +269,21 @@ test("legacy DM import requires a fresh Firebase token and posts only the peer l
   assert.deepEqual(call, { idToken: "fresh-firebase-token", peerLegacyProfileId: "+79991112233" });
   assert.equal(result.importedCount, 2);
 });
+
+test("legacy community import uses a fresh Firebase token and the room ID", async () => {
+  let call;
+  const api = {
+    authenticated: true,
+    async importLegacyRoom(idToken, legacyRoomId) {
+      call = { idToken, legacyRoomId };
+      return { ok: true, importedMemberCount: 2, skippedUnlinkedMemberCount: 1 };
+    }
+  };
+  const firebaseUser = { async getIdToken(forceRefresh) {
+    assert.equal(forceRefresh, true);
+    return "fresh-firebase-token";
+  } };
+  const result = await importLegacyOnlineRoom(api, firebaseUser, "nebula_room_v31_example");
+  assert.deepEqual(call, { idToken: "fresh-firebase-token", legacyRoomId: "nebula_room_v31_example" });
+  assert.equal(result.importedMemberCount, 2);
+});
