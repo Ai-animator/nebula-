@@ -130,3 +130,12 @@ The original room code is essential because the old client derived its key as PB
 `../client/legacy-migration.js` provides a paginated, client-side migration runner for imported message history. It decrypts each envelope only through a caller-supplied local decrypt function, finds legacy file messages, and moves the original ciphertext into private object storage. URL-backed attachments are linked by a SHA-256 URL digest; inline base64 attachments are linked by a SHA-256 ciphertext digest. This preserves the immutable encrypted message envelope while allowing the new client to resolve the old attachment reference. Repeated runs reuse an existing mapping instead of uploading duplicates.
 
 Ephemeral/vanish attachments are skipped by default to avoid silently changing their privacy semantics. The runner is not connected to the production UI. `loadLegacyAttachmentFromStorage` retrieves ciphertext and `decryptLegacyAttachment` decrypts it locally with the existing chat key.
+
+
+### One-time NOVA migration from the legacy Cloudflare Worker
+
+The branch includes a signed export endpoint in `../cloudflare-worker-nova.js` and an authenticated importer at `POST /v1/migration/import-nova`. The export contains the old Firebase UID, export timestamp, promo/purchased balances, gift inventory, and the recent transaction/received-gift archive. The Worker signs the exact JSON payload with HMAC-SHA-256.
+
+Before using it, take a backup of the old Cloudflare D1 database. Set the same random secret (at least 32 bytes) as the Cloudflare Worker secret `NOVA_MIGRATION_SECRET` and the API environment variable `NOVA_MIGRATION_SECRET`. The browser requests a fresh signed export with the user's Firebase ID token, then submits it to the new API. The API verifies the HMAC, freshness, Firebase-to-NEBULA identity link, and that the destination NOVA ledger and inventory are empty. It imports the two balance buckets and gift quantities exactly once; unknown legacy gift IDs are retained as inactive catalogue entries. The original transaction and received-gift lists are archived and available to that user at `GET /v1/migration/legacy-nova`.
+
+A repeated identical export is idempotent. A different second export or an account with existing new-ledger activity is rejected for manual reconciliation; the importer never adds old balances on top of existing new NOVA activity. The worker code and API route are committed only to this development branch. Neither Cloudflare nor the API has been deployed or configured, and no balances have been transferred.
