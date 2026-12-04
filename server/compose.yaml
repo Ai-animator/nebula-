@@ -19,6 +19,7 @@ services:
       - ./migrations/010_conversation_files.sql:/docker-entrypoint-initdb.d/010_conversation_files.sql:ro
       - ./migrations/011_legacy_file_mappings.sql:/docker-entrypoint-initdb.d/011_legacy_file_mappings.sql:ro
       - ./migrations/012_legacy_inline_file_mappings.sql:/docker-entrypoint-initdb.d/012_legacy_inline_file_mappings.sql:ro
+      - ./migrations/013_legacy_nova_imports.sql:/docker-entrypoint-initdb.d/013_legacy_nova_imports.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nebula -d nebula"]
       interval: 5s
