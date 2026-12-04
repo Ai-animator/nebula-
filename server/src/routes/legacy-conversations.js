@@ -270,13 +270,6 @@ export async function legacyConversationRoutes(app) {
 
     try {
       const result = await inTransaction(async client => {
-        await client.query(
-          `INSERT INTO conversations(kind,title,created_by)
-           VALUES($1,$2,$3)
-           ON CONFLICT DO NOTHING`,
-          [isChannel ? "channel" : "group", title, owner.public_id]
-        );
-
         // Reuse a previous import if one exists. The legacy room ID is the
         // exact topic ID used by the old client, not a user-supplied chat ID.
         const existing = await client.query(
@@ -291,14 +284,11 @@ export async function legacyConversationRoutes(app) {
           conversationId = existing.rows[0].conversation_id;
         } else {
           const created = await client.query(
-            `SELECT conversation_id FROM conversations
-              WHERE kind=$1 AND title=$2 AND created_by=$3
-                AND created_at=(SELECT max(created_at) FROM conversations WHERE kind=$1 AND title=$2 AND created_by=$3)
-              LIMIT 1`,
+            `INSERT INTO conversations(kind,title,created_by)
+             VALUES($1,$2,$3) RETURNING conversation_id`,
             [isChannel ? "channel" : "group", title, owner.public_id]
           );
-          conversationId = created.rows[0]?.conversation_id;
-          if (!conversationId) throw new Error("Не удалось создать новую переписку");
+          conversationId = created.rows[0].conversation_id;
           await client.query(
             `INSERT INTO legacy_conversation_mappings(provider,legacy_topic_id,conversation_id,kind,imported_by)
              VALUES('firebase',$1,$2,$3,$4)`,
