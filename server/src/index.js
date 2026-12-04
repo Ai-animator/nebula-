@@ -1,0 +1,75 @@
+import Fastify from "fastify";
+import cookie from "@fastify/cookie";
+import cors from "@fastify/cors";
+import helmet from "@fastify/helmet";
+import rateLimit from "@fastify/rate-limit";
+import { pool } from "./db.js";
+import { authRoutes } from "./routes/auth.js";
+import { profileRoutes } from "./routes/profile.js";
+
+const isProduction = process.env.NODE_ENV === "production";
+if (isProduction && process.env.DEV_SHOW_VERIFICATION_LINK === "true") {
+  throw new Error("DEV_SHOW_VERIFICATION_LINK must be false in production");
+}
+if (isProduction && !process.env.COOKIE_SECURE) {
+  throw new Error("COOKIE_SECURE=true is required in production");
+}
+
+const app = Fastify({
+  logger: { level: process.env.LOG_LEVEL || "info" },
+  bodyLimit: 256 * 1024,
+  trustProxy: process.env.TRUST_PROXY === "true"
+});
+
+const allowedOrigins = (process.env.CORS_ORIGINS || "")
+  .split(",").map(value => value.trim()).filter(Boolean);
+if (isProduction && (!allowedOrigins.length || allowedOrigins.includes("*"))) {
+  throw new Error("Set explicit CORS_ORIGINS in production; wildcard is forbidden");
+}
+
+await app.register(helmet, { contentSecurityPolicy: false });
+await app.register(cookie);
+await app.register(cors, {
+  credentials: true,
+  origin(origin, callback) {
+    if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+    return callback(null, false);
+  }
+});
+await app.register(rateLimit, { max: 120, timeWindow: "1 minute" });
+
+app.get("/health", async (_request, reply) => {
+  try {
+    await pool.query("SELECT 1");
+    return { ok: true, service: "nebula-api", database: "connected" };
+  } catch {
+    return reply.code(503).send({ ok: false, service: "nebula-api", database: "unavailable" });
+  }
+});
+
+await app.register(authRoutes, { prefix: "/v1/auth" });
+await app.register(profileRoutes, { prefix: "/v1" });
+
+app.setErrorHandler((error, request, reply) => {
+  request.log.error({ err: error }, "Request failed");
+  if (reply.sent) return;
+  return reply.code(error.statusCode && error.statusCode < 500 ? error.statusCode : 500)
+    .send({ error: error.statusCode && error.statusCode < 500 ? error.message : "Внутренняя ошибка сервера" });
+});
+
+const shutdown = async () => {
+  await app.close();
+  await pool.end();
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
+
+try {
+  await app.listen({
+    host: process.env.HOST || "0.0.0.0",
+    port: Number(process.env.PORT || 8080)
+  });
+} catch (error) {
+  app.log.error(error);
+  process.exit(1);
+}
