@@ -24,7 +24,7 @@ const adminPromoSchema = z.object({
   code: promoCodeSchema,
   rewardType: z.enum(["stars", "gift"]).default("stars"),
   rewardAmount: z.number().int().min(1).max(1_000_000_000).optional(),
-  giftId: giftIdSchema.optional(),
+  giftId: giftIdSchema.nullable().optional(),
   maxUses: z.number().int().min(1).max(100_000),
   expiresAt: z.number().int().positive().nullable().optional()
 }).strict();
@@ -82,9 +82,10 @@ async function debitWallet(client, publicId, amount, actionKey, reason, referenc
   const total = current.promoStars + current.purchasedStars;
   if (!Number.isSafeInteger(total) || total < amount) return null;
   let left = amount;
+  let firstLedgerId = null;
   const promoSpend = Math.min(Math.max(0, current.promoStars), left);
   if (promoSpend) {
-    await addLedger(client, {
+    firstLedgerId = await addLedger(client, {
       publicId, amount: -promoSpend, reason,
       idempotencyKey: actionKey + ":promo",
       referenceId, metadata: { bucket: "promo" }
@@ -93,13 +94,14 @@ async function debitWallet(client, publicId, amount, actionKey, reason, referenc
   }
   if (left) {
     if (current.purchasedStars < left) return null;
-    await addLedger(client, {
+    const purchasedLedgerId = await addLedger(client, {
       publicId, amount: -left, reason,
       idempotencyKey: actionKey + ":purchased",
       referenceId, metadata: { bucket: "purchased" }
     });
+    if (!firstLedgerId) firstLedgerId = purchasedLedgerId;
   }
-  return true;
+  return firstLedgerId;
 }
 async function creditPromo(client, publicId, amount, reason, idempotencyKey, referenceId = null, metadata = {}) {
   await ensureWallet(client, publicId);
@@ -384,10 +386,12 @@ export async function novaRoutes(app) {
         await creditPromo(client, listing.seller_public_id, sellerAmount, "market_sale",
           "market-sale:" + listingId + ":seller", listingId,
           { gift_id: listing.gift_id, description: "Продажа подарка на бирже" });
-        await client.query(
-          "INSERT INTO nova_platform_ledger(amount,reason,reference_id,idempotency_key,metadata) VALUES($1,'market_commission',$2,$3,$4::jsonb)",
-          [commission, listingId, "market-sale:" + listingId + ":commission", JSON.stringify({ rate: 13, gift_id: listing.gift_id })]
-        );
+        if (commission > 0) {
+          await client.query(
+            "INSERT INTO nova_platform_ledger(amount,reason,reference_id,idempotency_key,metadata) VALUES($1,'market_commission',$2,$3,$4::jsonb)",
+            [commission, listingId, "market-sale:" + listingId + ":commission", JSON.stringify({ rate: 13, gift_id: listing.gift_id })]
+          );
+        }
         await addInventory(client, buyer, listing.gift_id, 1);
         await client.query(
           "UPDATE nova_market_listings SET status='sold',buyer_public_id=$2,buyer_action_key=$3,sold_at=now() WHERE listing_id=$1",
@@ -406,13 +410,6 @@ export async function novaRoutes(app) {
   app.get("/profile/gifts", { preHandler: app.authenticate }, async (request, reply) => {
     const publicId = String(request.query?.publicId || "");
     if (publicId.length < 3 || publicId.length > 80) return reply.code(400).send({ error: "Некорректный профиль" });
-    const result = await pool.query(
-      `SELECT i.gift_id,c.name,c.quantity_placeholder AS unused
-         FROM nova_gift_inventory i
-         JOIN nova_gift_catalog c USING(gift_id)
-        WHERE i.public_id=$1 AND i.quantity>0`,
-      [publicId]
-    ).catch(async () => ({ rows: [] }));
     const profile = await pool.query("SELECT profile FROM profiles WHERE public_id=$1", [publicId]);
     if (!profile.rowCount) return reply.code(404).send({ error: "Профиль не найден" });
     const hidden = publicId === request.auth.publicId ? [] : (Array.isArray(profile.rows[0].profile.hiddenGiftIds) ? profile.rows[0].profile.hiddenGiftIds : []);
@@ -424,7 +421,7 @@ export async function novaRoutes(app) {
          JOIN nova_gift_catalog c USING(gift_id)
          LEFT JOIN LATERAL (
            SELECT sender_public_id,is_anonymous FROM gift_transactions gt
-            WHERE gt.recipient_public_id=i.public_id AND gt.gift_code=i.gift_id
+            WHERE gt.recipient_public_id=i.public_id AND gt.sender_public_id<>gt.recipient_public_id AND gt.gift_code=i.gift_id
             ORDER BY gt.created_at DESC LIMIT 1
          ) latest ON TRUE
          LEFT JOIN profiles sp ON sp.public_id=latest.sender_public_id
@@ -446,7 +443,7 @@ export async function novaRoutes(app) {
     if (!parsed.success) return reply.code(400).send({ error: "Некорректные параметры промокода" });
     const p = parsed.data;
     if (p.rewardType === "stars" && (!p.rewardAmount || p.giftId)) return reply.code(400).send({ error: "Для промокода звёзд укажите rewardAmount" });
-    if (p.rewardType === "gift" && (!p.giftId || p.rewardAmount)) return reply.code(400).send({ error: "Для подарочного промокода укажите giftId" });
+    if (p.rewardType === "gift" && (!p.giftId || (p.rewardAmount && p.rewardAmount !== 1))) return reply.code(400).send({ error: "Для подарочного промокода укажите giftId" });
     if (p.expiresAt && p.expiresAt <= Math.floor(Date.now() / 1000)) return reply.code(400).send({ error: "Срок действия должен быть в будущем" });
     try {
       if (p.rewardType === "gift") {
