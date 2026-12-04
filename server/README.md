@@ -12,6 +12,7 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - Authenticated self-profile read/update endpoints.
 - Conversation membership model for direct messages, private groups and channels.
 - Membership-checked message history and append-only encrypted AES-GCM envelope storage; sender identity is taken from the access token.
+- Public profile lookup and an ECDH P-256 public-key registry; private keys are never uploaded.
 - Idempotent message writes and one-time room invite codes (only their hashes are stored).
 - OpenAPI contract in `openapi.yaml`.
 - Docker Compose stack for isolated local development.
@@ -19,7 +20,7 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 ## Not included yet
 
 - No migration of existing Firebase accounts or passwords. Firebase password hashes cannot simply be exported; users will need a safe account-linking/password-reset process.
-- The new conversation API is a prototype and is not yet connected to the existing Firebase-based client. It stores opaque encrypted envelopes, but does not yet implement legacy event compatibility, read receipts, typing, edits/deletes, reactions, calls, or room administration/ownership transfer.
+- The new API is a prototype and is not yet connected to the existing Firebase-based client. It stores opaque encrypted envelopes and supports public-key lookup, but secure key rotation/trust verification, legacy event compatibility, read receipts, typing, edits/deletes, reactions, calls, and room administration/ownership transfer are not implemented.
 - No NOVA Stars, gifts, file storage, music upload, push, or WebRTC integration yet.
 - No production provider, domain, DNS, TLS, backups or deployment configured.
 
@@ -36,7 +37,7 @@ The Compose file contains a deliberately weak local-only database password and d
 1. Install Node.js 22+ and PostgreSQL.
 2. Create an empty local database.
 3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
-4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`.
+4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`.
 5. Run `npm install`, then `npm run check`, then `npm run dev`.
 
 The schema is a draft and is intended for a disposable test database only. Do not connect this prototype to the live Firebase data.
@@ -52,6 +53,8 @@ The schema is a draft and is intended for a disposable test database only. Do no
 - `POST /v1/auth/logout`
 - `GET /v1/me` — Bearer access token
 - `PATCH /v1/me/profile` — Bearer access token; allowed fields: name, bio, avatar, color
+- `GET /v1/users/{publicId}` — limited public profile and registered ECDH public key
+- `PUT /v1/me/encryption-key` — register the public ECDH P-256 key once; private key stays on the device
 - `GET /v1/conversations` — active memberships
 - `POST /v1/conversations/dm` — find/create a DM using `peerPublicId`
 - `POST /v1/conversations/rooms` — create a private group/channel; returns an invite code once
