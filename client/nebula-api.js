@@ -130,6 +130,7 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     linkFirebaseIdentity: (idToken, legacyProfileId) => request("/v1/migration/link-firebase", { method: "POST", body: JSON.stringify({ idToken, legacyProfileId }) }),
     listLegacyIdentities: () => request("/v1/migration/legacy-identities"),
     importLegacyDm: (idToken, peerLegacyProfileId) => request("/v1/migration/import-dm", { method: "POST", body: JSON.stringify({ idToken, peerLegacyProfileId }) }),
+    importLegacyRoom: (idToken, legacyRoomId) => request("/v1/migration/import-room", { method: "POST", body: JSON.stringify({ idToken, legacyRoomId }) }),
     getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
     registerEncryptionKey: publicKey => request("/v1/me/encryption-key", { method: "PUT", body: JSON.stringify({ publicKey }) }),
     getNovaWallet: () => request("/v1/wallet"),
