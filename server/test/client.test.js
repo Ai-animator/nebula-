@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { createNebulaApi, NebulaApiError } from "../../client/nebula-api.js";
+
+function jsonResponse(payload, status = 200) {
+  return new Response(JSON.stringify(payload), {
+    status,
+    headers: { "content-type": "application/json" }
+  });
+}
+
+test("API client requires HTTPS", () => {
+  assert.throws(() => createNebulaApi({ baseUrl: "http://localhost:8080", fetchImpl: fetch }), TypeError);
+});
+
+test("login stores access token and sends it to authenticated routes", async () => {
+  const calls = [];
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      if (url.endsWith("/v1/auth/login")) return jsonResponse({ accessToken: "access-1", expiresIn: 900 });
+      return jsonResponse({ id: "nb_user_123" });
+    }
+  });
+
+  await api.login({ email: "user@example.test", password: "correct horse battery" });
+  assert.equal(api.authenticated, true);
+  const me = await api.me();
+  assert.equal(me.id, "nb_user_123");
+  assert.equal(calls[1].options.headers.Authorization, "Bearer access-1");
+  assert.equal(calls[1].options.credentials, "include");
+});
+
+test("expired access token is refreshed once and the request is retried", async () => {
+  const calls = [];
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      if (url.endsWith("/v1/auth/login")) return jsonResponse({ accessToken: "expired-token" });
+      if (url.endsWith("/v1/auth/refresh")) return jsonResponse({ accessToken: "fresh-token" });
+      if (calls.filter(call => call.url.endsWith("/v1/me")).length === 1) return jsonResponse({ error: "expired" }, 401);
+      return jsonResponse({ id: "nb_user_123" });
+    }
+  });
+
+  await api.login({ email: "user@example.test", password: "correct horse battery" });
+  const me = await api.me();
+  assert.equal(me.id, "nb_user_123");
+  assert.equal(calls.filter(call => call.url.endsWith("/v1/auth/refresh")).length, 1);
+  const meCalls = calls.filter(call => call.url.endsWith("/v1/me"));
+  assert.equal(meCalls.length, 2);
+  assert.equal(meCalls[0].options.headers.Authorization, "Bearer expired-token");
+  assert.equal(meCalls[1].options.headers.Authorization, "Bearer fresh-token");
+});
+
+test("API errors retain HTTP status and server message", async () => {
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async () => jsonResponse({ error: "Чат не найден" }, 404)
+  });
+  await assert.rejects(api.me(), error => {
+    assert.ok(error instanceof NebulaApiError);
+    assert.equal(error.status, 404);
+    assert.equal(error.message, "Чат не найден");
+    return true;
+  });
+});
