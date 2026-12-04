@@ -415,11 +415,63 @@ paths:
       responses:
         "200": { description: Contact removed }
         "404": { description: Contact not found }
+  /v1/migration/import-dm:
+    post:
+      tags: [Conversations]
+      summary: Import an encrypted legacy Firebase direct-message history
+      description: Requires recent Firebase reauthentication and both accounts linked to NEBULA. Only verified sender envelopes are imported; message plaintext is never sent to the API.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken, peerLegacyProfileId]
+              properties:
+                idToken: { type: string, minLength: 100, maxLength: 8192 }
+                peerLegacyProfileId: { type: string, minLength: 1, maxLength: 254 }
+      responses:
+        "200": { description: Encrypted direct-message history imported idempotently }
+        "403": { description: Firebase identity does not match the linked account }
+        "409": { description: The other account has not linked its legacy identity }
+  /v1/migration/import-nova:
+    post:
+      tags: [NOVA]
+      summary: Import a signed legacy NOVA wallet snapshot once
+      description: Requires a recent HMAC-signed export from the old Cloudflare Worker, a linked Firebase identity, and an empty destination NOVA ledger and inventory.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [payload, signature]
+              properties:
+                payload: { type: object }
+                signature: { type: string, minLength: 43, maxLength: 43 }
+      responses:
+        "200": { description: Balances and gift inventory imported or identical snapshot already imported }
+        "401": { description: Export signature is invalid }
+        "403": { description: Legacy Firebase identity is not linked to this account }
+        "409": { description: Destination has NOVA activity or a different snapshot was already imported }
+        "410": { description: Export snapshot expired }
+  /v1/migration/legacy-nova:
+    get:
+      tags: [NOVA]
+      summary: Read the authenticated user's archived legacy NOVA transaction snapshot
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Original legacy wallet and recent transaction archive }
+        "404": { description: No legacy NOVA snapshot was imported }
   /v1/migration/import-room:
     post:
       tags: [Conversations]
-      summary: Import legacy Firebase group or channel metadata and linked members
-      description: Requires recent Firebase reauthentication and membership in the old room. The old owner must also have linked their Firebase identity. Only independently linked active accounts are imported; old room messages and PBKDF2 room keys are not.
+      summary: Import a legacy Firebase group/channel and its encrypted history
+      description: Requires recent Firebase reauthentication and membership in the old room. The old owner must also have linked their Firebase identity. Linked members and verified AES-GCM message envelopes are copied unchanged. The old PBKDF2 room code stays on the client and is never sent to the API.
       security: [{ bearerAuth: [] }]
       requestBody:
         required: true
