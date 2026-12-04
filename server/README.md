@@ -10,13 +10,16 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - Email verification tokens (SMTP in production; optional development-only verification URL).
 - Short-lived signed access tokens and rotating opaque refresh tokens in HttpOnly cookies.
 - Authenticated self-profile read/update endpoints.
+- Conversation membership model for direct messages, private groups and channels.
+- Membership-checked message history and append-only encrypted AES-GCM envelope storage; sender identity is taken from the access token.
+- Idempotent message writes and one-time room invite codes (only their hashes are stored).
 - OpenAPI contract in `openapi.yaml`.
 - Docker Compose stack for isolated local development.
 
 ## Not included yet
 
 - No migration of existing Firebase accounts or passwords. Firebase password hashes cannot simply be exported; users will need a safe account-linking/password-reset process.
-- No chat/event endpoints yet. The current client stores many message types under shared topic IDs; an authorization/participant model must be designed before exposing these endpoints. Do not build an API that lets any logged-in user read arbitrary topics.
+- The new conversation API is a prototype and is not yet connected to the existing Firebase-based client. It stores opaque encrypted envelopes, but does not yet implement legacy event compatibility, read receipts, typing, edits/deletes, reactions, calls, or room administration/ownership transfer.
 - No NOVA Stars, gifts, file storage, music upload, push, or WebRTC integration yet.
 - No production provider, domain, DNS, TLS, backups or deployment configured.
 
@@ -33,7 +36,7 @@ The Compose file contains a deliberately weak local-only database password and d
 1. Install Node.js 22+ and PostgreSQL.
 2. Create an empty local database.
 3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
-4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`.
+4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`.
 5. Run `npm install`, then `npm run check`, then `npm run dev`.
 
 The schema is a draft and is intended for a disposable test database only. Do not connect this prototype to the live Firebase data.
@@ -49,6 +52,13 @@ The schema is a draft and is intended for a disposable test database only. Do no
 - `POST /v1/auth/logout`
 - `GET /v1/me` — Bearer access token
 - `PATCH /v1/me/profile` — Bearer access token; allowed fields: name, bio, avatar, color
+- `GET /v1/conversations` — active memberships
+- `POST /v1/conversations/dm` — find/create a DM using `peerPublicId`
+- `POST /v1/conversations/rooms` — create a private group/channel; returns an invite code once
+- `POST /v1/conversations/join` — join with `inviteCode`
+- `GET /v1/conversations/{id}/messages?after=0&limit=100` — membership-checked encrypted history
+- `POST /v1/conversations/{id}/messages` — append `{ "clientMessageId", "envelope": { "iv", "ct" } }`
+- `POST /v1/conversations/{id}/leave` — leave a group/channel (owner transfer/delete is not implemented)
 
 In development, a verification URL is returned only when `DEV_SHOW_VERIFICATION_LINK=true`. Never enable that option in production. Production requires SMTP and HTTPS. If the web app and API are on different sites, set `COOKIE_SAME_SITE=none` together with `COOKIE_SECURE=true`; otherwise keep the safer `strict` default.
 
