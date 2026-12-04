@@ -10,6 +10,7 @@ services:
       - ../database/schema.draft.sql:/docker-entrypoint-initdb.d/001_schema.sql:ro
       - ./migrations/002_auth.sql:/docker-entrypoint-initdb.d/002_auth.sql:ro
       - ./migrations/003_conversations.sql:/docker-entrypoint-initdb.d/003_conversations.sql:ro
+      - ./migrations/004_encryption_keys.sql:/docker-entrypoint-initdb.d/004_encryption_keys.sql:ro
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U nebula -d nebula"]
       interval: 5s
