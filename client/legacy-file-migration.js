@@ -68,9 +68,11 @@ export async function migrateLegacyEncryptedFile({
   if (!encryptedBytes.byteLength || encryptedBytes.byteLength > maxBytes) {
     throw new RangeError("Размер зашифрованного вложения вне допустимого диапазона");
   }
-  if (typeof legacyFile.iv !== "string" || !legacyFile.iv) {
-    throw new TypeError("У старого вложения отсутствует AES-GCM IV");
+  if (typeof legacyFile.iv !== "string" || !/^[A-Za-z0-9+/]{16}$/.test(legacyFile.iv)) {
+    throw new TypeError("У старого вложения отсутствует корректный AES-GCM IV");
   }
+  const ivBytes = atob(legacyFile.iv);
+  if (ivBytes.length !== 12) throw new TypeError("Некорректная длина AES-GCM IV");
 
   const originalName = String(legacyFile.name || "file").replace(/[\\/\r\n]/g, "_").slice(0, 255) || "file";
   const result = await api.uploadEncryptedFile(
