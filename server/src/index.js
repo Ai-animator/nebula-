@@ -10,6 +10,7 @@ import { conversationRoutes } from "./routes/conversations.js";
 import { userRoutes } from "./routes/users.js";
 import { legacyIdentityRoutes } from "./routes/legacy-identities.js";
 import { contactRoutes } from "./routes/contacts.js";
+import { novaRoutes } from "./routes/nova.js";
 import { canSendEmail } from "./mailer.js";
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -18,6 +19,9 @@ if (isProduction && process.env.DEV_SHOW_VERIFICATION_LINK === "true") {
 }
 if (isProduction && process.env.COOKIE_SECURE !== "true") {
   throw new Error("COOKIE_SECURE=true is required in production");
+}
+if (isProduction && Buffer.byteLength(process.env.NOVA_PROMO_PEPPER || "") < 32) {
+  throw new Error("NOVA_PROMO_PEPPER must contain at least 32 bytes in production");
 }
 if (isProduction && !canSendEmail()) {
   throw new Error("SMTP must be configured in production");
@@ -62,6 +66,7 @@ await app.register(conversationRoutes, { prefix: "/v1" });
 await app.register(userRoutes, { prefix: "/v1" });
 await app.register(legacyIdentityRoutes, { prefix: "/v1" });
 await app.register(contactRoutes, { prefix: "/v1" });
+await app.register(novaRoutes, { prefix: "/v1" });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, "Request failed");
