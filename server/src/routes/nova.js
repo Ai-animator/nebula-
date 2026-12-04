@@ -114,7 +114,7 @@ async function walletSnapshot(client, publicId) {
   await ensureWallet(client, publicId);
   const balance = await balances(client, publicId);
   const giftsResult = await client.query(
-    `SELECT i.gift_id,c.name,c.price,c.icon,c.description AS desc,i.quantity
+    `SELECT i.gift_id,c.name,c.price,c.icon,c.description AS description,i.quantity
        FROM nova_gift_inventory i JOIN nova_gift_catalog c USING(gift_id)
       WHERE i.public_id=$1 AND i.quantity>0
       ORDER BY c.sort_order,c.name`,
@@ -300,7 +300,7 @@ export async function novaRoutes(app) {
     return { listings: result.rows.map(row => ({
       listing_id: row.listing_id, seller_id: row.seller_public_id,
       gift_id: row.gift_id, price: Number(row.price), name: row.name,
-      icon: row.icon, desc: row.desc, seller_name: row.seller_name,
+      icon: row.icon, desc: row.description, seller_name: row.seller_name,
       seller_username: row.seller_username, created_at: new Date(row.created_at).getTime()
     })) };
   });
