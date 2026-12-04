@@ -77,7 +77,7 @@ async function addLedger(client, { publicId, amount, reason, idempotencyKey, met
   }
   return row.transaction_id;
 }
-async function debitWallet(client, publicId, amount, actionKey, reason, referenceId = null) {
+async function debitWallet(client, publicId, amount, actionKey, reason, referenceId = null, extraMetadata = {}) {
   const current = await balances(client, publicId);
   const total = current.promoStars + current.purchasedStars;
   if (!Number.isSafeInteger(total) || total < amount) return null;
@@ -88,7 +88,7 @@ async function debitWallet(client, publicId, amount, actionKey, reason, referenc
     firstLedgerId = await addLedger(client, {
       publicId, amount: -promoSpend, reason,
       idempotencyKey: actionKey + ":promo",
-      referenceId, metadata: { bucket: "promo" }
+      referenceId, metadata: { bucket: "promo", ...extraMetadata }
     });
     left -= promoSpend;
   }
@@ -97,7 +97,7 @@ async function debitWallet(client, publicId, amount, actionKey, reason, referenc
     const purchasedLedgerId = await addLedger(client, {
       publicId, amount: -left, reason,
       idempotencyKey: actionKey + ":purchased",
-      referenceId, metadata: { bucket: "purchased" }
+      referenceId, metadata: { bucket: "purchased", ...extraMetadata }
     });
     if (!firstLedgerId) firstLedgerId = purchasedLedgerId;
   }
@@ -123,7 +123,11 @@ async function walletSnapshot(client, publicId) {
   const txResult = await client.query(
     `SELECT amount,reason,reference_id,metadata,created_at
        FROM nova_ledger WHERE public_id=$1
-      ORDER BY created_at DESC,transaction_id DESC LIMIT 100`,
+     UNION ALL
+     SELECT 0 AS amount,'promo_gift' AS reason,promo_id::text AS reference_id,
+            jsonb_build_object('gift_id',gift_id,'description','Подарок по промокоду') AS metadata,redeemed_at AS created_at
+       FROM promo_redemptions WHERE public_id=$1 AND gift_id IS NOT NULL
+      ORDER BY created_at DESC LIMIT 100`,
     [publicId]
   );
   return {
@@ -228,7 +232,7 @@ export async function novaRoutes(app) {
         await lockWallets(client, [userId]);
         const afterLock = await client.query("SELECT gift_code FROM gift_transactions WHERE idempotency_key=$1", [idem]);
         if (afterLock.rowCount) return { wallet: await walletSnapshot(client, userId), duplicate: true };
-        const ledgerId = await debitWallet(client, userId, Number(gift.rows[0].price), idem, "gift_purchase", giftId);
+        const ledgerId = await debitWallet(client, userId, Number(gift.rows[0].price), idem, "gift_purchase", giftId, { gift_id: giftId, description: "Покупка подарка" });
         if (!ledgerId) return fail(409, "Недостаточно NOVA Stars");
         await addInventory(client, userId, giftId, 1);
         await client.query(
@@ -389,7 +393,7 @@ export async function novaRoutes(app) {
         if (listing.seller_public_id === buyer) return fail(400, "Нельзя купить собственное объявление");
         await lockWallets(client, [buyer, listing.seller_public_id]);
         const price = Number(listing.price);
-        const debited = await debitWallet(client, buyer, price, buyerKey, "market_purchase", listingId);
+        const debited = await debitWallet(client, buyer, price, buyerKey, "market_purchase", listingId, { gift_id: listing.gift_id, description: "Покупка подарка на бирже" });
         if (!debited) return fail(409, "Недостаточно NOVA Stars");
         const commission = Math.floor(price * 0.13);
         const sellerAmount = price - commission;
