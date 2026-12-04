@@ -46,6 +46,13 @@ INSERT INTO nova_gift_catalog(gift_id,name,price,icon,description,sort_order) VA
   ('nova-castle','Космический замок',1500,'🏰','Целая галактика',70)
 ON CONFLICT(gift_id) DO NOTHING;
 
+ALTER TABLE promo_codes
+  ADD CONSTRAINT promo_codes_reward_gift_fk
+  FOREIGN KEY (reward_gift_id) REFERENCES nova_gift_catalog(gift_id);
+ALTER TABLE promo_redemptions
+  ADD CONSTRAINT promo_redemptions_gift_fk
+  FOREIGN KEY (gift_id) REFERENCES nova_gift_catalog(gift_id);
+
 CREATE TABLE IF NOT EXISTS nova_gift_inventory (
   public_id TEXT NOT NULL REFERENCES app_users(public_id) ON DELETE CASCADE,
   gift_id TEXT NOT NULL REFERENCES nova_gift_catalog(gift_id) ON DELETE RESTRICT,
