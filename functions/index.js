@@ -84,7 +84,7 @@ exports.joinNebulaRoom = onCall(async (request) => {
       tx.update(mRef, { name: cleanText(request.data.name, 40, "Участник") });
     }
   });
-  return exports.getNebulaRoomHandler(roomId, uid);
+  return roomDetails(roomId, uid);
 });
 
 async function roomDetails(roomId, uid) {
@@ -101,7 +101,6 @@ async function roomDetails(roomId, uid) {
     members: membersSnap.docs.map(d => ({ uid: d.id, name: d.data().name || "Участник", role: d.data().role || "member" }))
   };
 }
-exports.getNebulaRoomHandler = roomDetails;
 exports.getNebulaRoom = onCall(async (request) => {
   const uid = needAuth(request);
   return roomDetails(cleanText(request.data && request.data.roomId, 80), uid);
