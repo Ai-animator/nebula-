@@ -415,6 +415,78 @@ paths:
       responses:
         "200": { description: Contact removed }
         "404": { description: Contact not found }
+  /v1/migration/import-room:
+    post:
+      tags: [Conversations]
+      summary: Import legacy Firebase group or channel metadata and linked members
+      description: Requires recent Firebase reauthentication and membership in the old room. The old owner must also have linked their Firebase identity. Only independently linked active accounts are imported; old room messages and PBKDF2 room keys are not.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken, legacyRoomId]
+              properties:
+                idToken: { type: string, minLength: 100, maxLength: 8192 }
+                legacyRoomId: { type: string, minLength: 1, maxLength: 180, pattern: "^[A-Za-z0-9_-]+$" }
+      responses:
+        "201": { description: Community metadata and linked members imported }
+        "403": { description: Caller is not a verified room member }
+        "409": { description: Owner has not linked or legacy room is inconsistent }
+  /v1/files/upload-url:
+    post:
+      tags: [Conversations]
+      summary: Create a short-lived upload URL for encrypted attachment bytes
+      description: Requires active conversation membership. The browser must AES-GCM encrypt the file before PUT; the S3 bucket is private.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [conversationId, encryptedSize, contentType, originalName]
+              properties:
+                conversationId: { type: string, format: uuid }
+                encryptedSize: { type: integer, minimum: 1, maximum: 419430400 }
+                contentType: { type: string, maxLength: 120 }
+                originalName: { type: string, maxLength: 255 }
+      responses:
+        "201": { description: Presigned upload URL }
+        "404": { description: Conversation not found or caller is not a member }
+        "503": { description: Object storage is not configured }
+  /v1/files/{fileId}/complete:
+    post:
+      tags: [Conversations]
+      summary: Verify and finalize an encrypted file upload
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: fileId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Encrypted upload verified }
+        "409": { description: Object is not uploaded yet }
+        "422": { description: Object size or ownership metadata mismatch }
+  /v1/files/{fileId}/download-url:
+    get:
+      tags: [Conversations]
+      summary: Get a short-lived encrypted attachment download URL
+      description: Only active members of the file's conversation may download it.
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: fileId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Presigned encrypted download URL }
+        "404": { description: File not found or caller is not a member }
   /v1/migration/import-dm:
     post:
       tags: [Conversations]
