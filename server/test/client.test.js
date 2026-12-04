@@ -200,3 +200,50 @@ test("community administration calls use scoped conversation routes", async () =
   assert.deepEqual(JSON.parse(calls[4].options.body), { newOwnerPublicId: "nb_user_2" });
   for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer access-token");
 });
+
+test("NOVA wallet, gift, promo and market methods call the isolated API", async () => {
+  const calls = [];
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      return jsonResponse({ ok: true, wallet: { promoStars: 0, purchasedStars: 0 } });
+    }
+  });
+  api.setAccessToken("nova-access");
+  await api.getNovaWallet();
+  await api.getNovaGifts();
+  await api.redeemNovaCode("NEBULA2026");
+  await api.buyNovaGift("nova-comet");
+  await api.sendNovaGift("nb_receiver_123", "nova-rose", true);
+  await api.getNovaMarket();
+  await api.listNovaGift("nova-heart", 150);
+  await api.buyNovaListing("00000000-0000-4000-8000-000000000001");
+  await api.cancelNovaListing("00000000-0000-4000-8000-000000000001");
+  await api.getProfileGifts("nb_receiver_123");
+  await api.createNovaPromo({ code: "PROMO2026", rewardType: "stars", rewardAmount: 50, maxUses: 5, expiresAt: null });
+  await api.getNovaDevBalance();
+  assert.deepEqual(calls.map(x => x.url), [
+    "https://api.example.test/v1/wallet",
+    "https://api.example.test/v1/gifts",
+    "https://api.example.test/v1/redeem",
+    "https://api.example.test/v1/gifts/purchase",
+    "https://api.example.test/v1/gifts/send",
+    "https://api.example.test/v1/market",
+    "https://api.example.test/v1/market/list",
+    "https://api.example.test/v1/market/buy",
+    "https://api.example.test/v1/market/cancel",
+    "https://api.example.test/v1/profile/gifts?publicId=nb_receiver_123",
+    "https://api.example.test/v1/admin/promos",
+    "https://api.example.test/v1/admin/dev-wallet"
+  ]);
+  assert.equal(calls[3].options.method, "POST");
+  assert.equal(calls[4].options.method, "POST");
+  assert.equal(calls[7].options.method, "POST");
+  assert.equal(calls[8].options.method, "POST");
+  for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer nova-access");
+  for (const index of [3,4,6,7]) {
+    const body = JSON.parse(calls[index].options.body);
+    assert.match(body.clientActionId, /^[0-9a-f-]{36}$/i);
+  }
+});
