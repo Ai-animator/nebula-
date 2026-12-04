@@ -127,7 +127,7 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     listContacts: () => request("/v1/contacts"),
     addContact: (publicId, label) => request("/v1/contacts", { method: "POST", body: JSON.stringify({ publicId, ...(label ? { label } : {}) }) }),
     removeContact: publicId => request("/v1/contacts/" + encodeURIComponent(publicId), { method: "DELETE" }),
-    linkFirebaseIdentity: idToken => request("/v1/migration/link-firebase", { method: "POST", body: JSON.stringify({ idToken }) }),
+    linkFirebaseIdentity: (idToken, legacyProfileId) => request("/v1/migration/link-firebase", { method: "POST", body: JSON.stringify({ idToken, legacyProfileId }) }),
     listLegacyIdentities: () => request("/v1/migration/legacy-identities"),
     getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
     registerEncryptionKey: publicKey => request("/v1/me/encryption-key", { method: "PUT", body: JSON.stringify({ publicKey }) }),
@@ -250,11 +250,11 @@ const LEGACY_PROFILE_FIELDS = [
 // Call only after the user has recently reauthenticated with Firebase.
 // The server checks Firebase auth_time and binds the verified UID to this API account.
 export async function migrateLegacyAccount(api, firebaseUser, legacyUser) {
-  if (!api?.authenticated || !firebaseUser?.getIdToken || !legacyUser) {
+  if (!api?.authenticated || !firebaseUser?.getIdToken || !legacyUser || typeof legacyUser.id !== "string" || !legacyUser.id) {
     throw new TypeError("Нужны активная сессия NEBULA API, старый Firebase-пользователь и его профиль");
   }
   const idToken = await firebaseUser.getIdToken(true);
-  const link = await api.linkFirebaseIdentity(idToken);
+  const link = await api.linkFirebaseIdentity(idToken, legacyUser.id);
   const profile = Object.fromEntries(
     LEGACY_PROFILE_FIELDS
       .filter(field => legacyUser[field] !== undefined && legacyUser[field] !== null)
