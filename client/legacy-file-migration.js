@@ -1,0 +1,96 @@
+const MAX_ENCRYPTED_FILE_BYTES = 419430400;
+const LEGACY_FILE_ORIGIN = "https://ntfy.sh";
+const CONVERSATION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
+
+function decodeLegacyBase64(value) {
+  const input = String(value || "");
+  if (!input || input.length % 4 !== 0 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(input)) {
+    throw new TypeError("Некорректные данные старого зашифрованного файла");
+  }
+  const binary = atob(input);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return bytes;
+}
+
+function validateLegacyUrl(value) {
+  let url;
+  try { url = new URL(value); } catch { throw new TypeError("Некорректная ссылка старого вложения"); }
+  if (url.protocol !== "https:" || url.origin !== LEGACY_FILE_ORIGIN ||
+      url.username || url.password || url.hash || url.pathname === "/" ||
+      url.search) {
+    throw new TypeError("Разрешены только прямые ссылки на старые вложения ntfy.sh");
+  }
+  return url.href;
+}
+
+/**
+ * Moves the original AES-GCM ciphertext from the legacy ntfy attachment store
+ * into private S3 storage. It never decrypts the payload or sends plaintext to
+ * the API. The caller must separately update the imported message reference.
+ */
+export async function migrateLegacyEncryptedFile({
+  api, conversationId, legacyFile, fetchImpl = globalThis.fetch,
+  maxBytes = MAX_ENCRYPTED_FILE_BYTES
+} = {}) {
+  if (!api || typeof api.uploadEncryptedFile !== "function") {
+    throw new TypeError("Нужен авторизованный клиент NEBULA API");
+  }
+  if (!CONVERSATION_ID.test(String(conversationId || ""))) {
+    throw new TypeError("Некорректный ID новой переписки");
+  }
+  if (!legacyFile || typeof legacyFile !== "object") {
+    throw new TypeError("Не найдено старое вложение");
+  }
+  if (typeof fetchImpl !== "function") throw new TypeError("Fetch недоступен");
+  if (!Number.isSafeInteger(maxBytes) || maxBytes < 1 || maxBytes > MAX_ENCRYPTED_FILE_BYTES) {
+    throw new RangeError("Некорректный лимит размера файла");
+  }
+
+  let encryptedBytes;
+  let legacyUrl = null;
+  if (typeof legacyFile.data === "string" && legacyFile.data) {
+    encryptedBytes = decodeLegacyBase64(legacyFile.data);
+  } else {
+    legacyUrl = validateLegacyUrl(legacyFile.url);
+    const response = await fetchImpl(legacyUrl, {
+      method: "GET",
+      redirect: "error",
+      credentials: "omit",
+      referrerPolicy: "no-referrer"
+    });
+    if (!response.ok) throw new Error("Не удалось получить старое зашифрованное вложение");
+    const declaredSize = Number(response.headers?.get?.("content-length") || 0);
+    if (declaredSize > maxBytes) throw new RangeError("Старое вложение превышает допустимый размер");
+    encryptedBytes = new Uint8Array(await response.arrayBuffer());
+  }
+
+  if (!encryptedBytes.byteLength || encryptedBytes.byteLength > maxBytes) {
+    throw new RangeError("Размер зашифрованного вложения вне допустимого диапазона");
+  }
+  if (typeof legacyFile.iv !== "string" || !legacyFile.iv) {
+    throw new TypeError("У старого вложения отсутствует AES-GCM IV");
+  }
+
+  const originalName = String(legacyFile.name || "file").replace(/[\\/\r\n]/g, "_").slice(0, 255) || "file";
+  const result = await api.uploadEncryptedFile(
+    conversationId,
+    new Blob([encryptedBytes], { type: "application/octet-stream" }),
+    originalName,
+    "application/octet-stream"
+  );
+  if (!result?.ok || !result.file?.id) throw new Error("Новое хранилище не подтвердило загрузку");
+
+  return {
+    storage: "nebula-s3",
+    fileId: result.file.id,
+    encryptedSize: encryptedBytes.byteLength,
+    iv: legacyFile.iv,
+    name: originalName,
+    type: String(legacyFile.type || "application/octet-stream").slice(0, 120),
+    size: Number.isFinite(Number(legacyFile.size)) ? Number(legacyFile.size) : null,
+    circle: legacyFile.circle === true,
+    vanish: legacyFile.vanish === true,
+    legacyUrl
+  };
+}
