@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: |
     Isolated backend prototype. Not connected to the live NEBULA frontend or Firebase.
-    This is an isolated backend prototype and is not connected to the live NEBULA frontend or Firebase.
+    This is an isolated backend prototype and is not connected to the live NEBULA frontend or Firebase. NOVA economy routes use a separate append-only ledger and do not import balances from the current Cloudflare Worker.
 servers:
   - url: http://localhost:8080
     description: Local development only
@@ -13,6 +13,7 @@ tags:
   - name: Authentication
   - name: Profile
   - name: Conversations
+  - name: NOVA
 paths:
   /health:
     get:
@@ -139,11 +140,196 @@ paths:
                 avatar: { type: string, maxLength: 600000 }
                 cover: { type: string, maxLength: 600000 }
                 color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+                hiddenGiftIds: { type: array, maxItems: 200, items: { type: string, maxLength: 80 } }
       responses:
         "200": { description: Profile updated }
         "400": { description: Invalid fields }
         "401": { description: Authentication required }
         "404": { description: Profile not found }
+  /v1/wallet:
+    get:
+      tags: [NOVA]
+      summary: Read the authenticated user's NOVA balances, gift inventory and recent ledger
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Wallet snapshot }
+  /v1/gifts:
+    get:
+      tags: [NOVA]
+      summary: List the active NOVA gift catalog
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Gift catalog }
+  /v1/redeem:
+    post:
+      tags: [NOVA]
+      summary: Redeem a promo code once per account
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code]
+              properties:
+                code: { type: string, pattern: "^[A-Z0-9_-]{3,48}$" }
+      responses:
+        "200": { description: Promo reward credited to the ledger or gift inventory }
+        "404": { description: Promo code not found }
+        "409": { description: Already redeemed by this account }
+        "410": { description: Promo expired or redemption limit reached }
+  /v1/gifts/purchase:
+    post:
+      tags: [NOVA]
+      summary: Buy a catalog gift using NOVA Stars
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [giftId, clientActionId]
+              properties:
+                giftId: { type: string, maxLength: 80 }
+                clientActionId: { type: string, format: uuid }
+      responses:
+        "200": { description: Gift added to inventory and wallet debited idempotently }
+        "409": { description: Insufficient balance or duplicate operation }
+  /v1/gifts/send:
+    post:
+      tags: [NOVA]
+      summary: Transfer an owned gift to another NEBULA account
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [receiverPublicId, giftId, clientActionId]
+              properties:
+                receiverPublicId: { type: string, minLength: 3, maxLength: 80 }
+                giftId: { type: string, maxLength: 80 }
+                clientActionId: { type: string, format: uuid }
+                anonymous: { type: boolean, default: false }
+      responses:
+        "200": { description: Gift transferred }
+        "404": { description: Recipient not found }
+        "409": { description: Gift not owned by sender }
+  /v1/market:
+    get:
+      tags: [NOVA]
+      summary: List active gift marketplace listings
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Active listings }
+  /v1/market/list:
+    post:
+      tags: [NOVA]
+      summary: List one owned gift for sale
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [giftId, price, clientActionId]
+              properties:
+                giftId: { type: string, maxLength: 80 }
+                price: { type: integer, minimum: 1, maximum: 1000000000 }
+                clientActionId: { type: string, format: uuid }
+      responses:
+        "200": { description: Gift removed from inventory and listing created }
+        "409": { description: Gift not owned }
+  /v1/market/buy:
+    post:
+      tags: [NOVA]
+      summary: Buy a marketplace listing; seller receives 87 percent and platform receives 13 percent
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [listingId, clientActionId]
+              properties:
+                listingId: { type: string, format: uuid }
+                clientActionId: { type: string, format: uuid }
+      responses:
+        "200": { description: Buyer debited, gift transferred, seller credited and commission recorded }
+        "409": { description: Listing unavailable or insufficient balance }
+  /v1/market/cancel:
+    post:
+      tags: [NOVA]
+      summary: Cancel own active listing and return the gift to inventory
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [listingId]
+              properties:
+                listingId: { type: string, format: uuid }
+      responses:
+        "200": { description: Listing cancelled and gift returned }
+        "409": { description: Listing already sold }
+  /v1/profile/gifts:
+    get:
+      tags: [NOVA]
+      summary: Read a public gift collection while respecting hidden-gift preferences
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: publicId
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 80 }
+      responses:
+        "200": { description: Visible gift collection and non-anonymous sender information }
+        "404": { description: Profile not found }
+  /v1/admin/promos:
+    post:
+      tags: [NOVA]
+      summary: Create a stars or gift promo code; server-side public-ID allowlist required
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [code, maxUses]
+              properties:
+                code: { type: string, pattern: "^[A-Z0-9_-]{3,48}$" }
+                rewardType: { type: string, enum: [stars, gift], default: stars }
+                rewardAmount: { type: integer, minimum: 1 }
+                giftId: { type: string, maxLength: 80, nullable: true }
+                maxUses: { type: integer, minimum: 1, maximum: 100000 }
+                expiresAt: { type: integer, nullable: true }
+      responses:
+        "201": { description: Promo created }
+        "403": { description: Not in server-side admin allowlist }
+        "409": { description: Promo code already exists }
+  /v1/admin/dev-wallet:
+    get:
+      tags: [NOVA]
+      summary: Read accumulated marketplace commission; server-side public-ID allowlist required
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: DEV platform commission balance }
+        "403": { description: Not in server-side admin allowlist }
   /v1/me/profile/import-legacy:
     post:
       tags: [Profile]
