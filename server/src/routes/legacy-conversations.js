@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import { z } from "zod";
 import { inTransaction, pool } from "../db.js";
-import { listFirestoreCollection, verifyFreshFirebaseToken } from "../firebase-legacy.js";
+import { fetchFirestoreDocument, listFirestoreCollection, verifyFreshFirebaseToken } from "../firebase-legacy.js";
 
 const importSchema = z.object({
   idToken: z.string().min(100).max(8192),
@@ -175,4 +175,170 @@ export async function legacyConversationRoutes(app) {
       note: "Перенесены только зашифрованные сообщения из личной переписки; открытый текст сервер не получает."
     };
   });
+
+  // Import legacy group/channel metadata and only those members who have
+  // independently linked their Firebase identity to a new NEBULA account.
+  // Legacy room message bodies are deliberately not imported here: their
+  // PBKDF2 room-key format is different from the new AES-GCM envelope format.
+  const roomImportSchema = z.object({
+    idToken: z.string().min(100).max(8192),
+    roomId: z.string().trim().min(1).max(180).regex(/^[A-Za-z0-9_-]+$/)
+  }).strict();
+
+  app.post("/migration/import-room", {
+    preHandler: app.authenticate,
+    config: { rateLimit: { max: 3, timeWindow: "15 minutes" } }
+  }, async (request, reply) => {
+    const parsed = roomImportSchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Укажите токен Firebase и ID старого сообщества" });
+
+    let identity;
+    try {
+      identity = await verifyFreshFirebaseToken(parsed.data.idToken);
+    } catch (error) {
+      return reply.code(error.statusCode || 401).send({ error: error.message });
+    }
+
+    let roomDocument, memberDocuments;
+    try {
+      [roomDocument, memberDocuments] = await Promise.all([
+        fetchFirestoreDocument(parsed.data.idToken, ["rooms", parsed.data.roomId]),
+        listFirestoreCollection(parsed.data.idToken, ["rooms", parsed.data.roomId, "members"], 500)
+      ]);
+    } catch (error) {
+      return reply.code(error.statusCode || 503).send({ error: error.message || "Не удалось прочитать старое сообщество" });
+    }
+    if (!roomDocument) return reply.code(404).send({ error: "Старое сообщество не найдено" });
+
+    const fields = roomDocument.fields || {};
+    const ownerUid = fields.ownerUid?.stringValue || "";
+    const title = String(fields.title?.stringValue || "").trim();
+    const isChannel = fields.channel?.booleanValue === true;
+    if (!ownerUid || !title || title.length > 80) {
+      return reply.code(422).send({ error: "Старое сообщество содержит некорректные данные" });
+    }
+
+    const memberRows = memberDocuments.map(document => {
+      const memberFields = document.fields || {};
+      const documentId = String(document.name || "").split("/").pop();
+      const uid = memberFields.uid?.stringValue || documentId;
+      const role = memberFields.role?.stringValue || "member";
+      return { uid, documentId, role };
+    }).filter(member => member.uid && member.uid === member.documentId &&
+      ["owner", "admin", "member"].includes(member.role));
+
+    const currentMember = memberRows.find(member => member.uid === identity.uid);
+    if (!currentMember) {
+      return reply.code(403).send({ error: "Вы не состоите в этом старом сообществе" });
+    }
+
+    const legacyUids = [...new Set(memberRows.map(member => member.uid))];
+    const linked = await pool.query(
+      `SELECT li.provider_subject, li.legacy_profile_id, li.public_id
+         FROM legacy_identities li
+         JOIN app_users u ON u.public_id=li.public_id AND u.disabled_at IS NULL
+        WHERE li.provider='firebase' AND li.provider_subject=ANY($1::text[])`,
+      [legacyUids]
+    );
+    const byUid = new Map(linked.rows.map(row => [row.provider_subject, row]));
+    const self = linked.rows.find(row =>
+      row.provider_subject === identity.uid && row.public_id === request.auth.publicId
+    );
+    if (!self || !self.legacy_profile_id) {
+      return reply.code(403).send({ error: "Сначала привяжите этот Firebase-аккаунт к текущему аккаунту NEBULA" });
+    }
+
+    const owner = byUid.get(ownerUid);
+    if (!owner) {
+      return reply.code(409).send({ error: "Владелец сообщества ещё не привязал старый аккаунт. Перенос сообщества пока невозможен" });
+    }
+    const ownerMember = memberRows.find(member => member.uid === ownerUid);
+    if (!ownerMember || ownerMember.role !== "owner") {
+      return reply.code(422).send({ error: "В старом сообществе не подтверждена роль владельца" });
+    }
+
+    const mappedMembers = memberRows
+      .map(member => ({ member, account: byUid.get(member.uid) }))
+      .filter(item => item.account)
+      .map(({ member, account }) => ({
+        publicId: account.public_id,
+        role: member.uid === ownerUid ? "owner" : member.role === "admin" ? "admin" : "member"
+      }));
+    if (!mappedMembers.some(member => member.publicId === request.auth.publicId)) {
+      return reply.code(403).send({ error: "Текущий аккаунт не найден среди перенесённых участников" });
+    }
+
+    try {
+      const result = await inTransaction(async client => {
+        await client.query(
+          `INSERT INTO conversations(kind,title,created_by)
+           VALUES($1,$2,$3)
+           ON CONFLICT DO NOTHING`,
+          [isChannel ? "channel" : "group", title, owner.public_id]
+        );
+
+        // Reuse a previous import if one exists. The legacy room ID is the
+        // exact topic ID used by the old client, not a user-supplied chat ID.
+        const existing = await client.query(
+          "SELECT conversation_id,kind FROM legacy_conversation_mappings WHERE provider='firebase' AND legacy_topic_id=$1 FOR UPDATE",
+          [parsed.data.roomId]
+        );
+        let conversationId;
+        if (existing.rowCount) {
+          if (existing.rows[0].kind !== (isChannel ? "channel" : "group")) {
+            throw Object.assign(new Error("Старое сообщество уже связано с перепиской другого типа"), { statusCode: 409 });
+          }
+          conversationId = existing.rows[0].conversation_id;
+        } else {
+          const created = await client.query(
+            `SELECT conversation_id FROM conversations
+              WHERE kind=$1 AND title=$2 AND created_by=$3
+                AND created_at=(SELECT max(created_at) FROM conversations WHERE kind=$1 AND title=$2 AND created_by=$3)
+              LIMIT 1`,
+            [isChannel ? "channel" : "group", title, owner.public_id]
+          );
+          conversationId = created.rows[0]?.conversation_id;
+          if (!conversationId) throw new Error("Не удалось создать новую переписку");
+          await client.query(
+            `INSERT INTO legacy_conversation_mappings(provider,legacy_topic_id,conversation_id,kind,imported_by)
+             VALUES('firebase',$1,$2,$3,$4)`,
+            [parsed.data.roomId, conversationId, isChannel ? "channel" : "group", request.auth.publicId]
+          );
+        }
+
+        let importedMembers = 0;
+        for (const member of mappedMembers) {
+          const inserted = await client.query(
+            `INSERT INTO conversation_members(conversation_id,public_id,role)
+             VALUES($1,$2,$3)
+             ON CONFLICT(conversation_id,public_id) DO NOTHING`,
+            [conversationId, member.publicId, member.role]
+          );
+          importedMembers += inserted.rowCount;
+        }
+        await client.query(
+          `UPDATE legacy_conversation_mappings
+              SET last_imported_at=now()
+            WHERE provider='firebase' AND legacy_topic_id=$1`,
+          [parsed.data.roomId]
+        );
+        return { conversationId, importedMembers };
+      });
+
+      return {
+        ok: true,
+        conversationId: result.conversationId,
+        importedMemberCount: result.importedMembers,
+        scannedMemberCount: memberRows.length,
+        skippedUnlinkedMemberCount: memberRows.length - mappedMembers.length,
+        messagesImported: false,
+        note: "Перенесены только сообщество и участники, чьи аккаунты уже привязаны. Старые сообщения комнаты пока не переносятся из-за отдельного формата шифрования."
+      };
+    } catch (error) {
+      if (error.statusCode) return reply.code(error.statusCode).send({ error: error.message });
+      if (error.code === "23505") return reply.code(409).send({ error: "Это старое сообщество уже перенесено в другой аккаунт" });
+      throw error;
+    }
+  });
+
 }
