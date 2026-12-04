@@ -156,3 +156,24 @@ exports.updateNebulaRoom = onCall(async (request) => {
   await db.collection("rooms").doc(roomId).update(patch);
   return { ok: true };
 });
+
+exports.deleteNebulaRoom = onCall(async (request) => {
+  const uid = needAuth(request);
+  const roomId = cleanText(request.data && request.data.roomId, 80);
+  await requireManager(roomId, uid, true);
+  const roomRef = db.collection("rooms").doc(roomId);
+  let cursor = null;
+  while (true) {
+    let q = roomRef.collection("members").orderBy("joinedAt").limit(400);
+    if (cursor) q = q.startAfter(cursor);
+    const snap = await q.get();
+    if (snap.empty) break;
+    const batch = db.batch();
+    snap.docs.forEach(doc => batch.delete(doc.ref));
+    await batch.commit();
+    cursor = snap.docs[snap.docs.length - 1];
+    if (snap.size < 400) break;
+  }
+  await roomRef.delete();
+  return { ok: true };
+});
