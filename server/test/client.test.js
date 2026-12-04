@@ -116,3 +116,34 @@ test("legacy Firebase linking sends the ID token only in an authenticated POST b
   assert.equal(captured.options.headers.Authorization, "Bearer new-api-access-token");
   assert.deepEqual(JSON.parse(captured.options.body), { idToken: "firebase-id-token" });
 });
+
+test("profile import and contacts use authenticated API endpoints", async () => {
+  const calls = [];
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      return jsonResponse({ ok: true, contacts: [] });
+    }
+  });
+  api.setAccessToken("access-token");
+  await api.importLegacyProfile({ name: "Old profile", username: "old_user" });
+  await api.searchDirectory("@somebody");
+  await api.listContacts();
+  await api.addContact("nb_user_123", "Friend");
+  await api.removeContact("nb_user_123");
+  assert.deepEqual(calls.map(x => x.url), [
+    "https://api.example.test/v1/me/profile/import-legacy",
+    "https://api.example.test/v1/directory?q=%40somebody",
+    "https://api.example.test/v1/contacts",
+    "https://api.example.test/v1/contacts",
+    "https://api.example.test/v1/contacts/nb_user_123"
+  ]);
+  assert.equal(calls[0].options.method, "POST");
+  assert.deepEqual(JSON.parse(calls[0].options.body), {
+    profile: { name: "Old profile", username: "old_user" }
+  });
+  assert.equal(calls[3].options.method, "POST");
+  assert.equal(calls[4].options.method, "DELETE");
+  for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer access-token");
+});
