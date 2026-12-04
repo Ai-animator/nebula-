@@ -1,0 +1,203 @@
+const encoder = new TextEncoder();
+const decoder = new TextDecoder();
+const DB_NAME = "nebula-secure-v1";
+const STORE_NAME = "identity";
+const KEY_RECORD = "ecdh-p256";
+
+function toBase64Url(bytes) {
+  let binary = "";
+  for (const byte of new Uint8Array(bytes)) binary += String.fromCharCode(byte);
+  return btoa(binary).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/g, "");
+}
+function fromBase64Url(value) {
+  const normalized = String(value).replace(/-/g, "+").replace(/_/g, "/");
+  const padded = normalized + "=".repeat((4 - normalized.length % 4) % 4);
+  return Uint8Array.from(atob(padded), char => char.charCodeAt(0));
+}
+async function sha256Hex(value) {
+  const digest = await crypto.subtle.digest("SHA-256", encoder.encode(value));
+  return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, "0")).join("");
+}
+
+function openKeyDb() {
+  if (!globalThis.indexedDB) throw new Error("Это устройство не поддерживает защищённое локальное хранилище ключей");
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, 1);
+    request.onupgradeneeded = () => {
+      if (!request.result.objectStoreNames.contains(STORE_NAME)) request.result.createObjectStore(STORE_NAME);
+    };
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error || new Error("Не удалось открыть хранилище ключей"));
+  });
+}
+async function keyStore(mode, operation) {
+  const db = await openKeyDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, mode);
+      const store = tx.objectStore(STORE_NAME);
+      const request = operation(store);
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || new Error("Ошибка хранилища ключей"));
+      tx.onabort = () => reject(tx.error || new Error("Операция с ключом отменена"));
+    });
+  } finally { db.close(); }
+}
+
+export class NebulaApiError extends Error {
+  constructor(message, status = 0, payload = null) {
+    super(message);
+    this.name = "NebulaApiError";
+    this.status = status;
+    this.payload = payload;
+  }
+}
+
+export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) {
+  if (!baseUrl || !/^https:\/\//.test(baseUrl)) throw new TypeError("Укажите HTTPS-адрес NEBULA API");
+  if (typeof fetchImpl !== "function") throw new TypeError("Fetch недоступен");
+  const base = baseUrl.replace(/\/+$/, "");
+  let accessToken = null;
+  let refreshPromise = null;
+
+  async function raw(path, options = {}) {
+    const response = await fetchImpl(base + path, {
+      ...options,
+      credentials: "include",
+      headers: { Accept: "application/json", ...(options.body ? { "Content-Type": "application/json" } : {}), ...options.headers }
+    });
+    let payload = null;
+    const type = response.headers && response.headers.get ? response.headers.get("content-type") || "" : "";
+    if (type.includes("json")) {
+      try { payload = await response.json(); } catch (_) {}
+    }
+    if (!response.ok) throw new NebulaApiError(payload?.error || `Ошибка API (${response.status})`, response.status, payload);
+    return payload;
+  }
+
+  async function refresh() {
+    if (!refreshPromise) {
+      refreshPromise = raw("/v1/auth/refresh", { method: "POST" })
+        .then(data => { accessToken = data.accessToken; return accessToken; })
+        .catch(error => { accessToken = null; throw error; })
+        .finally(() => { refreshPromise = null; });
+    }
+    return refreshPromise;
+  }
+
+  async function request(path, options = {}, retry = true) {
+    const headers = { ...(options.headers || {}) };
+    if (accessToken) headers.Authorization = "Bearer " + accessToken;
+    try {
+      return await raw(path, { ...options, headers });
+    } catch (error) {
+      if (error.status === 401 && retry && path !== "/v1/auth/refresh") {
+        await refresh();
+        return request(path, options, false);
+      }
+      throw error;
+    }
+  }
+
+  return Object.freeze({
+    get authenticated() { return Boolean(accessToken); },
+    setAccessToken(token) { accessToken = token || null; },
+    async restoreSession() { await refresh(); return true; },
+    async register({ email, password, displayName }) {
+      return request("/v1/auth/register", { method: "POST", body: JSON.stringify({ email, password, displayName }) }, false);
+    },
+    async verifyEmail(token) {
+      return request("/v1/auth/verify-email", { method: "POST", body: JSON.stringify({ token }) }, false);
+    },
+    async login({ email, password }) {
+      const data = await request("/v1/auth/login", { method: "POST", body: JSON.stringify({ email, password }) }, false);
+      accessToken = data.accessToken;
+      return data;
+    },
+    async logout() {
+      try { await request("/v1/auth/logout", { method: "POST" }, false); }
+      finally { accessToken = null; }
+    },
+    me: () => request("/v1/me"),
+    updateProfile: profile => request("/v1/me/profile", { method: "PATCH", body: JSON.stringify(profile) }),
+    getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
+    async createDm(peerPublicId) {
+      return request("/v1/conversations/dm", { method: "POST", body: JSON.stringify({ peerPublicId }) });
+    },
+    async createRoom(title, kind = "group") {
+      return request("/v1/conversations/rooms", { method: "POST", body: JSON.stringify({ title, kind }) });
+    },
+    async joinRoom(inviteCode) {
+      return request("/v1/conversations/join", { method: "POST", body: JSON.stringify({ inviteCode }) });
+    },
+    listConversations: () => request("/v1/conversations"),
+    listMembers: conversationId => request("/v1/conversations/" + encodeURIComponent(conversationId) + "/members"),
+    listMessages: (conversationId, { after = "0", limit = 100 } = {}) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/messages?after=" + encodeURIComponent(after) + "&limit=" + encodeURIComponent(limit)),
+    sendEnvelope: (conversationId, clientMessageId, envelope) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/messages", {
+        method: "POST", body: JSON.stringify({ clientMessageId, envelope })
+      }),
+    leaveConversation: conversationId =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/leave", { method: "POST" })
+  });
+}
+
+export async function createLocalEncryptionIdentity() {
+  if (!globalThis.crypto?.subtle) throw new Error("Для шифрования нужен современный браузер и HTTPS");
+  const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
+  const publicKey = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const fingerprint = await sha256Hex(`ECDH-P256:${publicKey.x}:${publicKey.y}`);
+  return { privateKey: pair.privateKey, publicKey, fingerprint };
+}
+
+export async function ensureEncryptionIdentity(api, publicId) {
+  let saved = await keyStore("readonly", store => store.get(KEY_RECORD));
+  if (saved) {
+    const serverUser = await api.getUser(publicId);
+    if (!serverUser.encryption) {
+      await api.registerEncryptionKey(saved.publicKey);
+    } else if (serverUser.encryption.fingerprint !== saved.fingerprint) {
+      throw new Error("Отпечаток ключа на сервере не совпадает с ключом этого устройства. Не продолжаем, чтобы не потерять доступ к зашифрованным чатам.");
+    }
+    return saved;
+  }
+
+  const identity = await createLocalEncryptionIdentity();
+  await keyStore("readwrite", store => store.put(identity, KEY_RECORD));
+  try {
+    const result = await api.registerEncryptionKey(identity.publicKey);
+    if (result.fingerprint !== identity.fingerprint) throw new Error("Сервер вернул другой отпечаток ключа");
+    return identity;
+  } catch (error) {
+    await keyStore("readwrite", store => store.delete(KEY_RECORD));
+    throw error;
+  }
+}
+
+export async function deriveDirectMessageKey(privateKey, peerPublicJwk) {
+  const peerPublicKey = await crypto.subtle.importKey("jwk", peerPublicJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
+  return crypto.subtle.deriveKey(
+    { name: "ECDH", public: peerPublicKey },
+    privateKey,
+    { name: "AES-GCM", length: 256 },
+    false,
+    ["encrypt", "decrypt"]
+  );
+}
+
+export async function encryptEnvelope(key, value) {
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const plaintext = encoder.encode(JSON.stringify(value));
+  const ciphertext = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, key, plaintext);
+  return { iv: toBase64Url(iv), ct: toBase64Url(ciphertext) };
+}
+
+export async function decryptEnvelope(key, envelope) {
+  const plaintext = await crypto.subtle.decrypt(
+    { name: "AES-GCM", iv: fromBase64Url(envelope.iv) },
+    key,
+    fromBase64Url(envelope.ct)
+  );
+  return JSON.parse(decoder.decode(plaintext));
+}
