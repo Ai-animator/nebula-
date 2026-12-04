@@ -134,6 +134,8 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
     registerEncryptionKey: publicKey => request("/v1/me/encryption-key", { method: "PUT", body: JSON.stringify({ publicKey }) }),
     getNovaWallet: () => request("/v1/wallet"),
+    importLegacyNovaSnapshot: (payload, signature) => request("/v1/migration/import-nova", { method: "POST", body: JSON.stringify({ payload, signature }) }),
+    getLegacyNovaArchive: () => request("/v1/migration/legacy-nova"),
     getNovaGifts: () => request("/v1/gifts"),
     redeemNovaCode: code => request("/v1/redeem", { method: "POST", body: JSON.stringify({ code }) }),
     buyNovaGift: giftId => request("/v1/gifts/purchase", { method: "POST", body: JSON.stringify({ giftId, clientActionId: crypto.randomUUID() }) }),
