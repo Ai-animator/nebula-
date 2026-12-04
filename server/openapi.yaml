@@ -203,6 +203,19 @@ paths:
       responses:
         "200": { description: Joined conversation }
         "404": { description: Invalid invitation }
+  /v1/conversations/{conversationId}/members:
+    get:
+      tags: [Conversations]
+      summary: List active members after verifying the caller is a member
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Active conversation members and roles }
+        "404": { description: Conversation not found or access denied }
   /v1/conversations/{conversationId}/messages:
     parameters:
       - in: path
