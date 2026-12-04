@@ -32,14 +32,15 @@ The schema is a draft and is intended for a disposable test database only. Do no
 
 - `GET /health`
 - `POST /v1/auth/register` — `{ "email", "password", "displayName" }`
-- `GET /v1/auth/verify-email?token=...`
+- `GET /v1/auth/verify-email#token=...` — serves a page that submits the fragment token in a POST body (keeps it out of access logs)
+- `POST /v1/auth/verify-email` — `{ "token" }`
 - `POST /v1/auth/login` — `{ "email", "password" }`
 - `POST /v1/auth/refresh` — refresh cookie is HttpOnly
 - `POST /v1/auth/logout`
 - `GET /v1/me` — Bearer access token
 - `PATCH /v1/me/profile` — Bearer access token; allowed fields: name, bio, avatar, color
 
-In development, a verification URL is returned only when `DEV_SHOW_VERIFICATION_LINK=true`. Never enable that option in production. Production requires SMTP and HTTPS.
+In development, a verification URL is returned only when `DEV_SHOW_VERIFICATION_LINK=true`. Never enable that option in production. Production requires SMTP and HTTPS. If the web app and API are on different sites, set `COOKIE_SAME_SITE=none` together with `COOKIE_SECURE=true`; otherwise keep the safer `strict` default.
 
 ## Important migration rules
 
