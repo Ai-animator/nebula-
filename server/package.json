@@ -9,7 +9,7 @@
   "scripts": {
     "start": "node --env-file-if-exists=.env src/index.js",
     "dev": "node --env-file-if-exists=.env --watch src/index.js",
-    "check": "node --check src/index.js && node --check src/db.js && node --check src/security.js && node --check src/mailer.js && node --check src/routes/auth.js && node --check src/routes/profile.js && node --check src/routes/conversations.js && node --check src/routes/users.js && node --check ../client/nebula-api.js && node --check ../client/legacy-file-migration.js && node --check src/routes/legacy-identities.js && node --check src/routes/contacts.js && node --check src/routes/nova.js && node --check src/firebase-legacy.js && node --check src/routes/legacy-conversations.js && node --check src/storage.js && node --check src/routes/files.js && node --check src/routes/legacy-rooms.js",
+    "check": "node --check src/index.js && node --check src/db.js && node --check src/security.js && node --check src/mailer.js && node --check src/routes/auth.js && node --check src/routes/profile.js && node --check src/routes/conversations.js && node --check src/routes/users.js && node --check ../client/nebula-api.js && node --check ../client/legacy-file-migration.js && node --check src/routes/legacy-identities.js && node --check src/routes/contacts.js && node --check src/routes/nova.js && node --check src/firebase-legacy.js && node --check src/routes/legacy-conversations.js && node --check src/storage.js && node --check src/routes/files.js && node --check src/routes/legacy-rooms.js && node --check ../client/legacy-migration.js",
     "test": "node --test"
   },
   "dependencies": {
