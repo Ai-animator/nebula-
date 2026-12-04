@@ -122,6 +122,8 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     },
     me: () => request("/v1/me"),
     updateProfile: profile => request("/v1/me/profile", { method: "PATCH", body: JSON.stringify(profile) }),
+    linkFirebaseIdentity: idToken => request("/v1/migration/link-firebase", { method: "POST", body: JSON.stringify({ idToken }) }),
+    listLegacyIdentities: () => request("/v1/migration/legacy-identities"),
     getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
     registerEncryptionKey: publicKey => request("/v1/me/encryption-key", { method: "PUT", body: JSON.stringify({ publicKey }) }),
     async createDm(peerPublicId) {
