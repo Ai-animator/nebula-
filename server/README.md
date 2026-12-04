@@ -16,13 +16,14 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 - Conversation membership model for direct messages, private groups and channels.
 - Membership-checked message history and append-only encrypted AES-GCM envelope storage; sender identity is taken from the access token.
 - Public profile lookup and an ECDH P-256 public-key registry; private keys are never uploaded.
+- Secure legacy Firebase UID linking: verifies Google-signed Firebase ID tokens, exact project issuer/audience and recent authentication before creating a unique mapping.
 - Idempotent message writes and one-time room invite codes (only their hashes are stored).
 - OpenAPI contract in `openapi.yaml`.
 - Docker Compose stack for isolated local development.
 
 ## Not included yet
 
-- No migration of existing Firebase accounts or passwords. Firebase password hashes cannot simply be exported; users will need a safe account-linking/password-reset process.
+- No bulk migration of existing Firebase accounts, passwords, chats or media. The new one-account-at-a-time Firebase UID link proves control of an old account but does not import its data or transfer its Firebase password.
 - The new API is a prototype and is not yet connected to the existing Firebase-based client. It stores opaque encrypted envelopes and supports public-key lookup, but secure key rotation/trust verification, legacy event compatibility, read receipts, typing, edits/deletes, reactions, calls, and room administration/ownership transfer are not implemented.
 - No NOVA Stars, gifts, file storage, music upload, push, or WebRTC integration yet.
 - No production provider, domain, DNS, TLS, backups or deployment configured.
@@ -31,7 +32,7 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 
 The adapter is an ES module and can be imported from a staging page with `import { createNebulaApi, ensureEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope } from "./client/nebula-api.js"`. Create it with an HTTPS API origin, restore the HttpOnly refresh-cookie session, then call `me()` to obtain the API `publicId`. Before enabling encrypted DMs, call `ensureEncryptionIdentity(api, publicId)`, fetch the peer with `getUser(peerPublicId)`, compare/display the key fingerprint for trust verification, derive a direct-message key, and use `encryptEnvelope`/`decryptEnvelope` with `sendEnvelope`/`listMessages`.
 
-Do not connect this adapter to the live `index.html` yet: the current client uses Firebase UIDs, legacy topic IDs, and a different event envelope. A staging identity mapping and compatibility/migration layer are required first. The ECDH key registry currently prevents silent key replacement; key rotation and multi-device key management are not implemented. Fingerprint display/comparison is a necessary trust step before treating the new key exchange as protected against a malicious API.
+Do not connect this adapter to the live `index.html` yet: the current client uses Firebase UIDs, legacy topic IDs, and a different event envelope. A staging identity mapping and compatibility/migration layer are required first. The ECDH key registry currently prevents silent key replacement; key rotation and multi-device key management are not implemented. Fingerprint display/comparison is a necessary trust step before treating the new key exchange as protected against a malicious API. For Firebase linking, set `FIREBASE_PROJECT_ID=nebula-59d6f`; the route rejects stale ID tokens and requires recent reauthentication. The endpoint stores only the verified UID mapping; a separate reviewed import process is still required for profiles, encrypted topic events, rooms and files.
 
 ## Local development
 
@@ -46,7 +47,7 @@ The Compose file contains a deliberately weak local-only database password and d
 1. Install Node.js 22+ and PostgreSQL.
 2. Create an empty local database.
 3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
-4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`.
+4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`, then `migrations/005_legacy_identities.sql`.
 5. Run `npm install`, then `npm run check`, then `npm run dev`.
 
 The schema is a draft and is intended for a disposable test database only. Do not connect this prototype to the live Firebase data.
@@ -62,6 +63,8 @@ The schema is a draft and is intended for a disposable test database only. Do no
 - `POST /v1/auth/logout`
 - `GET /v1/me` — Bearer access token
 - `PATCH /v1/me/profile` — Bearer access token; allowed fields: name, bio, avatar, color
+- `POST /v1/migration/link-firebase` — link the current API account to a Firebase UID using a fresh Firebase ID token
+- `GET /v1/migration/legacy-identities` — view linked legacy identities
 - `GET /v1/users/{publicId}` — limited public profile and registered ECDH public key
 - `PUT /v1/me/encryption-key` — register the public ECDH P-256 key once; private key stays on the device
 - `GET /v1/conversations` — active memberships
