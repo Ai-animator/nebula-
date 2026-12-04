@@ -1314,12 +1314,11 @@ let fb = null;
 const fbReady = (async () => {
   try {
     const V = "https://www.gstatic.com/firebasejs/13.4.0/";
-    const [A, Au, F, Fn] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js"), import(V + "firebase-functions.js")]);
+    const [A, Au, F] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
     const app = A.initializeApp(FB_CFG);
     const auth = Au.getAuth(app); let db; try { db = F.initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); } catch (e) { db = F.getFirestore(app); }
     await auth.authStateReady();
-    const functions = Fn.getFunctions(app, "us-central1");
-    fb = { Au, F, Fn, auth, db, functions };
+    fb = { Au, F, auth, db };
   } catch (e) { console.error("Firebase не загрузился:", e); }
   return fb;
 })();
@@ -1545,24 +1544,74 @@ async function roomTopic(code) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nebula-room:" + String(code).trim().toLowerCase()));
   return "nebula_room_v31_" + [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
 }
-async function callRoomFn(name, data) {
-  const f = await fbReady;
-  if (!f || !f.auth.currentUser) throw new Error("Сначала войдите в NEBULA");
-  const result = await f.Fn.httpsCallable(f.functions, name)(data || {});
-  return result.data;
+async function roomCodeHash(code) {
+  const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nebula-room:" + String(code).trim().toLowerCase()));
+  return [...new Uint8Array(h)].map(b => b.toString(16).padStart(2, "0")).join("");
 }
+function roomDoc(f, id) { return f.F.doc(f.db, "rooms", id); }
+function roomMemberDoc(f, id, uid) { return f.F.doc(f.db, "rooms", id, "members", uid); }
 async function refreshRoomFromServer(c) {
   if (!c || c.type !== "room") return c;
   const f = await fbReady;
-  const d = await callRoomFn("getNebulaRoom", { roomId: c.id });
-  c.onlineRoom = true; c.localOnly = false; c.myUid = f.auth.currentUser.uid;
-  c.owner = d.ownerUid; c.ownerUid = d.ownerUid; c.title = d.title;
-  c.channel = d.channel ? 1 : 0; c.avatar = d.avatar || "";
-  c.memberCount = Number(d.memberCount || 0); c.role = d.role;
-  c.members = (d.members || []).map(m => ({ id: m.uid, uid: m.uid, name: m.name || "Участник", role: m.role || "member" }));
+  if (!f || !f.auth.currentUser) throw new Error("Сначала войдите в NEBULA");
+  const uid = f.auth.currentUser.uid, rr = roomDoc(f, c.id);
+  const [rs, own] = await Promise.all([f.F.getDoc(rr), f.F.getDoc(roomMemberDoc(f, c.id, uid))]);
+  if (!rs.exists()) throw new Error("Сообщество не найдено");
+  if (!own.exists()) throw new Error("Вы не состоите в этом сообществе");
+  const d = rs.data();
+  const ms = await f.F.getDocs(f.F.query(f.F.collection(f.db, "rooms", c.id, "members"), f.F.orderBy("joinedAt"), f.F.limit(500)));
+  c.onlineRoom = true; c.localOnly = false; c.myUid = uid; c.owner = d.ownerUid; c.ownerUid = d.ownerUid;
+  c.title = d.title; c.channel = d.channel ? 1 : 0; c.avatar = d.avatar || "";
+  c.memberCount = Number(d.memberCount || ms.size); c.role = own.data().role;
+  c.members = ms.docs.map(doc => ({ id:doc.id, uid:doc.id, name:doc.data().name||"Участник", role:doc.data().role||"member" }));
   c.admins = c.members.filter(m => m.role === "admin").map(m => m.id);
   persistState(); return c;
 }
+async function joinOnlineRoom(code) {
+  const f = await fbReady;
+  if (!f || !f.auth.currentUser) throw new Error("Сначала войдите в NEBULA");
+  code = String(code || "").trim().toLowerCase();
+  const uid = f.auth.currentUser.uid, id = await roomTopic(code), hash = await roomCodeHash(code);
+  const rr = roomDoc(f, id), mr = roomMemberDoc(f, id, uid);
+  await f.F.runTransaction(f.db, async tx => {
+    const [rs, ms] = await Promise.all([tx.get(rr), tx.get(mr)]);
+    if (!rs.exists() || rs.data().codeHash !== hash) throw new Error("Сообщество не найдено или код приглашения неверный");
+    const data = rs.data();
+    if (!ms.exists()) {
+      tx.set(mr, { uid, name:String(me.name||"Участник").slice(0,40), role:"member", joinedAt:f.F.serverTimestamp() });
+      tx.update(rr, { memberCount:Number(data.memberCount||0)+1, updatedAt:f.F.serverTimestamp() });
+    } else {
+      tx.update(mr, { name:String(me.name||"Участник").slice(0,40) });
+    }
+  });
+  const c = chats[id] || { id, type:"room", code, messages:[], updatedAt:Date.now() };
+  c.code = code; await refreshRoomFromServer(c); chats[id] = c; persistState(); ensureRoomSubs(); return c;
+}
+async function leaveOnlineRoom(c) {
+  const f = await fbReady, uid = f && f.auth.currentUser && f.auth.currentUser.uid;
+  if (!uid) throw new Error("Сначала войдите в NEBULA");
+  const rr=roomDoc(f,c.id), mr=roomMemberDoc(f,c.id,uid);
+  await f.F.runTransaction(f.db,async tx=>{
+    const [rs,ms]=await Promise.all([tx.get(rr),tx.get(mr)]);
+    if(!rs.exists()||!ms.exists())return;
+    if(ms.data().role==="owner")throw new Error("Владелец не может покинуть сообщество — удалите его для всех");
+    tx.delete(mr);tx.update(rr,{memberCount:Math.max(0,Number(rs.data().memberCount||1)-1),updatedAt:f.F.serverTimestamp()});
+  });
+}
+async function deleteOnlineRoom(c) {
+  const f=await fbReady,uid=f&&f.auth.currentUser&&f.auth.currentUser.uid;
+  if(!uid)throw new Error("Сначала войдите в NEBULA");
+  const rr=roomDoc(f,c.id),own=await f.F.getDoc(roomMemberDoc(f,c.id,uid));
+  if(!own.exists()||own.data().role!=="owner")throw new Error("Удалить сообщество может только владелец");
+  while(true){
+    const snap=await f.F.getDocs(f.F.query(f.F.collection(f.db,"rooms",c.id,"members"),f.F.orderBy("joinedAt"),f.F.limit(400)));
+    if(snap.empty)break;
+    const batch=f.F.writeBatch(f.db);snap.docs.forEach(d=>batch.delete(d.ref));await batch.commit();
+    if(snap.size<400)break;
+  }
+  await f.F.deleteDoc(rr);
+}
+
 function roomIsSelf(c, m) { return !!m && (c && c.onlineRoom ? m.id === c.myUid : m.id === me.id);}
 function formatLastSeen(ts) {
   if (!ts) return "Был(а) недавно";
@@ -2301,17 +2350,10 @@ async function joinRoom() {
   if (!code) return;
   if (code.length < 6) return toast("Код сообщества — минимум 6 символов");
   try {
-    const topic = await roomTopic(code);
-    const data = await callRoomFn("joinNebulaRoom", { roomId: topic, code, name: me.name });
-    const f = await fbReady, c = chats[topic] || { id: topic, type: "room", code, messages: [], updatedAt: Date.now() };
-    Object.assign(c, { type:"room", code, group:1, onlineRoom:true, localOnly:false, title:data.title,
-      channel:data.channel?1:0, owner:data.ownerUid, ownerUid:data.ownerUid, myUid:f.auth.currentUser.uid,
-      role:data.role, avatar:data.avatar||"", memberCount:Number(data.memberCount||0),
-      members:(data.members||[]).map(m=>({id:m.uid,uid:m.uid,name:m.name||"Участник",role:m.role||"member"})) });
-    chats[topic]=c; persistState(); ensureRoomSubs();
+    const c = await joinOnlineRoom(code);
     document.getElementById("modal-room").classList.add("hidden");
-    await openChatById(topic);
-  } catch(e) { toast((e&&e.message)||"Не удалось вступить. Проверь код приглашения и доступ к серверу."); }
+    await openChatById(c.id);
+  } catch(e) { toast((e&&e.message)||"Не удалось вступить в сообщество"); }
 }
 
 async function openChatById(id) {
@@ -3410,7 +3452,7 @@ async function toggleRoomAdmin(id){
   const c=activeChat;if(!c||!c.onlineRoom||c.role!=="owner")return toast("Только владелец может менять администраторов");
   const target=roomMemberList(c).find(m=>m.id===id);if(!target||!target.uid)return toast("Участник не найден");
   const makeAdmin=target.role!=="admin";
-  try { await callRoomFn("setNebulaRoomAdmin",{roomId:c.id,targetUid:target.uid,makeAdmin}); await refreshRoomFromServer(c); await openRoomInfo(); toast(makeAdmin?"Администратор назначен":"Права администратора сняты"); }
+  try { const f=await fbReady; await f.F.updateDoc(roomMemberDoc(f,c.id,target.uid),{role:makeAdmin?"admin":"member"}); await refreshRoomFromServer(c); await openRoomInfo(); toast(makeAdmin?"Администратор назначен":"Права администратора сняты"); }
   catch(e) { toast((e&&e.message)||"Не удалось изменить роль"); }
 }
 
@@ -3419,14 +3461,14 @@ function editRoomTitle(){
   $("sheet-body").innerHTML='<div style="font-weight:800;font-size:18px;margin-bottom:12px">Название сообщества</div><input class="input" id="room-title-edit" maxlength="40" value="'+esc(c.title||"")+'"><button class="btn btn-primary" style="margin-top:12px" onclick="saveRoomTitle()">Сохранить</button>';
   $("modal-sheet").classList.remove("hidden");
 }
-async function saveRoomTitle(){const c=activeChat,n=$("room-title-edit").value.trim();if(!c||!n)return toast("Введите название");try{await callRoomFn("updateNebulaRoom",{roomId:c.id,title:n});await refreshRoomFromServer(c);updateChatHeader();await openRoomInfo();toast("Название изменено");}catch(e){toast((e&&e.message)||"Не удалось изменить название");}}
+async function saveRoomTitle(){const c=activeChat,n=$("room-title-edit").value.trim();if(!c||!n)return toast("Введите название");try{const f=await fbReady;await f.F.updateDoc(roomDoc(f,c.id),{title:n.slice(0,40),updatedAt:f.F.serverTimestamp()});await refreshRoomFromServer(c);updateChatHeader();await openRoomInfo();toast("Название изменено");}catch(e){toast((e&&e.message)||"Не удалось изменить название");}}
 function setRoomAvatar(input){
   if(!roomIsManager(activeChat))return toast("Недостаточно прав");
   const f=input.files&&input.files[0];input.value="";if(!f||!f.type.startsWith("image/"))return;if(f.size>12*1024*1024)return toast("Фото до 12 МБ");
-  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=async()=>{const cv=document.createElement("canvas"),cx=cv.getContext("2d");cv.width=cv.height=256;const z=Math.max(256/im.width,256/im.height),w=im.width*z,h=im.height*z;cx.drawImage(im,(256-w)/2,(256-h)/2,w,h);const avatar=cv.toDataURL("image/jpeg",.55);try{await callRoomFn("updateNebulaRoom",{roomId:activeChat.id,avatar});await refreshRoomFromServer(activeChat);updateChatHeader();await openRoomInfo();toast("Аватар обновлён");}catch(e){toast((e&&e.message)||"Не удалось сохранить аватар");}};im.src=rd.result;};rd.readAsDataURL(f);
+  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=async()=>{const cv=document.createElement("canvas"),cx=cv.getContext("2d");cv.width=cv.height=256;const z=Math.max(256/im.width,256/im.height),w=im.width*z,h=im.height*z;cx.drawImage(im,(256-w)/2,(256-h)/2,w,h);const avatar=cv.toDataURL("image/jpeg",.55);try{const f=await fbReady;await f.F.updateDoc(roomDoc(f,activeChat.id),{avatar,updatedAt:f.F.serverTimestamp()});await refreshRoomFromServer(activeChat);updateChatHeader();await openRoomInfo();toast("Аватар обновлён");}catch(e){toast((e&&e.message)||"Не удалось сохранить аватар");}};im.src=rd.result;};rd.readAsDataURL(f);
 }
 
-function leaveRoomLocal(){const c=activeChat;if(!c)return;const owner=c.onlineRoom?c.role==="owner":c.owner===me.id;confirmDlg(owner?"Удалить сообщество?":"Покинуть сообщество?",owner?"Сообщество будет удалено для всех участников.":"Вы будете удалены из общего списка участников.",owner?"Удалить":"Покинуть",async()=>{try{if(c.onlineRoom)await callRoomFn(owner?"deleteNebulaRoom":"leaveNebulaRoom",{roomId:c.id});delete chats[c.id];persistState();$("modal-sheet").classList.add("hidden");activeChat=null;switchTab("home");}catch(e){toast((e&&e.message)||"Не удалось выполнить действие");}});}
+function leaveRoomLocal(){const c=activeChat;if(!c)return;const owner=c.onlineRoom?c.role==="owner":c.owner===me.id;confirmDlg(owner?"Удалить сообщество?":"Покинуть сообщество?",owner?"Сообщество будет удалено для всех участников.":"Вы будете удалены из общего списка участников.",owner?"Удалить":"Покинуть",async()=>{try{if(c.onlineRoom){if(owner)await deleteOnlineRoom(c);else await leaveOnlineRoom(c);}delete chats[c.id];persistState();$("modal-sheet").classList.add("hidden");activeChat=null;switchTab("home");}catch(e){toast((e&&e.message)||"Не удалось выполнить действие");}});}
 function roomItems(c){if(c.type!=="room")return [];return [["👥 Участники",openRoomInfo],["🔗 Пригласить в "+(c.channel?"канал":"группу"),()=>shareInvite(c)],["🚪 Выйти из комнаты",leaveRoomLocal]];}
 
 function confirmDlg(title, text, okLbl, fn, danger = true) {
@@ -3470,16 +3512,15 @@ async function createGroup(ch) {
   const name = $("gr-name").value.trim(); if (!name) return toast("Введите название");
   const code = [...crypto.getRandomValues(new Uint8Array(16))].map(b => (b % 36).toString(36)).join("");
   try {
-    const topic = await roomTopic(code);
-    const data = await callRoomFn("createNebulaRoom", { roomId:topic, code, title:name, channel:!!ch, name:me.name });
-    const f = await fbReady;
-    chats[topic] = { id:topic, type:"room", onlineRoom:true, code, title:data.title, group:1,
-      channel:data.channel?1:0, owner:data.ownerUid, ownerUid:data.ownerUid, myUid:f.auth.currentUser.uid,
-      role:data.role, avatar:data.avatar||"", memberCount:Number(data.memberCount||1),
-      members:(data.members||[]).map(m=>({id:m.uid,uid:m.uid,name:m.name||"Участник",role:m.role||"member"})),
-      admins:[], messages:[], updatedAt:Date.now() };
-    persistState(); $("modal-sheet").classList.add("hidden"); ensureRoomSubs(); openChatById(topic);
-  } catch(e) { toast((e&&e.message)||"Не удалось создать онлайн-сообщество. Проверьте подключение Firebase."); }
+    const f=await fbReady;if(!f||!f.auth.currentUser)throw new Error("Сначала войдите в NEBULA");
+    const uid=f.auth.currentUser.uid,topic=await roomTopic(code),hash=await roomCodeHash(code);
+    const rr=roomDoc(f,topic),mr=roomMemberDoc(f,topic,uid),batch=f.F.writeBatch(f.db);
+    batch.set(rr,{title:name.slice(0,40),channel:!!ch,ownerUid:uid,codeHash:hash,memberCount:1,createdAt:f.F.serverTimestamp(),updatedAt:f.F.serverTimestamp(),avatar:""});
+    batch.set(mr,{uid,name:String(me.name||"Участник").slice(0,40),role:"owner",joinedAt:f.F.serverTimestamp()});
+    await batch.commit();
+    const c={id:topic,type:"room",onlineRoom:true,code,title:name.slice(0,40),group:1,channel:ch?1:0,owner:uid,ownerUid:uid,myUid:uid,role:"owner",avatar:"",memberCount:1,members:[{id:uid,uid,name:me.name||"Участник",role:"owner"}],admins:[],messages:[],updatedAt:Date.now()};
+    chats[topic]=c;persistState();$("modal-sheet").classList.add("hidden");ensureRoomSubs();openChatById(topic);
+  } catch(e) { toast((e&&e.message)||"Не удалось создать онлайн-сообщество"); }
 }
 
 function shareInvite(c) {
@@ -3490,18 +3531,11 @@ function shareInvite(c) {
 async function joinFromHash() {
   if (!me || !location.hash.startsWith("#g=")) return;
   try {
-    const g = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));
-    const code = String(g.c||"").trim().toLowerCase(), topic = await roomTopic(code);
-    const data = await callRoomFn("joinNebulaRoom", { roomId:topic, code, name:me.name });
-    const f = await fbReady, c = chats[topic] || { id:topic, type:"room", code, messages:[], updatedAt:Date.now() };
-    Object.assign(c,{onlineRoom:true,localOnly:false,code,title:data.title,group:1,channel:data.channel?1:0,
-      owner:data.ownerUid,ownerUid:data.ownerUid,myUid:f.auth.currentUser.uid,role:data.role,
-      avatar:data.avatar||"",memberCount:Number(data.memberCount||0),
-      members:(data.members||[]).map(m=>({id:m.uid,uid:m.uid,name:m.name||"Участник",role:m.role||"member"}))});
-    chats[topic]=c; persistState(); ensureRoomSubs();
-    history.replaceState(null,"",location.pathname+location.search); renderHome();
+    const g=JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));
+    const c=await joinOnlineRoom(g.c);
+    history.replaceState(null,"",location.pathname+location.search);renderHome();
     toast("Вы вступили в «"+c.title+"»");
-  } catch(e) { toast((e&&e.message)||"Ссылка недействительна или сервер ещё не развёрнут"); }
+  } catch(e) { toast((e&&e.message)||"Ссылка недействительна или сообщество недоступно"); }
 }
 
 window.addEventListener("hashchange", () => joinFromHash());
