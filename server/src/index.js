@@ -25,7 +25,7 @@ if (isProduction && !canSendEmail()) {
 
 const app = Fastify({
   logger: { level: process.env.LOG_LEVEL || "info" },
-  bodyLimit: 256 * 1024,
+  bodyLimit: 1024 * 1024,
   trustProxy: process.env.TRUST_PROXY === "true"
 });
 app.decorate("authenticate", authenticate);
