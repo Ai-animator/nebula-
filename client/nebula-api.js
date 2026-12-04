@@ -177,6 +177,28 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
       if (!response.ok) throw new NebulaApiError("Не удалось скачать зашифрованный файл", response.status);
       return { file: result.file, encryptedBlob: await response.blob() };
     },
+    async linkLegacyFile(fileId, legacyUrl) {
+      let url;
+      try { url = new URL(legacyUrl); } catch { throw new TypeError("Некорректная ссылка старого вложения"); }
+      if (url.protocol !== "https:" || url.origin !== "https://ntfy.sh" ||
+          url.username || url.password || url.search || url.hash || url.pathname === "/") {
+        throw new TypeError("Разрешены только прямые ссылки ntfy.sh");
+      }
+      return request("/v1/files/" + encodeURIComponent(fileId) + "/legacy-link", {
+        method: "POST", body: JSON.stringify({ legacyUrl: url.href })
+      });
+    },
+    async resolveLegacyFile(conversationId, legacyUrl) {
+      let url;
+      try { url = new URL(legacyUrl); } catch { throw new TypeError("Некорректная ссылка старого вложения"); }
+      if (url.protocol !== "https:" || url.origin !== "https://ntfy.sh" ||
+          url.username || url.password || url.search || url.hash || url.pathname === "/") {
+        throw new TypeError("Разрешены только прямые ссылки ntfy.sh");
+      }
+      const urlHash = await sha256Hex(url.href);
+      return request("/v1/files/legacy-resolve?conversationId=" +
+        encodeURIComponent(conversationId) + "&urlHash=" + urlHash);
+    },
     listConversations: () => request("/v1/conversations"),
     listMembers: conversationId => request("/v1/conversations/" + encodeURIComponent(conversationId) + "/members"),
     listMessages: (conversationId, { after = "0", limit = 100 } = {}) =>
