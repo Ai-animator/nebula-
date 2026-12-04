@@ -52,10 +52,10 @@ export async function legacyConversationRoutes(app) {
     );
     const self = mappings.rows.find(row => row.public_id === request.auth.publicId);
     const peer = mappings.rows.find(row => row.legacy_profile_id === parsed.data.peerLegacyProfileId);
-    if (!self || self.provider_subject !== firebaseIdentity.uid) {
+    if (!self || self.provider_subject !== firebaseIdentity.uid || !self.legacy_profile_id) {
       return reply.code(403).send({ error: "Текущий Firebase-аккаунт не связан с этой учётной записью NEBULA" });
     }
-    if (!peer) return reply.code(409).send({ error: "Собеседник ещё не привязал старый аккаунт Firebase к новой NEBULA" });
+    if (!peer || !peer.legacy_profile_id) return reply.code(409).send({ error: "Собеседник ещё не привязал старый аккаунт Firebase к новой NEBULA" });
     if (peer.public_id === request.auth.publicId || peer.legacy_profile_id === self.legacy_profile_id) {
       return reply.code(400).send({ error: "Нельзя перенести личный чат с самим собой" });
     }
