@@ -226,6 +226,8 @@ export async function novaRoutes(app) {
         const gift = await client.query("SELECT name,price FROM nova_gift_catalog WHERE gift_id=$1 AND active=true", [giftId]);
         if (!gift.rowCount) return fail(404, "Подарок не найден");
         await lockWallets(client, [userId]);
+        const afterLock = await client.query("SELECT gift_code FROM gift_transactions WHERE idempotency_key=$1", [idem]);
+        if (afterLock.rowCount) return { wallet: await walletSnapshot(client, userId), duplicate: true };
         const ledgerId = await debitWallet(client, userId, Number(gift.rows[0].price), idem, "gift_purchase", giftId);
         if (!ledgerId) return fail(409, "Недостаточно NOVA Stars");
         await addInventory(client, userId, giftId, 1);
@@ -259,6 +261,8 @@ export async function novaRoutes(app) {
           "SELECT quantity FROM nova_gift_inventory WHERE public_id=$1 AND gift_id=$2 FOR UPDATE",
           [sender, giftId]
         );
+        const afterLock = await client.query("SELECT gift_code FROM gift_transactions WHERE idempotency_key=$1", [idem]);
+        if (afterLock.rowCount) return "duplicate";
         if (!owned.rowCount || owned.rows[0].quantity < 1) return "not-owned";
         await client.query(
           "UPDATE nova_gift_inventory SET quantity=quantity-1,updated_at=now() WHERE public_id=$1 AND gift_id=$2",
@@ -269,11 +273,12 @@ export async function novaRoutes(app) {
           "INSERT INTO gift_transactions(sender_public_id,recipient_public_id,gift_code,is_anonymous,idempotency_key) VALUES($1,$2,$3,$4,$5)",
           [sender, receiverPublicId, giftId, anonymous, idem]
         );
-        return "ok";
+        return { status: "ok", wallet: await walletSnapshot(client, sender) };
       });
       if (result === "recipient") return reply.code(404).send({ error: "Получатель не найден" });
       if (result === "not-owned") return reply.code(409).send({ error: "Этого подарка нет в вашей коллекции" });
-      return { ok: true, duplicate: result === "duplicate" };
+      if (result === "duplicate") return { ok: true, duplicate: true };
+      return { ok: true, duplicate: false, wallet: result.wallet };
     } catch (error) {
       if (error.code === "23505") return reply.code(409).send({ error: "Операция уже обработана" });
       throw error;
@@ -317,6 +322,11 @@ export async function novaRoutes(app) {
         "SELECT quantity FROM nova_gift_inventory WHERE public_id=$1 AND gift_id=$2 FOR UPDATE",
         [seller, giftId]
       );
+      const afterLock = await client.query(
+        "SELECT listing_id,gift_id,price,status FROM nova_market_listings WHERE seller_public_id=$1 AND action_key=$2",
+        [seller, actionKey]
+      );
+      if (afterLock.rowCount) return { listing: afterLock.rows[0], duplicate: true };
       if (!inventory.rowCount || inventory.rows[0].quantity < 1) return fail(409, "Подарок отсутствует в коллекции");
       await client.query(
         "UPDATE nova_gift_inventory SET quantity=quantity-1,updated_at=now() WHERE public_id=$1 AND gift_id=$2",
@@ -353,7 +363,7 @@ export async function novaRoutes(app) {
     });
     if (result === "missing") return reply.code(404).send({ error: "Объявление не найдено" });
     if (result === "sold") return reply.code(409).send({ error: "Подарок уже продан" });
-    return { ok: true, duplicate: result === "duplicate" };
+    return { ok: true, duplicate: result === "duplicate", wallet: await inTransaction(client => walletSnapshot(client, seller)) };
   });
 
   app.post("/market/buy", { preHandler: app.authenticate }, async (request, reply) => {
