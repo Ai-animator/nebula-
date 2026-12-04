@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages } from "../../client/nebula-api.js";
+import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
