@@ -1173,7 +1173,6 @@
       </div>
       <button type="button" class="back-btn" id="call-a" onclick="startCall(false)">📞</button>
       <button type="button" class="back-btn" id="call-v" onclick="startCall(true)">🎥</button>
-      <button type="button" class="back-btn" onclick="chatMenu()">⋯</button>
     </div>
     <div class="bar hidden" id="pin-bar"><div class="bar-txt" id="pin-txt" onclick="jumpPin()"></div><button type="button" class="ic-btn" onclick="unpin()">✕</button></div>
     <div id="chat-search" class="hidden" style="padding:8px 12px;background:rgba(8,10,15,.95);"><input class="input" id="chat-q" placeholder="Поиск по сообщениям" oninput="renderMessages()"></div>
@@ -1314,11 +1313,12 @@ let fb = null;
 const fbReady = (async () => {
   try {
     const V = "https://www.gstatic.com/firebasejs/13.4.0/";
-    const [A, Au, F] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js")]);
+    const [A, Au, F, Fn] = await Promise.all([import(V + "firebase-app.js"), import(V + "firebase-auth.js"), import(V + "firebase-firestore.js"), import(V + "firebase-functions.js")]);
     const app = A.initializeApp(FB_CFG);
     const auth = Au.getAuth(app); let db; try { db = F.initializeFirestore(app, { experimentalAutoDetectLongPolling: true }); } catch (e) { db = F.getFirestore(app); }
     await auth.authStateReady();
-    fb = { Au, F, auth, db };
+    const functions = Fn.getFunctions(app, "us-central1");
+    fb = { Au, F, Fn, auth, db, functions };
   } catch (e) { console.error("Firebase не загрузился:", e); }
   return fb;
 })();
@@ -1544,6 +1544,25 @@ async function roomTopic(code) {
   const h = await crypto.subtle.digest("SHA-256", new TextEncoder().encode("nebula-room:" + String(code).trim().toLowerCase()));
   return "nebula_room_v31_" + [...new Uint8Array(h)].slice(0, 12).map(b => b.toString(16).padStart(2, "0")).join("");
 }
+async function callRoomFn(name, data) {
+  const f = await fbReady;
+  if (!f || !f.auth.currentUser) throw new Error("Сначала войдите в NEBULA");
+  const result = await f.Fn.httpsCallable(f.functions, name)(data || {});
+  return result.data;
+}
+async function refreshRoomFromServer(c) {
+  if (!c || c.type !== "room") return c;
+  const f = await fbReady;
+  const d = await callRoomFn("getNebulaRoom", { roomId: c.id });
+  c.onlineRoom = true; c.localOnly = false; c.myUid = f.auth.currentUser.uid;
+  c.owner = d.ownerUid; c.ownerUid = d.ownerUid; c.title = d.title;
+  c.channel = d.channel ? 1 : 0; c.avatar = d.avatar || "";
+  c.memberCount = Number(d.memberCount || 0); c.role = d.role;
+  c.members = (d.members || []).map(m => ({ id: m.uid, uid: m.uid, name: m.name || "Участник", role: m.role || "member" }));
+  c.admins = c.members.filter(m => m.role === "admin").map(m => m.id);
+  persistState(); return c;
+}
+function roomIsSelf(c, m) { return !!m && (c && c.onlineRoom ? m.id === c.myUid : m.id === me.id);}
 function formatLastSeen(ts) {
   if (!ts) return "Был(а) недавно";
   const diff = Date.now() - ts;
@@ -2279,11 +2298,19 @@ function openRoomModal() {
 async function joinRoom() {
   const code = document.getElementById("room-code-input").value.trim().toLowerCase();
   if (!code) return;
-  if (code.length < 6) return toast("Код комнаты — минимум 6 символов");
-  const topic = await roomTopic(code);
-  if (!chats[topic]) return toast("Такой комнаты пока нет на этом устройстве. Вступление по ссылке доступно, а общие комнаты между устройствами подключим позже.");
-  document.getElementById("modal-room").classList.add("hidden");
-  openChatById(topic);
+  if (code.length < 6) return toast("Код сообщества — минимум 6 символов");
+  try {
+    const topic = await roomTopic(code);
+    const data = await callRoomFn("joinNebulaRoom", { roomId: topic, code, name: me.name });
+    const f = await fbReady, c = chats[topic] || { id: topic, type: "room", code, messages: [], updatedAt: Date.now() };
+    Object.assign(c, { type:"room", code, group:1, onlineRoom:true, localOnly:false, title:data.title,
+      channel:data.channel?1:0, owner:data.ownerUid, ownerUid:data.ownerUid, myUid:f.auth.currentUser.uid,
+      role:data.role, avatar:data.avatar||"", memberCount:Number(data.memberCount||0),
+      members:(data.members||[]).map(m=>({id:m.uid,uid:m.uid,name:m.name||"Участник",role:m.role||"member"})) });
+    chats[topic]=c; persistState(); ensureRoomSubs();
+    document.getElementById("modal-room").classList.add("hidden");
+    await openChatById(topic);
+  } catch(e) { toast((e&&e.message)||"Не удалось вступить. Проверь код приглашения и доступ к серверу."); }
 }
 
 async function openChatById(id) {
@@ -2299,10 +2326,10 @@ async function openChatById(id) {
   $("screen-contacts").classList.add("hidden"); $("screen-calls").classList.add("hidden");
 
   editingId = null; $("chat-search").classList.add("hidden"); $("chat-q").value = ""; $("emoji-panel").classList.add("hidden");
-  const c = activeChat; c.unread = 0; c.loading = true; updateBadges();
+  const c = activeChat; if(c.type==="room"&&c.onlineRoom){try{await refreshRoomFromServer(c);}catch(e){toast((e&&e.message)||"Не удалось загрузить сообщество");}} c.unread = 0; c.loading = true; updateBadges();
   replyTo = null; renderReplyBar(); discardVoice(); $("msg-input").value = c.draft || ""; syncComposer();
   updateChatHeader();
-  document.querySelector(".composer").classList.toggle("hidden", !!(c.channel && c.owner && c.owner !== me.id && !(c.admins || []).includes(me.id)));
+  document.querySelector(".composer").classList.toggle("hidden", !!(c.channel && !roomIsManager(c)));
   renderMessages();
   await pullChatMessages(c);
   c.loading = false;
@@ -2331,10 +2358,9 @@ function updateChatHeader() {
   renderAvatar(document.getElementById("chat-peer-av"), activeChat.type === "saved" ? { color: "#2b95e0", name: "★" } : (peer || { color: "#6366f1", name: title, avatar: activeChat.avatar }), activeChat.type === "saved" ? "★" : title);
   const tl = TTLS.find(t => t[0] === (activeChat.ttl || 0));
   if (tl && tl[0]) stEl.textContent += " · ⏱ " + tl[1];
-  const room = activeChat.type === "room", menuBtn = document.querySelector(".chat-header > button:last-child");
-  if (menuBtn) menuBtn.style.display = room ? "none" : "";
+  const room = activeChat.type === "room";
   $("call-a").style.display = $("call-v").style.display = activeChat.peerId ? "" : "none";
-  if (room) stEl.textContent = (activeChat.channel ? "Канал" : "Группа") + " · " + roomMemberList(activeChat).length + (activeChat.channel ? " подписчиков" : " участников");
+  if (room) stEl.textContent = (activeChat.channel ? "Канал" : "Группа") + " · " + Number(activeChat.memberCount || roomMemberList(activeChat).length) + (activeChat.channel ? " подписчиков" : " участников");
   if ((typingUntil[activeChat.id] || 0) > Date.now()) { stEl.textContent = "печатает…"; stEl.style.color = "var(--accent)"; }
 }
 
@@ -3354,6 +3380,7 @@ function genRoomCode() {
 function copyText(t) { (navigator.clipboard ? navigator.clipboard.writeText(t) : Promise.reject()).then(() => toast("Скопировано"), () => toast("Не удалось скопировать")); }
 function copyRoomCode() { const v = $("room-code-input").value.trim(); if (!v) return toast("Сначала введите или сгенерируйте код"); copyText(v); }
 function roomMemberList(c) {
+  if (c && c.onlineRoom) return (c.members || []).map(m => ({ ...m, id:m.uid||m.id, uid:m.uid||m.id, role:m.role||"member" }));
   const map=new Map();map.set(me.id,{id:me.id,name:me.name||"Вы"});
   (c.members||[]).forEach(m=>{if(m&&m.id)map.set(m.id,{id:m.id,name:m.name||"Участник"});});
   (c.messages||[]).forEach(m=>{if(m&&m.fromId)map.set(m.fromId,{id:m.fromId,name:m.fromName||(directory[m.fromId]&&directory[m.fromId].name)||"Участник"});});
@@ -3361,37 +3388,42 @@ function roomMemberList(c) {
   return [...map.values()].map(m=>({...m,role:m.id===c.owner?"owner":((c.admins||[]).includes(m.id)?"admin":"member")}));
 }
 function roomIsManager(c){return !!c&&(c.onlineRoom?(c.role==="owner"||c.role==="admin"):(c.owner===me.id||(c.admins||[]).includes(me.id)));}
+function roomIsSelf(c,m){return !!m&&(c&&c.onlineRoom?m.id===c.myUid:m.id===me.id);}
+
 async function openRoomInfo(){
   const c=activeChat;if(!c||c.type!=="room")return;
-  const members=roomMemberList(c),owner=members.find(m=>m.id===c.owner),isOwner=c.owner===me.id,manager=roomIsManager(c);
+  const members=roomMemberList(c),owner=members.find(m=>m.id===c.owner),isOwner=c.onlineRoom?c.role==="owner":c.owner===me.id,manager=roomIsManager(c);
   const avatar=c.avatar?'<img src="'+esc(c.avatar)+'" style="width:100%;height:100%;object-fit:cover">':(c.channel?"📢":"👥");
-  const rows=members.map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+(m.id===me.id?" (вы)":"")+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Админ":"Участник")+'</small></div>'+(isOwner&&m.id!==me.id?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить админом")+'</button>':(m.role==="owner"?"👑":m.role==="admin"?"✦":""))+'</div>').join("");
+  const rows=members.map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+(roomIsSelf(c,m)?" (вы)":"")+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Админ":"Участник")+'</small></div>'+(isOwner&&m.id!==me.id?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить админом")+'</button>':(m.role==="owner"?"👑":m.role==="admin"?"✦":""))+'</div>').join("");
   $("sheet-body").innerHTML='<div class="room-info-hero"><div class="room-info-avatar">'+avatar+'</div>'+(manager?'<button class="room-avatar-edit" onclick="document.getElementById(\'room-avatar-file\').click()">✎ Изменить фото</button>':"")+'<div class="room-info-title">'+esc(c.title||"Сообщество")+'</div><div class="room-info-sub">'+Number(c.memberCount||members.length)+(c.channel?" подписчиков":" участников")+'</div><div class="room-info-owner">'+(owner?"Создатель · "+esc(owner.name):"Создатель сообщества")+'</div></div><div class="room-info-actions"><button onclick="shareInvite(activeChat)">🔗<span>Пригласить</span></button>'+(manager?'<button onclick="editRoomTitle()">✏️<span>Изменить</span></button>':"")+'<button onclick="roomMembersManage()">👥<span>Участники</span></button></div><div class="room-info-section-title">'+(c.channel?"ПОДПИСЧИКИ":"УЧАСТНИКИ")+' <span>'+members.length+'</span></div><div class="room-member-list">'+rows+'</div><div class="room-info-footer">'+(manager?'<button class="btn btn-ghost" onclick="roomMembersManage()">⚙️ Управление участниками</button>':"")+'<button class="btn btn-danger" onclick="leaveRoomLocal()">🚪 Покинуть</button></div><input id="room-avatar-file" type="file" accept="image/*" style="display:none" onchange="setRoomAvatar(this)">';
   $("modal-sheet").classList.remove("hidden");
 }
 function roomMembersManage(){
   const c=activeChat;if(!c)return;const owner=c.onlineRoom?c.role==="owner":c.owner===me.id;
-  $("sheet-body").innerHTML='<div style="font-size:18px;font-weight:800;margin-bottom:12px">Участники и администраторы</div>'+roomMemberList(c).map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Администратор":"Участник")+'</small></div>'+(owner&&m.id!==me.id?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить")+'</button>':"")+'</div>').join("")+'<button class="btn btn-ghost" style="margin-top:12px" onclick="openRoomInfo()">← Назад</button>';
+  $("sheet-body").innerHTML='<div style="font-size:18px;font-weight:800;margin-bottom:12px">Участники и администраторы</div>'+roomMemberList(c).map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Администратор":"Участник")+'</small></div>'+(owner&&!roomIsSelf(c,m)?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить")+'</button>':"")+'</div>').join("")+'<button class="btn btn-ghost" style="margin-top:12px" onclick="openRoomInfo()">← Назад</button>';
   $("modal-sheet").classList.remove("hidden");
 }
-function toggleRoomAdmin(id){
-  const c=activeChat;if(!c||c.owner!==me.id)return toast("Только владелец может менять администраторов");
-  const target=roomMemberList(c).find(m=>m.id===id);if(!target)return toast("Участник не найден");
-  c.admins=c.admins||[];const makeAdmin=!c.admins.includes(id);
-  c.admins=makeAdmin?c.admins.concat(id):c.admins.filter(x=>x!==id);persistState();openRoomInfo();toast(makeAdmin?"Администратор назначен":"Права администратора сняты");
+async function toggleRoomAdmin(id){
+  const c=activeChat;if(!c||!c.onlineRoom||c.role!=="owner")return toast("Только владелец может менять администраторов");
+  const target=roomMemberList(c).find(m=>m.id===id);if(!target||!target.uid)return toast("Участник не найден");
+  const makeAdmin=target.role!=="admin";
+  try { await callRoomFn("setNebulaRoomAdmin",{roomId:c.id,targetUid:target.uid,makeAdmin}); await refreshRoomFromServer(c); await openRoomInfo(); toast(makeAdmin?"Администратор назначен":"Права администратора сняты"); }
+  catch(e) { toast((e&&e.message)||"Не удалось изменить роль"); }
 }
+
 function editRoomTitle(){
   const c=activeChat;if(!c||!roomIsManager(c))return;
   $("sheet-body").innerHTML='<div style="font-weight:800;font-size:18px;margin-bottom:12px">Название сообщества</div><input class="input" id="room-title-edit" maxlength="40" value="'+esc(c.title||"")+'"><button class="btn btn-primary" style="margin-top:12px" onclick="saveRoomTitle()">Сохранить</button>';
   $("modal-sheet").classList.remove("hidden");
 }
-async function saveRoomTitle(){const c=activeChat,n=$("room-title-edit").value.trim();if(!c||!n)return toast("Введите название");c.title=n.slice(0,40);c.updatedAt=Date.now();persistState();updateChatHeader();await openRoomInfo();toast("Название изменено");}
+async function saveRoomTitle(){const c=activeChat,n=$("room-title-edit").value.trim();if(!c||!n)return toast("Введите название");try{await callRoomFn("updateNebulaRoom",{roomId:c.id,title:n});await refreshRoomFromServer(c);updateChatHeader();await openRoomInfo();toast("Название изменено");}catch(e){toast((e&&e.message)||"Не удалось изменить название");}}
 function setRoomAvatar(input){
   if(!roomIsManager(activeChat))return toast("Недостаточно прав");
   const f=input.files&&input.files[0];input.value="";if(!f||!f.type.startsWith("image/"))return;if(f.size>12*1024*1024)return toast("Фото до 12 МБ");
-  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=async()=>{const cv=document.createElement("canvas"),cx=cv.getContext("2d");cv.width=cv.height=256;const z=Math.max(256/im.width,256/im.height),w=im.width*z,h=im.height*z;cx.drawImage(im,(256-w)/2,(256-h)/2,w,h);const avatar=cv.toDataURL("image/jpeg",.55);activeChat.avatar=avatar;persistState();updateChatHeader();openRoomInfo();toast("Аватар обновлён");};im.src=rd.result;};rd.readAsDataURL(f);
+  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=async()=>{const cv=document.createElement("canvas"),cx=cv.getContext("2d");cv.width=cv.height=256;const z=Math.max(256/im.width,256/im.height),w=im.width*z,h=im.height*z;cx.drawImage(im,(256-w)/2,(256-h)/2,w,h);const avatar=cv.toDataURL("image/jpeg",.55);try{await callRoomFn("updateNebulaRoom",{roomId:activeChat.id,avatar});await refreshRoomFromServer(activeChat);updateChatHeader();await openRoomInfo();toast("Аватар обновлён");}catch(e){toast((e&&e.message)||"Не удалось сохранить аватар");}};im.src=rd.result;};rd.readAsDataURL(f);
 }
-function leaveRoomLocal(){const c=activeChat;if(!c)return;confirmDlg("Покинуть сообщество?","Сообщество будет удалено из списка на этом устройстве.","Покинуть",()=>{delete chats[c.id];persistState();$("modal-sheet").classList.add("hidden");activeChat=null;switchTab("home");});}
+
+function leaveRoomLocal(){const c=activeChat;if(!c)return;confirmDlg("Покинуть сообщество?","Вы будете удалены из общего списка участников.","Покинуть",async()=>{try{if(c.onlineRoom)await callRoomFn("leaveNebulaRoom",{roomId:c.id});delete chats[c.id];persistState();$("modal-sheet").classList.add("hidden");activeChat=null;switchTab("home");}catch(e){toast((e&&e.message)||"Не удалось покинуть сообщество");}});}
 function roomItems(c){if(c.type!=="room")return [];return [["👥 Участники",openRoomInfo],["🔗 Пригласить в "+(c.channel?"канал":"группу"),()=>shareInvite(c)],["🚪 Выйти из комнаты",leaveRoomLocal]];}
 
 function confirmDlg(title, text, okLbl, fn, danger = true) {
@@ -3433,10 +3465,20 @@ function groupForm(ch) {
 }
 async function createGroup(ch) {
   const name = $("gr-name").value.trim(); if (!name) return toast("Введите название");
-  const code = [...crypto.getRandomValues(new Uint8Array(16))].map(b => (b % 36).toString(36)).join(""), topic = await roomTopic(code);
-  chats[topic] = { id: topic, type: "room", localOnly: true, code, title: name, group: 1, channel: ch ? 1 : 0, owner: me.id, admins: [], members: [{id:me.id,name:me.name}], memberCount: 1, messages: [], updatedAt: Date.now() };
-  persistState(); $("modal-sheet").classList.add("hidden"); openChatById(topic);
+  const code = [...crypto.getRandomValues(new Uint8Array(16))].map(b => (b % 36).toString(36)).join("");
+  try {
+    const topic = await roomTopic(code);
+    const data = await callRoomFn("createNebulaRoom", { roomId:topic, code, title:name, channel:!!ch, name:me.name });
+    const f = await fbReady;
+    chats[topic] = { id:topic, type:"room", onlineRoom:true, code, title:data.title, group:1,
+      channel:data.channel?1:0, owner:data.ownerUid, ownerUid:data.ownerUid, myUid:f.auth.currentUser.uid,
+      role:data.role, avatar:data.avatar||"", memberCount:Number(data.memberCount||1),
+      members:(data.members||[]).map(m=>({id:m.uid,uid:m.uid,name:m.name||"Участник",role:m.role||"member"})),
+      admins:[], messages:[], updatedAt:Date.now() };
+    persistState(); $("modal-sheet").classList.add("hidden"); ensureRoomSubs(); openChatById(topic);
+  } catch(e) { toast((e&&e.message)||"Не удалось создать онлайн-сообщество. Проверьте подключение Firebase."); }
 }
+
 function shareInvite(c) {
   const h = encodeURIComponent(btoa(unescape(encodeURIComponent(JSON.stringify({ c: c.code, n: c.title, o: c.owner || "", on: me.name || "Создатель", ch: c.channel ? 1 : 0 }))))), url = location.href.split("#")[0] + "#g=" + h;
   const text = "Вступай в «" + c.title + "» в NEBULA: " + url;
@@ -3445,12 +3487,20 @@ function shareInvite(c) {
 async function joinFromHash() {
   if (!me || !location.hash.startsWith("#g=")) return;
   try {
-    const g = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3)))))), topic = await roomTopic(g.c);
-    if (!chats[topic]) { const members = []; if (g.o && g.o !== me.id) members.push({id:g.o,name:String(g.on || "Создатель").slice(0,40)}); members.push({id:me.id,name:me.name}); chats[topic] = { id: topic, type: "room", localOnly: true, code: String(g.c).toLowerCase(), title: String(g.n || "Группа").slice(0, 40), group: 1, channel: g.ch ? 1 : 0, owner: g.o || me.id, admins: [], members, memberCount: members.length, messages: [], updatedAt: Date.now() }; persistState(); toast("Приглашение открыто. Это локальная копия сообщества до подключения сервера."); }
-    else { chats[topic].members = chats[topic].members || []; if (!chats[topic].members.some(m=>m.id===me.id)) chats[topic].members.push({id:me.id,name:me.name}); chats[topic].memberCount = chats[topic].members.length; persistState(); }
-    history.replaceState(null, "", location.pathname + location.search); renderHome();
-  } catch (e) { toast("Ссылка-приглашение не распознана"); }
+    const g = JSON.parse(decodeURIComponent(escape(atob(decodeURIComponent(location.hash.slice(3))))));
+    const code = String(g.c||"").trim().toLowerCase(), topic = await roomTopic(code);
+    const data = await callRoomFn("joinNebulaRoom", { roomId:topic, code, name:me.name });
+    const f = await fbReady, c = chats[topic] || { id:topic, type:"room", code, messages:[], updatedAt:Date.now() };
+    Object.assign(c,{onlineRoom:true,localOnly:false,code,title:data.title,group:1,channel:data.channel?1:0,
+      owner:data.ownerUid,ownerUid:data.ownerUid,myUid:f.auth.currentUser.uid,role:data.role,
+      avatar:data.avatar||"",memberCount:Number(data.memberCount||0),
+      members:(data.members||[]).map(m=>({id:m.uid,uid:m.uid,name:m.name||"Участник",role:m.role||"member"}))});
+    chats[topic]=c; persistState(); ensureRoomSubs();
+    history.replaceState(null,"",location.pathname+location.search); renderHome();
+    toast("Вы вступили в «"+c.title+"»");
+  } catch(e) { toast((e&&e.message)||"Ссылка недействительна или сервер ещё не развёрнут"); }
 }
+
 window.addEventListener("hashchange", () => joinFromHash());
 
 /* ===== Истории (публичные, 24 часа) ===== */
