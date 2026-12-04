@@ -277,7 +277,7 @@ test("legacy community import uses a fresh Firebase token and the room ID", asyn
     authenticated: true,
     async importLegacyRoom(idToken, legacyRoomId) {
       call = { idToken, legacyRoomId };
-      return { ok: true, importedMemberCount: 2, skippedUnlinkedMemberCount: 1 };
+      return { ok: true, conversationId: "123e4567-e89b-42d3-a456-426614174001", importedMemberCount: 2, skippedUnlinkedMemberCount: 1 };
     }
   };
   const firebaseUser = { async getIdToken(forceRefresh) {
@@ -332,7 +332,7 @@ test("legacy room migration helper forces a fresh Firebase token", async () => {
     authenticated: true,
     async importLegacyRoom(idToken, legacyRoomId) {
       captured = { idToken, legacyRoomId };
-      return { ok: true, importedMembers: 3 };
+      return { ok: true, conversationId: "123e4567-e89b-42d3-a456-426614174001", importedMembers: 3 };
     }
   };
   const firebaseUser = { async getIdToken(forceRefresh) {
