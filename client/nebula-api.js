@@ -215,6 +215,34 @@ export async function adoptLegacyEncryptionIdentity(api, publicId, publicJwk, pr
   return identity;
 }
 
+
+const LEGACY_PROFILE_FIELDS = [
+  "name", "username", "bio", "profileStatus", "location",
+  "website", "avatar", "cover", "color"
+];
+
+// Call only after the user has recently reauthenticated with Firebase.
+// The server checks Firebase auth_time and binds the verified UID to this API account.
+export async function migrateLegacyAccount(api, firebaseUser, legacyUser) {
+  if (!api?.authenticated || !firebaseUser?.getIdToken || !legacyUser) {
+    throw new TypeError("Нужны активная сессия NEBULA API, старый Firebase-пользователь и его профиль");
+  }
+  const idToken = await firebaseUser.getIdToken(true);
+  const link = await api.linkFirebaseIdentity(idToken);
+  const profile = Object.fromEntries(
+    LEGACY_PROFILE_FIELDS
+      .filter(field => legacyUser[field] !== undefined && legacyUser[field] !== null)
+      .map(field => [field, legacyUser[field]])
+  );
+  if (Object.keys(profile).length) await api.importLegacyProfile(profile);
+
+  const account = await api.me();
+  if (legacyUser.pub && legacyUser.priv) {
+    await adoptLegacyEncryptionIdentity(api, account.id, legacyUser.pub, legacyUser.priv);
+  }
+  return { account, link, encryptionMigrated: Boolean(legacyUser.pub && legacyUser.priv) };
+}
+
 export async function deriveDirectMessageKey(privateKey, peerPublicJwk) {
   const peerPublicKey = await crypto.subtle.importKey("jwk", peerPublicJwk, { name: "ECDH", namedCurve: "P-256" }, false, []);
   return crypto.subtle.deriveKey(
