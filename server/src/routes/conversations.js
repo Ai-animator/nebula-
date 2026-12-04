@@ -218,7 +218,11 @@ export async function conversationRoutes(app) {
 
     const result = await pool.query(
       `INSERT INTO conversation_messages(conversation_id,sender_public_id,client_message_id,envelope)
-       VALUES($1,$2,$3,$4::jsonb)
+       SELECT $1,$2,$3,$4::jsonb
+         FROM conversation_members cm
+         JOIN conversations c ON c.conversation_id=cm.conversation_id
+        WHERE cm.conversation_id=$1 AND cm.public_id=$2 AND cm.left_at IS NULL
+          AND (c.kind <> 'channel' OR cm.role IN ('owner','admin'))
        ON CONFLICT(conversation_id,sender_public_id,client_message_id) DO NOTHING
        RETURNING message_seq, client_message_id, created_at`,
       [params.data.conversationId, request.auth.publicId, parsed.data.clientMessageId, JSON.stringify(parsed.data.envelope)]
@@ -234,6 +238,11 @@ export async function conversationRoutes(app) {
       );
       row = existing.rows[0];
       if (!row) {
+        const currentMember = await requireActiveMember(params.data.conversationId, request.auth.publicId);
+        if (!currentMember) return reply.code(404).send({ error: "Чат не найден" });
+        if (currentMember.kind === "channel" && !["owner", "admin"].includes(currentMember.role)) {
+          return reply.code(403).send({ error: "В этом канале писать могут только администраторы" });
+        }
         return reply.code(409).send({ error: "Идентификатор сообщения уже использован" });
       }
     } else {
