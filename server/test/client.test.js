@@ -408,3 +408,20 @@ test("legacy attachment migration accepts inline ciphertext and rejects untruste
   );
   assert.equal(uploads, 1);
 });
+
+
+test("legacy attachment migration enforces its byte limit while streaming", async () => {
+  let uploads = 0;
+  const api = { async uploadEncryptedFile() { uploads++; return { ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174099" } }; } };
+  await assert.rejects(
+    migrateLegacyEncryptedFile({
+      api,
+      conversationId: "123e4567-e89b-42d3-a456-426614174001",
+      legacyFile: { url: "https://ntfy.sh/file/too-large", iv: "AAAAAAAAAAAAAAAA" },
+      maxBytes: 3,
+      fetchImpl: async () => new Response(new Uint8Array([1, 2, 3, 4]))
+    }),
+    /превышает допустимый размер/
+  );
+  assert.equal(uploads, 0);
+});
