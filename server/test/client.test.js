@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
+import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, deriveLegacyRoomKey, legacyRoomTopicForCode, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
 import { migrateLegacyEncryptedFile } from "../../client/legacy-file-migration.js";
 
 function jsonResponse(payload, status = 200) {
@@ -453,4 +453,23 @@ test("legacy file mapping methods hash URLs and use membership-scoped endpoints"
   assert.equal(resolved.ok, true);
   for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer mapping-access");
   await assert.rejects(api.linkLegacyFile("file-1", "https://attacker.example/file"), /только прямые ссылки/);
+});
+
+
+test("legacy group room code reproduces the original topic and PBKDF2 AES-GCM key", async () => {
+  const code = "AbCdEf123456";
+  const topic = await legacyRoomTopicForCode(code);
+  assert.match(topic, /^nebula_room_v31_[a-f0-9]{24}$/);
+  assert.equal(await legacyRoomTopicForCode("  abcdef123456  "), topic);
+  await assert.rejects(legacyRoomTopicForCode("short"), /от 6 до 180/);
+  const oldKey = await deriveLegacyRoomKey(code);
+  const importedKey = await deriveLegacyRoomKey("  abcdef123456  ");
+  const envelope = await encryptEnvelope(oldKey, {
+    op: "m", kind: "text", text: "Старое сообщение группы"
+  });
+  assert.deepEqual(await decryptEnvelope(importedKey, envelope), {
+    op: "m", kind: "text", text: "Старое сообщение группы"
+  });
+  const unrelatedKey = await deriveLegacyRoomKey("different-room-code");
+  await assert.rejects(decryptEnvelope(unrelatedKey, envelope));
 });
