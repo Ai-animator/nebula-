@@ -19,6 +19,11 @@ const verifySchema = z.object({ token: z.string().min(30).max(200) }).strict();
 
 const refreshDays = Math.min(90, Math.max(1, Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30)));
 const cookieName = "nebula_refresh";
+const cookieOrigins = (process.env.CORS_ORIGINS || "").split(",").map(value => value.trim()).filter(Boolean);
+function cookieOriginAllowed(request) {
+  const origin = request.headers.origin;
+  return !origin || cookieOrigins.includes(origin);
+}
 
 function setRefreshCookie(reply, token) {
   reply.setCookie(cookieName, token, {
@@ -168,6 +173,7 @@ export async function authRoutes(app) {
   });
 
   app.post("/refresh", async (request, reply) => {
+    if (!cookieOriginAllowed(request)) return reply.code(403).send({ error: "Недопустимый источник запроса" });
     const oldToken = request.cookies[cookieName];
     if (!oldToken) return reply.code(401).send({ error: "Сессия истекла" });
     const newToken = newOpaqueToken();
@@ -189,6 +195,7 @@ export async function authRoutes(app) {
   });
 
   app.post("/logout", async (request, reply) => {
+    if (!cookieOriginAllowed(request)) return reply.code(403).send({ error: "Недопустимый источник запроса" });
     const token = request.cookies[cookieName];
     if (token) {
       await pool.query(
