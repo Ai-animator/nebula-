@@ -146,6 +146,31 @@ export async function conversationRoutes(app) {
     return reply.send(result);
   });
 
+  app.get("/conversations/:conversationId/members", { preHandler: app.authenticate }, async (request, reply) => {
+    const params = paramsSchema.safeParse(request.params);
+    if (!params.success) return reply.code(400).send({ error: "Некорректный чат" });
+    const member = await requireActiveMember(params.data.conversationId, request.auth.publicId);
+    if (!member) return reply.code(404).send({ error: "Чат не найден" });
+    const result = await pool.query(
+      `SELECT m.public_id, m.role, m.joined_at,
+              COALESCE(p.profile->>'name','Участник') AS display_name
+         FROM conversation_members m
+         JOIN profiles p ON p.public_id=m.public_id
+        WHERE m.conversation_id=$1 AND m.left_at IS NULL
+        ORDER BY CASE m.role WHEN 'owner' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.joined_at ASC
+        LIMIT 500`,
+      [params.data.conversationId]
+    );
+    return {
+      members: result.rows.map(row => ({
+        publicId: row.public_id,
+        displayName: row.display_name,
+        role: row.role,
+        joinedAt: epoch(row.joined_at)
+      }))
+    };
+  });
+
   app.get("/conversations/:conversationId/messages", { preHandler: app.authenticate }, async (request, reply) => {
     const params = paramsSchema.safeParse(request.params);
     if (!params.success) return reply.code(400).send({ error: "Некорректный чат" });
