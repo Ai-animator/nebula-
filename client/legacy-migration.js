@@ -172,3 +172,37 @@ export async function migrateLegacyAccountData({
   }
   return summary;
 }
+
+
+export const LEGACY_NOVA_WORKER_URL =
+  "https://red-recipe-27e1nebula-nova-stars.vannlegok.workers.dev";
+
+export async function migrateLegacyNova({
+  api, firebaseUser, workerUrl = LEGACY_NOVA_WORKER_URL,
+  fetchImpl = globalThis.fetch
+} = {}) {
+  if (!api?.authenticated || typeof api.importLegacyNovaSnapshot !== "function" ||
+      !firebaseUser?.getIdToken || typeof fetchImpl !== "function") {
+    throw new TypeError("Нужны активная сессия NEBULA, Firebase-пользователь и клиент загрузки");
+  }
+  let endpoint;
+  try { endpoint = new URL(workerUrl); } catch { throw new TypeError("Некорректный адрес старого NOVA Worker"); }
+  if (endpoint.protocol !== "https:" || endpoint.username || endpoint.password ||
+      endpoint.search || endpoint.hash) {
+    throw new TypeError("Экспорт NOVA разрешён только с HTTPS Worker");
+  }
+  const idToken = await firebaseUser.getIdToken(true);
+  const response = await fetchImpl(endpoint.origin + "/migration/export", {
+    method: "GET",
+    headers: { Authorization: "Bearer " + idToken, Accept: "application/json" },
+    credentials: "omit",
+    redirect: "error",
+    referrerPolicy: "no-referrer"
+  });
+  let exported = null;
+  try { exported = await response.json(); } catch {}
+  if (!response.ok || !exported?.payload || !exported?.signature) {
+    throw new Error(exported?.error || "Старый NOVA Worker не выдал подписанный экспорт");
+  }
+  return api.importLegacyNovaSnapshot(exported.payload, exported.signature);
+}
