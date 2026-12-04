@@ -14,6 +14,7 @@ import { novaRoutes } from "./routes/nova.js";
 import { legacyConversationRoutes } from "./routes/legacy-conversations.js";
 import { legacyRoomRoutes } from "./routes/legacy-rooms.js";
 import { fileRoutes } from "./routes/files.js";
+import { legacyNovaRoutes } from "./routes/legacy-nova.js";
 import { canSendEmail } from "./mailer.js";
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -73,6 +74,7 @@ await app.register(novaRoutes, { prefix: "/v1" });
 await app.register(legacyConversationRoutes, { prefix: "/v1" });
 await app.register(legacyRoomRoutes, { prefix: "/v1" });
 await app.register(fileRoutes, { prefix: "/v1" });
+await app.register(legacyNovaRoutes, { prefix: "/v1" });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, "Request failed");
