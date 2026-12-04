@@ -182,7 +182,7 @@ export async function legacyConversationRoutes(app) {
   // PBKDF2 room-key format is different from the new AES-GCM envelope format.
   const roomImportSchema = z.object({
     idToken: z.string().min(100).max(8192),
-    roomId: z.string().trim().min(1).max(180).regex(/^[A-Za-z0-9_-]+$/)
+    legacyRoomId: z.string().trim().min(1).max(180).regex(/^[A-Za-z0-9_-]+$/)
   }).strict();
 
   app.post("/migration/import-room", {
@@ -202,8 +202,8 @@ export async function legacyConversationRoutes(app) {
     let roomDocument, memberDocuments;
     try {
       [roomDocument, memberDocuments] = await Promise.all([
-        fetchFirestoreDocument(parsed.data.idToken, ["rooms", parsed.data.roomId]),
-        listFirestoreCollection(parsed.data.idToken, ["rooms", parsed.data.roomId, "members"], 500)
+        fetchFirestoreDocument(parsed.data.idToken, ["rooms", parsed.data.legacyRoomId]),
+        listFirestoreCollection(parsed.data.idToken, ["rooms", parsed.data.legacyRoomId, "members"], 500)
       ]);
     } catch (error) {
       return reply.code(error.statusCode || 503).send({ error: error.message || "Не удалось прочитать старое сообщество" });
@@ -274,7 +274,7 @@ export async function legacyConversationRoutes(app) {
         // exact topic ID used by the old client, not a user-supplied chat ID.
         const existing = await client.query(
           "SELECT conversation_id,kind FROM legacy_conversation_mappings WHERE provider='firebase' AND legacy_topic_id=$1 FOR UPDATE",
-          [parsed.data.roomId]
+          [parsed.data.legacyRoomId]
         );
         let conversationId;
         if (existing.rowCount) {
@@ -292,7 +292,7 @@ export async function legacyConversationRoutes(app) {
           await client.query(
             `INSERT INTO legacy_conversation_mappings(provider,legacy_topic_id,conversation_id,kind,imported_by)
              VALUES('firebase',$1,$2,$3,$4)`,
-            [parsed.data.roomId, conversationId, isChannel ? "channel" : "group", request.auth.publicId]
+            [parsed.data.legacyRoomId, conversationId, isChannel ? "channel" : "group", request.auth.publicId]
           );
         }
 
@@ -310,7 +310,7 @@ export async function legacyConversationRoutes(app) {
           `UPDATE legacy_conversation_mappings
               SET last_imported_at=now()
             WHERE provider='firebase' AND legacy_topic_id=$1`,
-          [parsed.data.roomId]
+          [parsed.data.legacyRoomId]
         );
         return { conversationId, importedMembers };
       });
