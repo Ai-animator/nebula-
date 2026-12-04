@@ -287,3 +287,54 @@ test("legacy community import uses a fresh Firebase token and the room ID", asyn
   assert.deepEqual(call, { idToken: "fresh-firebase-token", legacyRoomId: "nebula_room_v31_example" });
   assert.equal(result.importedMemberCount, 2);
 });
+
+test("encrypted file upload uses a signed object URL then finalizes through the authenticated API", async () => {
+  const calls = [];
+  const encrypted = new Blob([new Uint8Array([1, 2, 3, 4])], { type: "application/octet-stream" });
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options = {}) => {
+      calls.push({ url, options });
+      if (url.endsWith("/v1/files/upload-url")) {
+        return jsonResponse({
+          fileId: "123e4567-e89b-42d3-a456-426614174000",
+          uploadUrl: "https://storage.example.test/signed-put",
+          headers: { "Content-Type": "application/octet-stream" }
+        }, 201);
+      }
+      if (url === "https://storage.example.test/signed-put") return new Response(null, { status: 200 });
+      if (url.endsWith("/complete")) return jsonResponse({ ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174000", size: 4 } });
+      throw new Error("Unexpected request " + url);
+    }
+  });
+  api.setAccessToken("access-token");
+  const result = await api.uploadEncryptedFile(
+    "123e4567-e89b-42d3-a456-426614174001", encrypted, "photo.enc", "image/jpeg"
+  );
+  assert.equal(result.ok, true);
+  assert.equal(calls.length, 3);
+  assert.equal(calls[0].options.headers.Authorization, "Bearer access-token");
+  assert.equal(calls[0].options.method, "POST");
+  assert.equal(calls[1].options.method, "PUT");
+  assert.equal(calls[1].options.body, encrypted);
+  assert.equal(calls[1].options.headers.Authorization, undefined);
+  assert.equal(calls[2].options.method, "POST");
+});
+
+test("legacy room migration helper forces a fresh Firebase token", async () => {
+  let captured;
+  const api = {
+    authenticated: true,
+    async importLegacyRoom(idToken, legacyRoomId) {
+      captured = { idToken, legacyRoomId };
+      return { ok: true, importedMembers: 3 };
+    }
+  };
+  const firebaseUser = { async getIdToken(forceRefresh) {
+    assert.equal(forceRefresh, true);
+    return "fresh-firebase-token";
+  } };
+  const result = await importLegacyOnlineRoom(api, firebaseUser, "legacy-room-123");
+  assert.deepEqual(captured, { idToken: "fresh-firebase-token", legacyRoomId: "legacy-room-123" });
+  assert.equal(result.importedMembers, 3);
+});
