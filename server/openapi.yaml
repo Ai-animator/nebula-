@@ -139,6 +139,36 @@ paths:
         "400": { description: Invalid fields }
         "401": { description: Authentication required }
         "404": { description: Profile not found }
+  /v1/migration/link-firebase:
+    post:
+      tags: [Profile]
+      summary: Link the signed-in Firebase UID to the authenticated NEBULA API account
+      description: Requires a Firebase ID token with valid Google signature, exact project audience/issuer, and auth_time no older than ten minutes. Does not import chats or account data.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [idToken]
+              properties:
+                idToken: { type: string, minLength: 100, maxLength: 8192 }
+      responses:
+        "201": { description: Firebase identity linked }
+        "200": { description: Identity was already linked to this account }
+        "400": { description: Invalid request }
+        "401": { description: Firebase token invalid or requires recent sign-in }
+        "409": { description: Firebase identity or NEBULA account is already linked elsewhere }
+        "503": { description: Firebase linking is not configured on this server }
+  /v1/migration/legacy-identities:
+    get:
+      tags: [Profile]
+      summary: List legacy identities linked to the authenticated NEBULA account
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Linked legacy identities }
   /v1/users/{publicId}:
     get:
       tags: [Profile]
