@@ -26,8 +26,13 @@ export async function userRoutes(app) {
       `SELECT u.public_id,
               jsonb_strip_nulls(jsonb_build_object(
                 'name', p.profile->'name',
+                'username', p.profile->'username',
                 'bio', p.profile->'bio',
+                'profileStatus', p.profile->'profileStatus',
+                'location', p.profile->'location',
+                'website', p.profile->'website',
                 'avatar', p.profile->'avatar',
+                'cover', p.profile->'cover',
                 'color', p.profile->'color'
               )) AS profile,
               k.public_jwk, k.fingerprint, k.key_version
