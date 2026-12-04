@@ -121,12 +121,22 @@ service cloud.firestore {
             (request.resource.data.role == 'member' && roomExists(roomId))
           );
 
-        allow update: if roomOwner(roomId)
+        allow update: if (
+          roomOwner(roomId)
           && uid != request.auth.uid
           && resource.data.role != 'owner'
           && request.resource.data.uid == resource.data.uid
           && request.resource.data.role in ['admin', 'member']
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']);
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role'])
+        ) || (
+          signedIn()
+          && uid == request.auth.uid
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role == resource.data.role
+          && request.resource.data.name is string
+          && request.resource.data.name.size() <= 40
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name'])
+        );
 
         allow delete: if roomOwner(roomId)
           || (signedIn() && uid == request.auth.uid && resource.data.role != 'owner');
