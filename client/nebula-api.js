@@ -148,6 +148,18 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
       request("/v1/conversations/" + encodeURIComponent(conversationId) + "/messages", {
         method: "POST", body: JSON.stringify({ clientMessageId, envelope })
       }),
+    renameConversation: (conversationId, title) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId), { method: "PATCH", body: JSON.stringify({ title }) }),
+    rotateInvite: conversationId =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/invite/rotate", { method: "POST" }),
+    setMemberRole: (conversationId, publicId, role) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/members/" + encodeURIComponent(publicId), { method: "PATCH", body: JSON.stringify({ role }) }),
+    removeMember: (conversationId, publicId) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/members/" + encodeURIComponent(publicId), { method: "DELETE" }),
+    transferOwnership: (conversationId, newOwnerPublicId) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/transfer-owner", { method: "POST", body: JSON.stringify({ newOwnerPublicId }) }),
+    deleteConversation: conversationId =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId), { method: "DELETE" }),
     leaveConversation: conversationId =>
       request("/v1/conversations/" + encodeURIComponent(conversationId) + "/leave", { method: "POST" })
   });
