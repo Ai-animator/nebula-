@@ -1,6 +1,15 @@
 name: Deploy NEBULA rooms
 
 on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'functions/**'
+      - 'firebase.json'
+      - 'firestore.rules'
+      - '.github/workflows/deploy-nebula-rooms.yml'
   workflow_dispatch:
 
 permissions:
