@@ -215,7 +215,11 @@ export async function authenticate(request, reply) {
   try {
     const claims = await readAccessToken(match[1]);
     const session = await pool.query(
-      "SELECT 1 FROM auth_sessions WHERE session_id=$1 AND public_id=$2 AND revoked_at IS NULL AND expires_at > now()",
+      `SELECT 1 FROM auth_sessions s
+         JOIN app_users u ON u.public_id=s.public_id
+        WHERE s.session_id=$1 AND s.public_id=$2
+          AND s.revoked_at IS NULL AND s.expires_at > now()
+          AND u.disabled_at IS NULL`,
       [claims.sessionId, claims.publicId]
     );
     if (!session.rowCount) return reply.code(401).send({ error: "Сессия истекла" });
