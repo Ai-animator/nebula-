@@ -123,7 +123,6 @@ export async function migrateLegacyAccountData({
     let key;
     try {
       if (chat.type === "dm" && typeof chat.peerId === "string" && chat.peerId) {
-        imported = await importLegacyDirectMessages(api, firebaseUser, chat.peerId);
         if (typeof resolveLegacyDirectKey === "function") {
           key = await resolveLegacyDirectKey(chat, legacyUser);
         } else {
@@ -137,6 +136,7 @@ export async function migrateLegacyAccountData({
           );
           key = await deriveDirectMessageKey(privateKey, peer.pub);
         }
+        imported = await importLegacyDirectMessages(api, firebaseUser, chat.peerId);
       } else if (chat.type === "room" && chat.onlineRoom === true &&
                  typeof chat.id === "string" && typeof chat.code === "string") {
         imported = await importLegacyOnlineRoom(api, firebaseUser, chat.id, chat.code);
