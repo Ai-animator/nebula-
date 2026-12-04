@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNebulaApi, NebulaApiError } from "../../client/nebula-api.js";
+import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope } from "../../client/nebula-api.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -66,4 +66,16 @@ test("API errors retain HTTP status and server message", async () => {
     assert.equal(error.message, "Чат не найден");
     return true;
   });
+});
+
+test("ECDH P-256 peers derive compatible AES-GCM keys and exchange encrypted envelopes", async () => {
+  const alice = await createLocalEncryptionIdentity();
+  const bob = await createLocalEncryptionIdentity();
+  assert.equal(alice.privateKey.extractable, false);
+  const aliceKey = await deriveDirectMessageKey(alice.privateKey, bob.publicKey);
+  const bobKey = await deriveDirectMessageKey(bob.privateKey, alice.publicKey);
+  const payload = { op: "m", kind: "text", text: "hello nebula" };
+  const envelope = await encryptEnvelope(aliceKey, payload);
+  assert.notEqual(envelope.ct, JSON.stringify(payload));
+  assert.deepEqual(await decryptEnvelope(bobKey, envelope), payload);
 });
