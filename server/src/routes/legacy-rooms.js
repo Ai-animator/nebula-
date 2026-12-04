@@ -11,6 +11,19 @@ const importSchema = z.object({
 const hashInvite = value => createHash("sha256").update(value).digest("hex");
 const firestoreString = value => typeof value?.stringValue === "string" ? value.stringValue : "";
 const firestoreBool = value => value?.booleanValue === true;
+const firestoreNumber = value => {
+  if (value?.integerValue !== undefined) return Number(value.integerValue);
+  if (value?.doubleValue !== undefined) return Number(value.doubleValue);
+  return NaN;
+};
+const envelopeSchema = z.object({
+  iv: z.string().regex(/^[A-Za-z0-9+/=_-]{16,64}$/),
+  ct: z.string().regex(/^[A-Za-z0-9+/=_-]{16,500000}$/)
+}).strict();
+function legacyMessageId(value) {
+  const id = String(value || "");
+  return id.length > 120 ? "legacy_" + createHash("sha256").update(id).digest("hex") : id;
+}
 
 export async function legacyRoomRoutes(app) {
   app.post("/migration/import-room", {
@@ -133,6 +146,76 @@ export async function legacyRoomRoutes(app) {
 
       if (result.status === "conflict") return reply.code(409).send({ error: "Старое сообщество уже связано с другим типом чата" });
       if (result.status === "not-member") return reply.code(403).send({ error: "Вы не состоите в уже перенесённом сообществе" });
+
+      // The room message payloads are already AES-GCM ciphertext. Copy envelopes
+      // byte-for-byte; the old PBKDF2 room code remains client-held and is never
+      // sent to this API or stored in PostgreSQL.
+      let messageDocuments;
+      try {
+        messageDocuments = await listFirestoreCollection(parsed.data.idToken, ["t", roomId, "p"], 10000);
+      } catch (error) {
+        return reply.code(error.statusCode || 503).send({ error: error.message || "Не удалось прочитать старые сообщения сообщества" });
+      }
+
+      const senderByLegacyId = new Map(
+        [...byUid.values()]
+          .filter(row => row.legacy_profile_id && members.has(row.public_id))
+          .map(row => [row.legacy_profile_id, row])
+      );
+      const candidates = [];
+      for (const document of messageDocuments) {
+        const fields = document.fields || {};
+        const firebaseUid = firestoreString(fields.uid);
+        const raw = firestoreString(fields.d);
+        if (!firebaseUid || !raw) continue;
+        let packet;
+        try { packet = JSON.parse(raw); } catch { continue; }
+        if (packet?.type !== "msg" || !packet.msg || typeof packet.msg !== "object") continue;
+        const message = packet.msg;
+        const sender = senderByLegacyId.get(String(message.fromId || ""));
+        if (!sender || sender.provider_subject !== firebaseUid) continue;
+        const envelope = envelopeSchema.safeParse(message.e);
+        if (!envelope.success) continue;
+        const timestamp = Number(message.ts || firestoreNumber(fields.ts));
+        if (!Number.isFinite(timestamp) || timestamp <= 0 || timestamp > Date.now() + 60_000) continue;
+        const clientMessageId = legacyMessageId(message.id);
+        if (!clientMessageId) continue;
+        candidates.push({ senderPublicId: sender.public_id, clientMessageId, envelope: envelope.data, timestamp });
+      }
+      candidates.sort((a, b) => a.timestamp - b.timestamp);
+
+      let importedMessages = 0;
+      let latestTimestamp = 0;
+      await inTransaction(async client => {
+        for (const message of candidates) {
+          const inserted = await client.query(
+            `INSERT INTO conversation_messages(
+               conversation_id,sender_public_id,client_message_id,envelope,created_at
+             ) VALUES($1,$2,$3,$4::jsonb,to_timestamp($5 / 1000.0))
+             ON CONFLICT(conversation_id,sender_public_id,client_message_id) DO NOTHING
+             RETURNING message_seq`,
+            [result.conversationId, message.senderPublicId, message.clientMessageId,
+              JSON.stringify(message.envelope), message.timestamp]
+          );
+          if (inserted.rowCount) {
+            importedMessages++;
+            latestTimestamp = Math.max(latestTimestamp, message.timestamp);
+          }
+        }
+        await client.query(
+          `UPDATE legacy_conversation_mappings
+              SET imported_count=imported_count+$2,last_imported_at=now()
+            WHERE provider='firebase' AND legacy_topic_id=$1`,
+          [roomId, importedMessages]
+        );
+        if (latestTimestamp) {
+          await client.query(
+            "UPDATE conversations SET updated_at=GREATEST(updated_at,to_timestamp($2 / 1000.0)) WHERE conversation_id=$1",
+            [result.conversationId, latestTimestamp]
+          );
+        }
+      });
+
       return reply.code(result.status === "created" ? 201 : 200).send({
         ok: true,
         conversationId: result.conversationId,
@@ -140,8 +223,10 @@ export async function legacyRoomRoutes(app) {
         title,
         importedMembers: result.status === "created" ? members.size : undefined,
         inviteCode: result.status === "created" ? inviteCode : undefined,
+        importedMessages,
         alreadyImported: result.status === "existing",
-        note: "Перенесены название и подтверждённые участники. Старые сообщения сообщества не перенесены: для них требуется отдельный перенос ключа шифрования комнаты."
+        encryption: { algorithm: "AES-GCM", kdf: "PBKDF2", hash: "SHA-256", iterations: 100000, salt: "nebula-room", codeRequiredOnClient: true },
+        note: "Перенесены подтверждённые участники и зашифрованные сообщения без расшифровки. Старый код комнаты остаётся только на устройствах участников и нужен для чтения истории."
       });
     } catch (error) {
       request.log.error({ err: error }, "Legacy room import failed");
