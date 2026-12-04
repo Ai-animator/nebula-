@@ -12,6 +12,7 @@ tags:
   - name: Health
   - name: Authentication
   - name: Profile
+  - name: Conversations
 paths:
   /health:
     get:
@@ -138,6 +139,132 @@ paths:
         "400": { description: Invalid fields }
         "401": { description: Authentication required }
         "404": { description: Profile not found }
+  /v1/conversations:
+    get:
+      tags: [Conversations]
+      summary: List conversations where the authenticated user is an active member
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Authorized conversations }
+        "401": { description: Authentication required }
+  /v1/conversations/dm:
+    post:
+      tags: [Conversations]
+      summary: Find or create a direct conversation with another account
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [peerPublicId]
+              properties:
+                peerPublicId: { type: string, minLength: 3, maxLength: 80 }
+      responses:
+        "200": { description: Direct conversation ID }
+        "400": { description: Invalid or self recipient }
+        "404": { description: User not found }
+  /v1/conversations/rooms:
+    post:
+      tags: [Conversations]
+      summary: Create a private group or channel and receive a one-time display of its invite code
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 80 }
+                kind: { type: string, enum: [group, channel], default: group }
+      responses:
+        "201": { description: Created conversation and invite code }
+        "400": { description: Invalid title or type }
+  /v1/conversations/join:
+    post:
+      tags: [Conversations]
+      summary: Join a group or channel using its invite code
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [inviteCode]
+              properties:
+                inviteCode: { type: string, minLength: 20, maxLength: 100 }
+      responses:
+        "200": { description: Joined conversation }
+        "404": { description: Invalid invitation }
+  /v1/conversations/{conversationId}/messages:
+    parameters:
+      - in: path
+        name: conversationId
+        required: true
+        schema: { type: string, format: uuid }
+    get:
+      tags: [Conversations]
+      summary: Read encrypted messages after a sequence cursor; active membership is required
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: after
+          schema: { type: integer, minimum: 0, default: 0 }
+        - in: query
+          name: limit
+          schema: { type: integer, minimum: 1, maximum: 200, default: 100 }
+      responses:
+        "200": { description: Encrypted message envelopes }
+        "404": { description: Conversation not found or access denied }
+    post:
+      tags: [Conversations]
+      summary: Append an encrypted message envelope; sender identity is taken from the access token
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [clientMessageId, envelope]
+              properties:
+                clientMessageId: { type: string, minLength: 1, maxLength: 120 }
+                envelope:
+                  type: object
+                  additionalProperties: false
+                  required: [iv, ct]
+                  properties:
+                    iv: { type: string }
+                    ct: { type: string }
+      responses:
+        "201": { description: Message stored }
+        "200": { description: Idempotent retry }
+        "400": { description: Invalid envelope }
+        "403": { description: Channel is read-only for this member }
+        "404": { description: Conversation not found or access denied }
+        "409": { description: Message ID reused with different content }
+  /v1/conversations/{conversationId}/leave:
+    post:
+      tags: [Conversations]
+      summary: Leave a group or channel
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Membership ended }
+        "404": { description: Active membership not found }
+        "409": { description: Owner must transfer ownership or delete the conversation }
 components:
   securitySchemes:
     bearerAuth:
