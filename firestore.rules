@@ -1,0 +1,64 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+    function roomExists(roomId) {
+      return exists(/databases/$(database)/documents/rooms/$(roomId));
+    }
+    function roomMember(roomId) {
+      return signedIn() &&
+        exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+    }
+    function roomManager(roomId) {
+      return roomMember(roomId) &&
+        get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.role in ['owner', 'admin'];
+    }
+
+    // NEBULA — профили (сохраняем существующую схему)
+    match /profiles/{id} {
+      allow read, write: if signedIn();
+    }
+
+    // NEBULA — темы и публикации.
+    // Для зарегистрированных комнат доступ дополнительно ограничен членством.
+    match /t/{topic}/p/{doc} {
+      allow read: if signedIn() && (!roomExists(topic) || roomMember(topic));
+      allow create: if signedIn() &&
+        (!roomExists(topic) ||
+          (roomMember(topic) &&
+            (!get(/databases/$(database)/documents/rooms/$(topic)).data.channel || roomManager(topic))));
+    }
+
+    // NEBULA — музыка (сохраняем существующую схему)
+    match /music/{id} {
+      allow read, write: if signedIn();
+    }
+
+    // NOVA Stars — кошельки, промокоды и ledger остаются закрытыми для клиента
+    match /novaWallets/{uid} {
+      allow read, write: if false;
+    }
+    match /novaPromos/{promoId} {
+      allow read, write: if false;
+    }
+    match /novaRedemptions/{redemptionId} {
+      allow read, write: if false;
+    }
+    match /novaLedger/{entryId} {
+      allow read, write: if false;
+    }
+
+    // Комнаты и роли меняются только через проверяемые Cloud Functions (Admin SDK)
+    match /rooms/{roomId} {
+      allow read: if roomMember(roomId);
+      allow write: if false;
+      match /members/{uid} {
+        allow read: if roomMember(roomId);
+        allow write: if false;
+      }
+    }
+  }
+}
