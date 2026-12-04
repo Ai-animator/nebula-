@@ -10,6 +10,13 @@ const giftSchema = z.object({
   image_url: z.string().max(2048).nullable().optional()
 }).passthrough();
 
+const marketListingSchema = z.object({
+  listing_id: z.string().uuid(),
+  gift_id: z.string().trim().min(1).max(80).regex(/^[A-Za-z0-9_-]+$/),
+  price: z.number().int().min(1).max(1000000000),
+  created_at: z.number().int().positive()
+}).passthrough();
+
 const snapshotSchema = z.object({
   version: z.literal(1),
   firebaseUid: z.string().min(1).max(128),
@@ -18,6 +25,7 @@ const snapshotSchema = z.object({
     promoStars: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     purchasedStars: z.number().int().min(0).max(Number.MAX_SAFE_INTEGER),
     gifts: z.array(giftSchema).max(500),
+    marketListings: z.array(marketListingSchema).max(100).optional(),
     transactions: z.array(z.record(z.string(), z.unknown())).max(50).optional(),
     receivedGifts: z.array(z.record(z.string(), z.unknown())).max(20).optional()
   }).passthrough()
@@ -96,11 +104,12 @@ export async function legacyNovaRoutes(app) {
           throw Object.assign(new Error("Для этого старого аккаунта NOVA уже переносились. Повторный импорт другого снимка запрещён."), { statusCode: 409 });
         }
 
-        const [ledger, inventory] = await Promise.all([
+        const [ledger, inventory, listings] = await Promise.all([
           client.query("SELECT COUNT(*)::int AS count FROM nova_ledger WHERE public_id=$1", [request.auth.publicId]),
-          client.query("SELECT COUNT(*)::int AS count FROM nova_gift_inventory WHERE public_id=$1 AND quantity>0", [request.auth.publicId])
+          client.query("SELECT COUNT(*)::int AS count FROM nova_gift_inventory WHERE public_id=$1 AND quantity>0", [request.auth.publicId]),
+          client.query("SELECT COUNT(*)::int AS count FROM nova_market_listings WHERE seller_public_id=$1", [request.auth.publicId])
         ]);
-        if (Number(ledger.rows[0].count) || Number(inventory.rows[0].count)) {
+        if (Number(ledger.rows[0].count) || Number(inventory.rows[0].count) || Number(listings.rows[0].count)) {
           throw Object.assign(new Error("В новой учётной записи уже есть операции NOVA. Нужна ручная сверка, чтобы не начислить звёзды повторно."), { statusCode: 409 });
         }
 
@@ -127,6 +136,7 @@ export async function legacyNovaRoutes(app) {
 
         let importedGifts = 0;
         let skippedGifts = 0;
+        let importedListings = 0;
         for (const gift of payload.wallet.gifts) {
           const giftId = gift.gift_id;
           const name = String(gift.name || giftId).trim().slice(0, 80) || giftId;
@@ -147,12 +157,33 @@ export async function legacyNovaRoutes(app) {
           else skippedGifts++;
         }
 
+        for (const listing of payload.wallet.marketListings || []) {
+          const giftId = listing.gift_id;
+          await client.query(
+            `INSERT INTO nova_gift_catalog(gift_id,name,price,icon,description,active)
+             VALUES($1,$1,1,'🎁','Перенесённый подарок из старой биржи',false)
+             ON CONFLICT(gift_id) DO NOTHING`,
+            [giftId]
+          );
+          const added = await client.query(
+            `INSERT INTO nova_market_listings(
+               listing_id,seller_public_id,gift_id,price,status,action_key,created_at
+             ) VALUES($1,$2,$3,$4,'active',$5,to_timestamp($6))
+             ON CONFLICT(listing_id) DO NOTHING
+             RETURNING listing_id`,
+            [listing.listing_id, request.auth.publicId, giftId, listing.price,
+              "legacy-listing:" + listing.listing_id, listing.created_at]
+          );
+          if (added.rowCount) importedListings++;
+        }
+
         return {
           alreadyImported: false,
           promoStars: payload.wallet.promoStars,
           purchasedStars: payload.wallet.purchasedStars,
           giftsImported: importedGifts,
           giftsSkipped: skippedGifts,
+          listingsImported: importedListings,
           archivedTransactions: payload.wallet.transactions?.length || 0,
           archivedReceivedGifts: payload.wallet.receivedGifts?.length || 0
         };
