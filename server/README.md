@@ -51,7 +51,7 @@ The Compose file contains a deliberately weak local-only database password and d
 1. Install Node.js 22+ and PostgreSQL.
 2. Create an empty local database.
 3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
-4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`, then `migrations/005_legacy_identities.sql`, then `migrations/006_profiles_contacts.sql`, then `migrations/007_nova_economy.sql`.
+4. Apply `../database/schema.draft.sql`, then `migrations/002_auth.sql`, then `migrations/003_conversations.sql`, then `migrations/004_encryption_keys.sql`, then `migrations/005_legacy_identities.sql`, then `migrations/006_profiles_contacts.sql`, then `migrations/007_nova_economy.sql`, then `migrations/008_legacy_profile_binding.sql`.
 5. Run `npm install`, then `npm run check`, then `npm run dev`.
 
 The schema is a draft and is intended for a disposable test database only. Do not connect this prototype to the live Firebase data.
