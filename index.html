@@ -2302,7 +2302,7 @@ async function openChatById(id) {
   $("screen-contacts").classList.add("hidden"); $("screen-calls").classList.add("hidden");
 
   editingId = null; $("chat-search").classList.add("hidden"); $("chat-q").value = ""; $("emoji-panel").classList.add("hidden");
-  const c = activeChat; c.unread = 0; c.loading = true; updateBadges();
+  const c = activeChat; if(c.type==="room" && c.onlineRoom){ try { await refreshRoomFromServer(c); } catch(e) { toast((e&&e.message)||"Не удалось обновить сообщество"); } } c.unread = 0; c.loading = true; updateBadges();
   replyTo = null; renderReplyBar(); discardVoice(); $("msg-input").value = c.draft || ""; syncComposer();
   updateChatHeader();
   document.querySelector(".composer").classList.toggle("hidden", !!(c.channel && c.owner && c.owner !== me.id && !(c.admins || []).includes(me.id)));
@@ -3364,9 +3364,10 @@ function roomMemberList(c) {
   return [...map.values()].map(m=>({...m,role:m.id===c.owner?"owner":((c.admins||[]).includes(m.id)?"admin":"member")}));
 }
 function roomIsManager(c){return !!c&&(c.owner===me.id||(c.admins||[]).includes(me.id));}
-function openRoomInfo(){
+async function openRoomInfo(){
   const c=activeChat;if(!c||c.type!=="room")return;
-  const members=roomMemberList(c),owner=members.find(m=>m.id===c.owner),isOwner=c.owner===me.id,manager=roomIsManager(c);
+  if(c.onlineRoom){try{await refreshRoomFromServer(c);}catch(e){toast((e&&e.message)||"Не удалось загрузить участников");}}
+  const members=roomMemberList(c),owner=members.find(m=>m.id===c.owner),isOwner=c.role==="owner"||(!c.onlineRoom&&c.owner===me.id),manager=roomIsManager(c);
   const avatar=c.avatar?'<img src="'+esc(c.avatar)+'" style="width:100%;height:100%;object-fit:cover">':(c.channel?"📢":"👥");
   const rows=members.map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+(m.id===me.id?" (вы)":"")+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Админ":"Участник")+'</small></div>'+(isOwner&&m.id!==me.id?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить админом")+'</button>':(m.role==="owner"?"👑":m.role==="admin"?"✦":""))+'</div>').join("");
   $("sheet-body").innerHTML='<div class="room-info-hero"><div class="room-info-avatar">'+avatar+'</div>'+(manager?'<button class="room-avatar-edit" onclick="document.getElementById(\'room-avatar-file\').click()">✎ Изменить фото</button>':"")+'<div class="room-info-title">'+esc(c.title||"Сообщество")+'</div><div class="room-info-sub">'+members.length+(c.channel?" подписчиков":" участников")+'</div><div class="room-info-owner">'+(owner?"Создатель · "+esc(owner.name):"Создатель сообщества")+'</div></div><div class="room-info-actions"><button onclick="shareInvite(activeChat)">🔗<span>Пригласить</span></button>'+(manager?'<button onclick="editRoomTitle()">✏️<span>Изменить</span></button>':"")+'<button onclick="roomMembersManage()">👥<span>Участники</span></button></div><div class="room-info-section-title">'+(c.channel?"ПОДПИСЧИКИ":"УЧАСТНИКИ")+' <span>'+members.length+'</span></div><div class="room-member-list">'+rows+'</div><div class="room-info-footer">'+(manager?'<button class="btn btn-ghost" onclick="roomMembersManage()">⚙️ Управление участниками</button>':"")+'<button class="btn btn-danger" onclick="leaveRoomLocal()">🚪 Покинуть</button></div><input id="room-avatar-file" type="file" accept="image/*" style="display:none" onchange="setRoomAvatar(this)">';
@@ -3377,23 +3378,25 @@ function roomMembersManage(){
   $("sheet-body").innerHTML='<div style="font-size:18px;font-weight:800;margin-bottom:12px">Участники и администраторы</div>'+roomMemberList(c).map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Администратор":"Участник")+'</small></div>'+(owner&&m.id!==me.id?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить")+'</button>':"")+'</div>').join("")+'<button class="btn btn-ghost" style="margin-top:12px" onclick="openRoomInfo()">← Назад</button>';
   $("modal-sheet").classList.remove("hidden");
 }
-function toggleRoomAdmin(id){
-  const c=activeChat;if(!c||c.owner!==me.id||id===c.owner)return toast("Только владелец может менять администраторов");
-  c.admins=c.admins||[];c.admins=c.admins.includes(id)?c.admins.filter(x=>x!==id):c.admins.concat(id);
-  persistState();openRoomInfo();toast(c.admins.includes(id)?"Администратор назначен":"Права администратора сняты");
+async function toggleRoomAdmin(id){
+  const c=activeChat;if(!c||c.role!=="owner")return toast("Только владелец может менять администраторов");
+  const target=roomMemberList(c).find(m=>m.id===id);if(!target||!target.uid)return toast("Не удалось определить участника");
+  const makeAdmin=target.role!=="admin";
+  try { await callRoomFn("setNebulaRoomAdmin",{roomId:c.id,targetUid:target.uid,makeAdmin}); await refreshRoomFromServer(c); await openRoomInfo(); toast(makeAdmin?"Администратор назначен":"Права администратора сняты"); }
+  catch(e) { toast((e&&e.message)||"Не удалось изменить роль"); }
 }
 function editRoomTitle(){
   const c=activeChat;if(!c||!roomIsManager(c))return;
   $("sheet-body").innerHTML='<div style="font-weight:800;font-size:18px;margin-bottom:12px">Название сообщества</div><input class="input" id="room-title-edit" maxlength="40" value="'+esc(c.title||"")+'"><button class="btn btn-primary" style="margin-top:12px" onclick="saveRoomTitle()">Сохранить</button>';
   $("modal-sheet").classList.remove("hidden");
 }
-function saveRoomTitle(){const c=activeChat,n=$("room-title-edit").value.trim();if(!c||!n)return toast("Введите название");c.title=n;persistState();updateChatHeader();openRoomInfo();toast("Название изменено");}
+async function saveRoomTitle(){const c=activeChat,n=$("room-title-edit").value.trim();if(!c||!n)return toast("Введите название");try{await callRoomFn("updateNebulaRoom",{roomId:c.id,title:n});await refreshRoomFromServer(c);updateChatHeader();await openRoomInfo();toast("Название изменено");}catch(e){toast((e&&e.message)||"Не удалось изменить название");}}
 function setRoomAvatar(input){
   if(!roomIsManager(activeChat))return toast("Недостаточно прав");
   const f=input.files&&input.files[0];input.value="";if(!f||!f.type.startsWith("image/"))return;if(f.size>12*1024*1024)return toast("Фото до 12 МБ");
-  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const cv=document.createElement("canvas"),cx=cv.getContext("2d");cv.width=cv.height=420;const z=Math.max(420/im.width,420/im.height),w=im.width*z,h=im.height*z;cx.drawImage(im,(420-w)/2,(420-h)/2,w,h);activeChat.avatar=cv.toDataURL("image/jpeg",.78);persistState();updateChatHeader();openRoomInfo();toast("Аватар обновлён");};im.src=rd.result;};rd.readAsDataURL(f);
+  const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=async()=>{const cv=document.createElement("canvas"),cx=cv.getContext("2d");cv.width=cv.height=256;const z=Math.max(256/im.width,256/im.height),w=im.width*z,h=im.height*z;cx.drawImage(im,(256-w)/2,(256-h)/2,w,h);const avatar=cv.toDataURL("image/jpeg",.55);try{await callRoomFn("updateNebulaRoom",{roomId:activeChat.id,avatar});await refreshRoomFromServer(activeChat);updateChatHeader();await openRoomInfo();toast("Аватар обновлён");}catch(e){toast((e&&e.message)||"Не удалось сохранить аватар");}};im.src=rd.result;};rd.readAsDataURL(f);
 }
-function leaveRoomLocal(){const c=activeChat;if(!c)return;confirmDlg("Покинуть сообщество?","Чат будет удалён из списка на этом устройстве.","Покинуть",()=>{delete chats[c.id];persistState();$("modal-sheet").classList.add("hidden");activeChat=null;switchTab("home");});}
+function leaveRoomLocal(){const c=activeChat;if(!c)return;confirmDlg("Покинуть сообщество?","Вы будете удалены из общего списка участников.","Покинуть",async()=>{try{if(c.onlineRoom)await callRoomFn("leaveNebulaRoom",{roomId:c.id});delete chats[c.id];persistState();$("modal-sheet").classList.add("hidden");activeChat=null;switchTab("home");}catch(e){toast((e&&e.message)||"Не удалось покинуть сообщество");}});}
 function roomItems(c){if(c.type!=="room")return [];return [["👥 Участники",openRoomInfo],["🔗 Пригласить в "+(c.channel?"канал":"группу"),()=>shareInvite(c)],["🚪 Выйти из комнаты",leaveRoomLocal]];}
 
 function confirmDlg(title, text, okLbl, fn, danger = true) {
