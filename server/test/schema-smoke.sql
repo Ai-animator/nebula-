@@ -63,6 +63,9 @@ SELECT '123e4567-e89b-42d3-a456-426614174099'::uuid,conversation_id,'nb_test_a',
 INSERT INTO conversation_legacy_files(conversation_id,legacy_url_hash,file_id,created_by)
 SELECT conversation_id,repeat('a',64),'123e4567-e89b-42d3-a456-426614174099'::uuid,'nb_test_a'
   FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
+INSERT INTO conversation_legacy_files(conversation_id,legacy_url_hash,file_id,created_by)
+SELECT conversation_id,repeat('a',64),'123e4567-e89b-42d3-a456-426614174099'::uuid,'nb_test_a'
+  FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b';
 
 INSERT INTO legacy_conversation_mappings(provider,legacy_topic_id,conversation_id,kind,imported_by,imported_count)
 SELECT 'firebase','nebula_dm_smoke',conversation_id,'dm','nb_test_a',1
@@ -98,6 +101,11 @@ BEGIN
   SELECT COUNT(*) INTO gift_count FROM conversation_files
    WHERE owner_public_id='nb_test_a' AND status='ready' AND encrypted_size=4;
   IF gift_count <> 1 THEN RAISE EXCEPTION 'Encrypted file metadata query failed'; END IF;
+
+  SELECT COUNT(*) INTO gift_count FROM conversation_legacy_files
+   WHERE conversation_id=(SELECT conversation_id FROM conversations WHERE dm_pair_key='nb_test_a:nb_test_b')
+     AND legacy_url_hash=repeat('a',64);
+  IF gift_count <> 1 THEN RAISE EXCEPTION 'Legacy file mapping query failed'; END IF;
 
   SELECT COUNT(*) INTO legacy_file_count FROM conversation_legacy_files
    WHERE legacy_url_hash=repeat('a',64) AND file_id='123e4567-e89b-42d3-a456-426614174099'::uuid;
