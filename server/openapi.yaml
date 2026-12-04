@@ -428,9 +428,10 @@ paths:
             schema:
               type: object
               additionalProperties: false
-              required: [idToken]
+              required: [idToken, legacyProfileId]
               properties:
                 idToken: { type: string, minLength: 100, maxLength: 8192 }
+                legacyProfileId: { type: string, minLength: 1, maxLength: 254 }
       responses:
         "201": { description: Firebase identity linked }
         "200": { description: Identity was already linked to this account }
