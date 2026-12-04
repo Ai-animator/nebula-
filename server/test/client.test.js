@@ -99,3 +99,20 @@ test("public ECDH key registration uses the authenticated API endpoint", async (
   assert.equal(captured.options.headers.Authorization, "Bearer access-token");
   assert.deepEqual(JSON.parse(captured.options.body), { publicKey });
 });
+
+test("legacy Firebase linking sends the ID token only in an authenticated POST body", async () => {
+  let captured;
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options) => {
+      captured = { url, options };
+      return jsonResponse({ ok: true, provider: "firebase", firebaseUid: "legacy-uid" }, 201);
+    }
+  });
+  api.setAccessToken("new-api-access-token");
+  await api.linkFirebaseIdentity("firebase-id-token");
+  assert.equal(captured.url, "https://api.example.test/v1/migration/link-firebase");
+  assert.equal(captured.options.method, "POST");
+  assert.equal(captured.options.headers.Authorization, "Bearer new-api-access-token");
+  assert.deepEqual(JSON.parse(captured.options.body), { idToken: "firebase-id-token" });
+});
