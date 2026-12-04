@@ -1,4 +1,4 @@
-import { migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom, deriveLegacyRoomKey, decryptEnvelope as decryptApiEnvelope } from "./nebula-api.js";
+import { migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom, deriveLegacyRoomKey, deriveDirectMessageKey, decryptEnvelope as decryptApiEnvelope } from "./nebula-api.js";
 import { migrateLegacyEncryptedFile, resolveLegacyEncryptedFile } from "./legacy-file-migration.js";
 
 const MAX_MESSAGES = 10000;
@@ -96,36 +96,47 @@ export async function decryptLegacyAttachment({ key, legacyFile, encryptedBlob }
 
 
 export async function migrateLegacyAccountData({
-  api, firebaseUser, legacyUser, chats, resolveLegacyDirectKey, onProgress
+  api, firebaseUser, legacyUser, chats, legacyDirectory,
+  resolveLegacyDirectKey, includeNova = true, novaWorkerUrl, fetchImpl = globalThis.fetch, onProgress
 } = {}) {
-  if (!api?.authenticated || !firebaseUser?.getIdToken || !legacyUser ||
-      !Array.isArray(chats)) {
+  const chatList = Array.isArray(chats) ? chats : chats && typeof chats === "object" ? Object.values(chats) : null;
+  if (!api?.authenticated || !firebaseUser?.getIdToken || !legacyUser || !chatList) {
     throw new TypeError("Нужны активная сессия, старый профиль и список старых переписок");
   }
   const accountResult = await migrateLegacyAccount(api, firebaseUser, legacyUser);
   const summary = {
     account: accountResult,
-    chatsScanned: chats.length,
+    chatsScanned: chatList.length,
     chatsImported: 0,
     messagesImported: 0,
     attachmentsMigrated: 0,
     attachmentsAlreadyPresent: 0,
     attachmentsSkippedVanish: 0,
+    conversations: [],
+    novaImport: null,
     failures: []
   };
 
-  for (const chat of chats) {
+  for (const chat of chatList) {
     if (!chat || typeof chat !== "object") continue;
     let imported;
     let key;
     try {
       if (chat.type === "dm" && typeof chat.peerId === "string" && chat.peerId) {
-        if (typeof resolveLegacyDirectKey !== "function") {
-          summary.failures.push({ chatId: chat.id || null, reason: "missing-direct-key-resolver" });
-          continue;
-        }
         imported = await importLegacyDirectMessages(api, firebaseUser, chat.peerId);
-        key = await resolveLegacyDirectKey(chat, legacyUser);
+        if (typeof resolveLegacyDirectKey === "function") {
+          key = await resolveLegacyDirectKey(chat, legacyUser);
+        } else {
+          const peer = legacyDirectory?.[chat.peerId];
+          if (!legacyUser.priv || !peer?.pub) {
+            summary.failures.push({ chatId: chat.id || null, reason: "missing-direct-encryption-key" });
+            continue;
+          }
+          const privateKey = await crypto.subtle.importKey(
+            "jwk", legacyUser.priv, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]
+          );
+          key = await deriveDirectMessageKey(privateKey, peer.pub);
+        }
       } else if (chat.type === "room" && chat.onlineRoom === true &&
                  typeof chat.id === "string" && typeof chat.code === "string") {
         imported = await importLegacyOnlineRoom(api, firebaseUser, chat.id, chat.code);
@@ -137,6 +148,11 @@ export async function migrateLegacyAccountData({
       if (!imported?.conversationId) throw new Error("Сервер не вернул ID перенесённой переписки");
       summary.chatsImported++;
       summary.messagesImported += Number(imported.importedCount ?? imported.importedMessages ?? 0);
+      summary.conversations.push({
+        legacyChatId: chat.id,
+        conversationId: imported.conversationId,
+        kind: chat.type
+      });
 
       const attachments = await migrateLegacyConversationAttachments({
         api,
