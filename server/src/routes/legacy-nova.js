@@ -31,6 +31,21 @@ const importSchema = z.object({
 const fail = (statusCode, error) => ({ status: statusCode, error });
 
 export async function legacyNovaRoutes(app) {
+  app.get("/migration/legacy-nova", { preHandler: app.authenticate }, async (request, reply) => {
+    const result = await pool.query(
+      `SELECT wallet_snapshot,exported_at,imported_at
+         FROM legacy_nova_imports
+        WHERE public_id=$1`,
+      [request.auth.publicId]
+    );
+    if (!result.rowCount) return reply.code(404).send({ error: "Архив старого кошелька NOVA не найден" });
+    return {
+      wallet: result.rows[0].wallet_snapshot,
+      exportedAt: new Date(result.rows[0].exported_at).getTime(),
+      importedAt: new Date(result.rows[0].imported_at).getTime()
+    };
+  });
+
   app.post("/migration/import-nova", {
     preHandler: app.authenticate,
     config: { rateLimit: { max: 3, timeWindow: "15 minutes" } }
