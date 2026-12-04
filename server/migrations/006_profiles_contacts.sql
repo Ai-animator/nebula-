@@ -20,3 +20,13 @@ CREATE TABLE IF NOT EXISTS user_contacts (
   CHECK(label IS NULL OR length(label) <= 40)
 );
 CREATE INDEX IF NOT EXISTS user_contacts_contact_idx ON user_contacts(contact_public_id);
+
+-- Seed handles already present in imported profile JSON. If historical duplicates exist,
+-- keep one deterministic owner and let later imports resolve collisions explicitly.
+INSERT INTO profile_handles(handle,public_id)
+SELECT DISTINCT ON (lower(profile->>'username'))
+       lower(profile->>'username'), public_id
+  FROM profiles
+ WHERE profile->>'username' ~* '^[a-z0-9_]{3,32}$'
+ ORDER BY lower(profile->>'username'), updated_at DESC, public_id
+ON CONFLICT DO NOTHING;
