@@ -121,6 +121,7 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     me: () => request("/v1/me"),
     updateProfile: profile => request("/v1/me/profile", { method: "PATCH", body: JSON.stringify(profile) }),
     getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
+    registerEncryptionKey: publicKey => request("/v1/me/encryption-key", { method: "PUT", body: JSON.stringify({ publicKey }) }),
     async createDm(peerPublicId) {
       return request("/v1/conversations/dm", { method: "POST", body: JSON.stringify({ peerPublicId }) });
     },
@@ -153,14 +154,17 @@ export async function createLocalEncryptionIdentity() {
 
 export async function ensureEncryptionIdentity(api, publicId) {
   let saved = await keyStore("readonly", store => store.get(KEY_RECORD));
+  const serverUser = await api.getUser(publicId);
   if (saved) {
-    const serverUser = await api.getUser(publicId);
     if (!serverUser.encryption) {
       await api.registerEncryptionKey(saved.publicKey);
     } else if (serverUser.encryption.fingerprint !== saved.fingerprint) {
       throw new Error("Отпечаток ключа на сервере не совпадает с ключом этого устройства. Не продолжаем, чтобы не потерять доступ к зашифрованным чатам.");
     }
     return saved;
+  }
+  if (serverUser.encryption) {
+    throw new Error("У аккаунта уже есть ключ шифрования, но на этом устройстве нет приватного ключа. Нужен вход с устройства, где ключ был создан; новый ключ автоматически не подменяем.");
   }
 
   const identity = await createLocalEncryptionIdentity();
@@ -173,6 +177,33 @@ export async function ensureEncryptionIdentity(api, publicId) {
     await keyStore("readwrite", store => store.delete(KEY_RECORD));
     throw error;
   }
+}
+
+// Retain the ECDH identity already used by the Firebase client during staged account migration.
+export async function adoptLegacyEncryptionIdentity(api, publicId, publicJwk, privateJwk) {
+  if (!publicJwk || publicJwk.kty !== "EC" || publicJwk.crv !== "P-256" ||
+      !publicJwk.x || !publicJwk.y || !privateJwk?.d) {
+    throw new TypeError("Старый ключ NEBULA не является парой ECDH P-256");
+  }
+  const fingerprint = await sha256Hex(`ECDH-P256:${publicJwk.x}:${publicJwk.y}`);
+  const existing = await keyStore("readonly", store => store.get(KEY_RECORD));
+  if (existing && existing.fingerprint !== fingerprint) {
+    throw new Error("На этом устройстве уже сохранён другой ключ NEBULA. Не заменяем его автоматически.");
+  }
+
+  const serverUser = await api.getUser(publicId);
+  if (serverUser.encryption && serverUser.encryption.fingerprint !== fingerprint) {
+    throw new Error("Ключ на сервере отличается от старого ключа Firebase. Миграцию останавливаем, чтобы не потерять доступ к перепискам.");
+  }
+  if (!serverUser.encryption) await api.registerEncryptionKey(publicJwk);
+  if (existing) return existing;
+
+  const privateKey = await crypto.subtle.importKey(
+    "jwk", privateJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]
+  );
+  const identity = { privateKey, publicKey: publicJwk, fingerprint };
+  await keyStore("readwrite", store => store.put(identity, KEY_RECORD));
+  return identity;
 }
 
 export async function deriveDirectMessageKey(privateKey, peerPublicJwk) {
