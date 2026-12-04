@@ -114,11 +114,11 @@ test("legacy Firebase linking sends the ID token only in an authenticated POST b
     }
   });
   api.setAccessToken("new-api-access-token");
-  await api.linkFirebaseIdentity("firebase-id-token");
+  await api.linkFirebaseIdentity("firebase-id-token", "+79990000000");
   assert.equal(captured.url, "https://api.example.test/v1/migration/link-firebase");
   assert.equal(captured.options.method, "POST");
   assert.equal(captured.options.headers.Authorization, "Bearer new-api-access-token");
-  assert.deepEqual(JSON.parse(captured.options.body), { idToken: "firebase-id-token" });
+  assert.deepEqual(JSON.parse(captured.options.body), { idToken: "firebase-id-token", legacyProfileId: "+79990000000" });
 });
 
 test("profile import and contacts use authenticated API endpoints", async () => {
@@ -156,13 +156,13 @@ test("legacy account migration imports only allowlisted public profile fields", 
   const calls = [];
   const api = {
     authenticated: true,
-    async linkFirebaseIdentity(token) { calls.push(["link", token]); return { ok: true }; },
+    async linkFirebaseIdentity(token, profileId) { calls.push(["link", token, profileId]); return { ok: true }; },
     async importLegacyProfile(profile) { calls.push(["profile", profile]); return { ok: true }; },
     async me() { return { id: "nb_new_123" }; }
   };
   const firebaseUser = { async getIdToken(forceRefresh) { assert.equal(forceRefresh, true); return "fresh-firebase-token"; } };
   const legacyUser = {
-    name: "Old name", username: "old_name", bio: "Hello",
+    id: "+79990000000", name: "Old name", username: "old_name", bio: "Hello",
     phone: "+79990000000", email: "private@example.test",
     priv: { d: "must-not-be-sent" }
   };
@@ -170,7 +170,7 @@ test("legacy account migration imports only allowlisted public profile fields", 
   assert.equal(result.account.id, "nb_new_123");
   assert.equal(result.encryptionMigrated, false);
   assert.deepEqual(calls, [
-    ["link", "fresh-firebase-token"],
+    ["link", "fresh-firebase-token", "+79990000000"],
     ["profile", { name: "Old name", username: "old_name", bio: "Hello" }]
   ]);
 });
