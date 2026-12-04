@@ -3363,7 +3363,7 @@ function roomMemberList(c) {
   if(c.owner&&!map.has(c.owner))map.set(c.owner,{id:c.owner,name:(directory[c.owner]&&directory[c.owner].name)||"Владелец"});
   return [...map.values()].map(m=>({...m,role:m.id===c.owner?"owner":((c.admins||[]).includes(m.id)?"admin":"member")}));
 }
-function roomIsManager(c){return !!c&&(c.owner===me.id||(c.admins||[]).includes(me.id));}
+function roomIsManager(c){return !!c&&(c.onlineRoom?(c.role==="owner"||c.role==="admin"):(c.owner===me.id||(c.admins||[]).includes(me.id)));}
 async function openRoomInfo(){
   const c=activeChat;if(!c||c.type!=="room")return;
   if(c.onlineRoom){try{await refreshRoomFromServer(c);}catch(e){toast((e&&e.message)||"Не удалось загрузить участников");}}
@@ -3374,7 +3374,7 @@ async function openRoomInfo(){
   $("modal-sheet").classList.remove("hidden");
 }
 function roomMembersManage(){
-  const c=activeChat;if(!c)return;const owner=c.owner===me.id;
+  const c=activeChat;if(!c)return;const owner=c.onlineRoom?c.role==="owner":c.owner===me.id;
   $("sheet-body").innerHTML='<div style="font-size:18px;font-weight:800;margin-bottom:12px">Участники и администраторы</div>'+roomMemberList(c).map(m=>'<div class="room-member"><div class="room-member-avatar">'+esc((m.name||"?").slice(0,1).toUpperCase())+'</div><div class="room-member-main"><b>'+esc(m.name)+'</b><small>'+(m.role==="owner"?"Владелец":m.role==="admin"?"Администратор":"Участник")+'</small></div>'+(owner&&m.id!==me.id?'<button onclick="toggleRoomAdmin(\''+esc(m.id)+'\')">'+(m.role==="admin"?"Снять":"Назначить")+'</button>':"")+'</div>').join("")+'<button class="btn btn-ghost" style="margin-top:12px" onclick="openRoomInfo()">← Назад</button>';
   $("modal-sheet").classList.remove("hidden");
 }
