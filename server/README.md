@@ -106,3 +106,10 @@ In development, a verification URL is returned only when `DEV_SHOW_VERIFICATION_
 ## Encrypted object storage
 
 Set `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID`, and `S3_SECRET_ACCESS_KEY`. The bucket must remain private and must not allow anonymous reads. Configure bucket CORS to allow the exact web-app origin and browser `PUT` requests with the `Content-Type` header; expose no public object listing. The API issues 10-minute upload URLs and 5-minute download URLs. The browser encrypts attachment bytes with the conversation AES-GCM key before upload; the API verifies object size and metadata and checks active membership for every download. The old ntfy attachment URLs are not automatically copied; a separate opt-in migration must fetch each ciphertext and upload it through this API before changing message references.
+
+
+## Legacy encrypted attachment helper (staging only)
+
+`client/legacy-file-migration.js` contains an opt-in browser helper for moving an existing encrypted attachment. It accepts inline legacy base64 ciphertext or a direct HTTPS URL on the exact `ntfy.sh` origin; redirects, other hosts, query strings and fragments are rejected. It copies ciphertext byte-for-byte to the authenticated private-storage upload API, enforces the 400 MiB limit, validates the 12-byte AES-GCM IV, and never decrypts file contents.
+
+The helper returns a new S3 file ID and preserves the legacy IV and media metadata. It does **not** rewrite the imported encrypted message envelope or connect the helper to the current UI. That compatibility work is still required before migrated files can appear in the new client. The live Firebase/ntfy flow remains unchanged.
