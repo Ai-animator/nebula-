@@ -377,6 +377,125 @@ paths:
       responses:
         "200": { description: Active conversation members and roles }
         "404": { description: Conversation not found or access denied }
+  /v1/conversations/{conversationId}:
+    patch:
+      tags: [Conversations]
+      summary: Rename a group or channel; owner or admin only
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [title]
+              properties:
+                title: { type: string, minLength: 1, maxLength: 80 }
+      responses:
+        "200": { description: Community renamed }
+        "404": { description: Community not found or insufficient role }
+    delete:
+      tags: [Conversations]
+      summary: Delete a group or channel; owner only
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: Community and its messages deleted }
+        "404": { description: Community not found or caller is not owner }
+  /v1/conversations/{conversationId}/invite/rotate:
+    post:
+      tags: [Conversations]
+      summary: Revoke the previous invite code and issue a new one; owner or admin only
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        "200": { description: New one-time-view invite code returned }
+        "404": { description: Community not found or insufficient role }
+  /v1/conversations/{conversationId}/members/{publicId}:
+    patch:
+      tags: [Conversations]
+      summary: Set a member to admin or member; owner only
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: publicId
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 80 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [role]
+              properties:
+                role: { type: string, enum: [admin, member] }
+      responses:
+        "200": { description: Member role updated }
+        "403": { description: Owner role required }
+        "404": { description: Active member not found }
+        "409": { description: Owner role cannot be set with this operation }
+    delete:
+      tags: [Conversations]
+      summary: Remove a member; admins can remove members, owner can remove admins or members
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+        - in: path
+          name: publicId
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 80 }
+      responses:
+        "200": { description: Member removed }
+        "403": { description: Insufficient role }
+        "404": { description: Active member not found }
+        "409": { description: Owner cannot be removed }
+  /v1/conversations/{conversationId}/transfer-owner:
+    post:
+      tags: [Conversations]
+      summary: Transfer community ownership to an active member
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: conversationId
+          required: true
+          schema: { type: string, format: uuid }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [newOwnerPublicId]
+              properties:
+                newOwnerPublicId: { type: string, minLength: 3, maxLength: 80 }
+      responses:
+        "200": { description: Ownership transferred; previous owner becomes admin }
+        "403": { description: Owner role required }
+        "404": { description: New owner must be an active member }
   /v1/conversations/{conversationId}/messages:
     parameters:
       - in: path
