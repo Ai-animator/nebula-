@@ -1,43 +1,48 @@
 rules_version = '2';
 service cloud.firestore {
   match /databases/{database}/documents {
-
     function signedIn() {
       return request.auth != null;
     }
+    function roomPath(roomId) {
+      return /databases/$(database)/documents/rooms/$(roomId);
+    }
+    function memberPath(roomId, uid) {
+      return /databases/$(database)/documents/rooms/$(roomId)/members/$(uid);
+    }
     function roomExists(roomId) {
-      return exists(/databases/$(database)/documents/rooms/$(roomId));
+      return exists(roomPath(roomId));
     }
     function roomMember(roomId) {
-      return signedIn() &&
-        exists(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid));
+      return signedIn() && exists(memberPath(roomId, request.auth.uid));
+    }
+    function roomOwner(roomId) {
+      return signedIn() && roomExists(roomId) &&
+        get(roomPath(roomId)).data.ownerUid == request.auth.uid;
     }
     function roomManager(roomId) {
-      return roomMember(roomId) &&
-        get(/databases/$(database)/documents/rooms/$(roomId)/members/$(request.auth.uid)).data.role in ['owner', 'admin'];
+      return roomOwner(roomId) ||
+        (roomMember(roomId) &&
+          get(memberPath(roomId, request.auth.uid)).data.role == 'admin');
     }
 
-    // NEBULA — профили (сохраняем существующую схему)
     match /profiles/{id} {
       allow read, write: if signedIn();
     }
 
-    // NEBULA — темы и публикации.
-    // Для зарегистрированных комнат доступ дополнительно ограничен членством.
     match /t/{topic}/p/{doc} {
       allow read: if signedIn() && (!roomExists(topic) || roomMember(topic));
       allow create: if signedIn() &&
         (!roomExists(topic) ||
           (roomMember(topic) &&
-            (!get(/databases/$(database)/documents/rooms/$(topic)).data.channel || roomManager(topic))));
+            (!get(roomPath(topic)).data.channel || roomManager(topic))));
     }
 
-    // NEBULA — музыка (сохраняем существующую схему)
     match /music/{id} {
       allow read, write: if signedIn();
     }
 
-    // NOVA Stars — кошельки, промокоды и ledger остаются закрытыми для клиента
+    // NOVA Stars: кошельки и финансовые записи доступны только доверенному серверу.
     match /novaWallets/{uid} {
       allow read, write: if false;
     }
@@ -51,13 +56,77 @@ service cloud.firestore {
       allow read, write: if false;
     }
 
-    // Комнаты и роли меняются только через проверяемые Cloud Functions (Admin SDK)
+    // NEBULA: группы и каналы работают напрямую через Firestore, без Cloud Functions.
     match /rooms/{roomId} {
-      allow read: if roomMember(roomId);
-      allow write: if false;
+      // Разрешаем только адресное чтение по известному коду-приглашению, но не список всех комнат.
+      allow get: if signedIn();
+      allow list: if false;
+
+      allow create: if signedIn()
+        && request.resource.data.keys().hasOnly([
+          'title', 'channel', 'ownerUid', 'codeHash', 'memberCount',
+          'createdAt', 'updatedAt', 'avatar'
+        ])
+        && request.resource.data.ownerUid == request.auth.uid
+        && request.resource.data.codeHash is string
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 40
+        && request.resource.data.channel is bool
+        && request.resource.data.memberCount == 1;
+
+      allow update: if (
+        roomManager(roomId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['title', 'avatar', 'updatedAt'])
+        && request.resource.data.title is string
+        && request.resource.data.title.size() > 0
+        && request.resource.data.title.size() <= 40
+        && request.resource.data.avatar is string
+        && request.resource.data.avatar.size() <= 360000
+      ) || (
+        signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['memberCount', 'updatedAt'])
+        && request.resource.data.memberCount == resource.data.memberCount + 1
+        && !exists(memberPath(roomId, request.auth.uid))
+        && existsAfter(memberPath(roomId, request.auth.uid))
+        && getAfter(memberPath(roomId, request.auth.uid)).data.uid == request.auth.uid
+        && getAfter(memberPath(roomId, request.auth.uid)).data.role == 'member'
+      ) || (
+        signedIn()
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['memberCount', 'updatedAt'])
+        && request.resource.data.memberCount == resource.data.memberCount - 1
+        && exists(memberPath(roomId, request.auth.uid))
+        && !existsAfter(memberPath(roomId, request.auth.uid))
+      );
+
+      allow delete: if roomOwner(roomId);
+
       match /members/{uid} {
-        allow read: if roomMember(roomId);
-        allow write: if false;
+        allow get, list: if roomMember(roomId) || roomOwner(roomId);
+
+        allow create: if signedIn()
+          && uid == request.auth.uid
+          && request.resource.data.uid == uid
+          && request.resource.data.name is string
+          && (
+            (request.resource.data.role == 'owner'
+              && getAfter(roomPath(roomId)).data.ownerUid == uid)
+            ||
+            (request.resource.data.role == 'member' && roomExists(roomId))
+          );
+
+        allow update: if roomOwner(roomId)
+          && uid != request.auth.uid
+          && resource.data.role != 'owner'
+          && request.resource.data.uid == resource.data.uid
+          && request.resource.data.role in ['admin', 'member']
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role']);
+
+        allow delete: if roomOwner(roomId)
+          || (signedIn() && uid == request.auth.uid && resource.data.role != 'owner');
       }
     }
   }
