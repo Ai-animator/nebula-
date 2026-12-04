@@ -10,7 +10,9 @@ function jsonResponse(payload, status = 200) {
 }
 
 test("API client requires HTTPS", () => {
-  assert.throws(() => createNebulaApi({ baseUrl: "http://localhost:8080", fetchImpl: fetch }), TypeError);
+  assert.throws(() => createNebulaApi({ baseUrl: "http://example.test", fetchImpl: fetch }), TypeError);
+  assert.doesNotThrow(() => createNebulaApi({ baseUrl: "http://localhost:8080", fetchImpl: fetch }));
+  assert.doesNotThrow(() => createNebulaApi({ baseUrl: "https://api.example.test", fetchImpl: fetch }));
 });
 
 test("login stores access token and sends it to authenticated routes", async () => {
