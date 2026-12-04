@@ -1,6 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
+import { migrateLegacyEncryptedFile } from "../../client/legacy-file-migration.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -337,4 +338,73 @@ test("legacy room migration helper forces a fresh Firebase token", async () => {
   const result = await importLegacyOnlineRoom(api, firebaseUser, "legacy-room-123");
   assert.deepEqual(captured, { idToken: "fresh-firebase-token", legacyRoomId: "legacy-room-123" });
   assert.equal(result.importedMembers, 3);
+});
+
+
+test("legacy encrypted attachment migration copies ciphertext from ntfy without decrypting it", async () => {
+  let uploaded;
+  let sourceRequest;
+  const api = {
+    async uploadEncryptedFile(conversationId, blob, name, contentType) {
+      uploaded = { conversationId, blob, name, contentType, bytes: [...new Uint8Array(await blob.arrayBuffer())] };
+      return { ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174099" } };
+    }
+  };
+  const migrated = await migrateLegacyEncryptedFile({
+    api,
+    conversationId: "123e4567-e89b-42d3-a456-426614174001",
+    legacyFile: {
+      url: "https://ntfy.sh/file/legacy-ciphertext",
+      iv: "AAAAAAAAAAAAAAAA",
+      name: "photo.jpg",
+      type: "image/jpeg",
+      size: 321
+    },
+    fetchImpl: async (url, options) => {
+      sourceRequest = { url, options };
+      return new Response(new Uint8Array([9, 8, 7, 6]), {
+        headers: { "content-length": "4" }
+      });
+    }
+  });
+  assert.equal(sourceRequest.url, "https://ntfy.sh/file/legacy-ciphertext");
+  assert.equal(sourceRequest.options.redirect, "error");
+  assert.equal(sourceRequest.options.credentials, "omit");
+  assert.equal(uploaded.conversationId, "123e4567-e89b-42d3-a456-426614174001");
+  assert.deepEqual(uploaded.bytes, [9, 8, 7, 6]);
+  assert.equal(uploaded.name, "photo.jpg");
+  assert.equal(uploaded.contentType, "application/octet-stream");
+  assert.equal(migrated.storage, "nebula-s3");
+  assert.equal(migrated.fileId, "123e4567-e89b-42d3-a456-426614174099");
+  assert.equal(migrated.iv, "AAAAAAAAAAAAAAAA");
+  assert.equal(migrated.encryptedSize, 4);
+});
+
+test("legacy attachment migration accepts inline ciphertext and rejects untrusted URLs", async () => {
+  let uploads = 0;
+  const api = {
+    async uploadEncryptedFile(_conversationId, blob) {
+      uploads++;
+      assert.deepEqual([...new Uint8Array(await blob.arrayBuffer())], [1, 2, 3]);
+      return { ok: true, file: { id: "123e4567-e89b-42d3-a456-426614174099" } };
+    }
+  };
+  const base = {
+    api,
+    conversationId: "123e4567-e89b-42d3-a456-426614174001",
+    fetchImpl: async () => { throw new Error("Inline ciphertext must not fetch a URL"); }
+  };
+  const migrated = await migrateLegacyEncryptedFile({
+    ...base,
+    legacyFile: { data: "AQID", iv: "AAAAAAAAAAAAAAAA", name: "tiny.bin" }
+  });
+  assert.equal(migrated.encryptedSize, 3);
+  await assert.rejects(
+    migrateLegacyEncryptedFile({
+      ...base,
+      legacyFile: { url: "https://attacker.example/file", iv: "AAAAAAAAAAAAAAAA", name: "bad.bin" }
+    }),
+    /только прямые ссылки/
+  );
+  assert.equal(uploads, 1);
 });
