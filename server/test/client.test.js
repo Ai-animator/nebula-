@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, deriveLegacyRoomKey, legacyRoomTopicForCode, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
 import { migrateLegacyEncryptedFile } from "../../client/legacy-file-migration.js";
-import { migrateLegacyConversationAttachments, loadLegacyAttachmentFromStorage, decryptLegacyAttachment } from "../../client/legacy-migration.js";
+import { migrateLegacyConversationAttachments, loadLegacyAttachmentFromStorage, decryptLegacyAttachment, migrateLegacyAccountData } from "../../client/legacy-migration.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -585,4 +585,50 @@ test("legacy attachment retrieval downloads ciphertext and decrypts only on the 
   const decrypted = await decryptLegacyAttachment({ key, legacyFile, encryptedBlob: stored.encryptedBlob });
   assert.equal(await decrypted.text(), "private attachment");
   assert.equal(downloadedId, "123e4567-e89b-42d3-a456-426614174099");
+});
+
+
+test("account migration links legacy identity and imports eligible chats while skipping local rooms", async () => {
+  const calls = [];
+  const api = {
+    authenticated: true,
+    async linkFirebaseIdentity(token, profileId) {
+      calls.push(["link", token, profileId]);
+      return { ok: true };
+    },
+    async importLegacyProfile(profile) {
+      calls.push(["profile", profile]);
+      return { ok: true };
+    },
+    async me() { return { id: "nb_user_123" }; },
+    async importLegacyDm(token, peerId) {
+      calls.push(["dm", token, peerId]);
+      return {
+        ok: true, conversationId: "123e4567-e89b-42d3-a456-426614174001",
+        importedCount: 4
+      };
+    },
+    async listMessages() { return { messages: [], nextCursor: "0" }; },
+    async uploadEncryptedFile() { throw new Error("No attachments expected"); }
+  };
+  const result = await migrateLegacyAccountData({
+    api,
+    firebaseUser: { async getIdToken(force) {
+      assert.equal(force, true);
+      return "fresh-firebase-token";
+    } },
+    legacyUser: { id: "legacy-profile", name: "Old name", username: "old_user" },
+    chats: [
+      { id: "dm-old", type: "dm", peerId: "legacy-peer" },
+      { id: "local-room", type: "room", onlineRoom: false }
+    ],
+    resolveLegacyDirectKey: async () => await crypto.subtle.importKey(
+      "raw", new Uint8Array(32).fill(9), "AES-GCM", false, ["encrypt", "decrypt"]
+    )
+  });
+  assert.equal(result.chatsScanned, 2);
+  assert.equal(result.chatsImported, 1);
+  assert.equal(result.messagesImported, 4);
+  assert.equal(result.failures.length, 0);
+  assert.deepEqual(calls.map(x => x[0]), ["link", "profile", "dm"]);
 });
