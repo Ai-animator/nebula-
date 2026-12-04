@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, deriveLegacyRoomKey, legacyRoomTopicForCode, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages, importLegacyOnlineRoom } from "../../client/nebula-api.js";
 import { migrateLegacyEncryptedFile } from "../../client/legacy-file-migration.js";
 import { migrateLegacyConversationAttachments, loadLegacyAttachmentFromStorage, decryptLegacyAttachment, migrateLegacyAccountData, migrateLegacyNova, LEGACY_NOVA_WORKER_URL } from "../../client/legacy-migration.js";
+import { sendLegacyCallSignal, pollLegacyCallSignals } from "../../client/call-signaling-bridge.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -694,4 +695,44 @@ test("call signaling client sends only conversation-scoped offer and acknowledge
   assert.equal(pending.nextCursor, "0");
   assert.equal(calls[2].url, "https://api.example.test/v1/conversations/" + conversationId + "/signals/7/ack");
   for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer call-access");
+});
+
+
+test("legacy call signaling bridge preserves packet shape and acknowledges delivered signals", async () => {
+  const calls = [];
+  const api = {
+    authenticated: true,
+    async sendCallSignal(conversationId, targetPublicId, signal) {
+      calls.push({ kind: "send", conversationId, targetPublicId, signal });
+      return { ok: true };
+    },
+    async listCallSignals(conversationId, options) {
+      calls.push({ kind: "list", conversationId, options });
+      return {
+        signals: [{
+          signalId: "9", fromId: "nb_caller_123", ts: 1760000000000,
+          cid: "call-9", k: "offer", video: false, name: "Caller",
+          d: { type: "offer", sdp: "v=0" }
+        }],
+        nextCursor: "9"
+      };
+    },
+    async ackCallSignal(conversationId, signalId) {
+      calls.push({ kind: "ack", conversationId, signalId });
+      return { ok: true };
+    }
+  };
+  const sent = { type: "call", from: "legacy-from", ts: 123, cid: "call-9", k: "end" };
+  await sendLegacyCallSignal(api, "123e4567-e89b-42d3-a456-426614174001", "nb_peer_123", sent);
+  let received;
+  const result = await pollLegacyCallSignals(api, "123e4567-e89b-42d3-a456-426614174001", {
+    after: "8",
+    onSignal: async packet => { received = packet; }
+  });
+  assert.deepEqual(calls[0].signal, { cid: "call-9", k: "end" });
+  assert.equal(received.type, "call");
+  assert.equal(received.from, "nb_caller_123");
+  assert.equal(received.cid, "call-9");
+  assert.equal(result.acknowledged, 1);
+  assert.equal(calls[2].signalId, "9");
 });
