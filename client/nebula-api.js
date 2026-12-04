@@ -354,7 +354,7 @@ export async function getLegacyRoomCode(conversationId) {
   return (await keyStore("readonly", store => store.get("legacy-room-code:" + conversationId))) || null;
 }
 
-export async function importLegacyOnlineRoom(api, firebaseUser, legacyRoomId, legacyRoomCode) {
+export async function importLegacyOnlineRoom(api, firebaseUser, legacyRoomId, legacyRoomCode, { persistCode = true } = {}) {
   if (!api?.authenticated || !firebaseUser?.getIdToken ||
       typeof legacyRoomId !== "string" || !legacyRoomId ||
       typeof legacyRoomCode !== "string") {
@@ -366,8 +366,10 @@ export async function importLegacyOnlineRoom(api, firebaseUser, legacyRoomId, le
   const idToken = await firebaseUser.getIdToken(true);
   const result = await api.importLegacyRoom(idToken, legacyRoomId);
   if (!result?.ok || !result.conversationId) throw new Error("Сервер не подтвердил перенос сообщества");
-  await keyStore("readwrite", store => store.put(normalizedCode, "legacy-room-code:" + result.conversationId));
-  return { ...result, legacyEncryptionReady: true };
+  if (persistCode) {
+    await keyStore("readwrite", store => store.put(normalizedCode, "legacy-room-code:" + result.conversationId));
+  }
+  return { ...result, legacyEncryptionReady: true, legacyCodeStored: persistCode };
 }
 
 export async function deriveDirectMessageKey(privateKey, peerPublicJwk) {
