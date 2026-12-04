@@ -55,7 +55,7 @@ export class NebulaApiError extends Error {
 
 export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) {
   const secureUrl = typeof baseUrl === "string" && /^https:\/\//.test(baseUrl);
-  const localDevUrl = typeof baseUrl === "string" && /^http:\/\/(localhost|127\.0\.0\.1)(:\\d+)?$/.test(baseUrl);
+  const localDevUrl = typeof baseUrl === "string" && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(baseUrl);
   if (!secureUrl && !localDevUrl) throw new TypeError("Укажите HTTPS-адрес NEBULA API (HTTP разрешён только для localhost)");
   if (typeof fetchImpl !== "function") throw new TypeError("Fetch недоступен");
   const base = baseUrl.replace(/\/+$/, "");
