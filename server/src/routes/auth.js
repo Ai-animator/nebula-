@@ -24,7 +24,7 @@ function setRefreshCookie(reply, token) {
   reply.setCookie(cookieName, token, {
     path: "/v1/auth", httpOnly: true,
     secure: process.env.COOKIE_SECURE === "true" || process.env.NODE_ENV === "production",
-    sameSite: "strict", maxAge: refreshDays * 86400
+    sameSite: process.env.COOKIE_SAME_SITE || "strict", maxAge: refreshDays * 86400
   });
 }
 function clearRefreshCookie(reply) {
