@@ -114,6 +114,12 @@ export async function migrateLegacyEncryptedFile({
     "application/octet-stream"
   );
   if (!result?.ok || !result.file?.id) throw new Error("Новое хранилище не подтвердило загрузку");
+  if (legacyUrl) {
+    if (typeof api.linkLegacyFile !== "function") {
+      throw new TypeError("Клиент API не поддерживает привязку старых ссылок");
+    }
+    await api.linkLegacyFile(result.file.id, legacyUrl);
+  }
 
   return {
     storage: "nebula-s3",
