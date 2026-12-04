@@ -1,0 +1,25 @@
+name: NEBULA API prototype checks
+
+on:
+  push:
+    branches: [russian-infrastructure-prep]
+    paths:
+      - "server/**"
+      - ".github/workflows/nebula-api-check.yml"
+  pull_request:
+    branches: [russian-infrastructure-prep]
+    paths:
+      - "server/**"
+      - ".github/workflows/nebula-api-check.yml"
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Check JavaScript syntax
+        working-directory: server
+        run: npm run check
