@@ -154,6 +154,29 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     async joinRoom(inviteCode) {
       return request("/v1/conversations/join", { method: "POST", body: JSON.stringify({ inviteCode }) });
     },
+    createFileUploadUrl: input => request("/v1/files/upload-url", { method: "POST", body: JSON.stringify(input) }),
+    completeFileUpload: fileId => request("/v1/files/" + encodeURIComponent(fileId) + "/complete", { method: "POST" }),
+    async uploadEncryptedFile(conversationId, encryptedBlob, originalName, contentType = "application/octet-stream") {
+      if (!(encryptedBlob instanceof Blob) || encryptedBlob.size < 1) throw new TypeError("Нужен непустой зашифрованный файл");
+      const upload = await request("/v1/files/upload-url", {
+        method: "POST",
+        body: JSON.stringify({
+          conversationId, encryptedSize: encryptedBlob.size,
+          contentType, originalName: String(originalName || "file").slice(0, 255)
+        })
+      });
+      const response = await fetchImpl(upload.uploadUrl, {
+        method: "PUT", headers: upload.headers || { "Content-Type": "application/octet-stream" }, body: encryptedBlob
+      });
+      if (!response.ok) throw new NebulaApiError("Не удалось загрузить зашифрованный файл", response.status);
+      return request("/v1/files/" + encodeURIComponent(upload.fileId) + "/complete", { method: "POST" });
+    },
+    async downloadEncryptedFile(fileId) {
+      const result = await request("/v1/files/" + encodeURIComponent(fileId) + "/download-url");
+      const response = await fetchImpl(result.downloadUrl);
+      if (!response.ok) throw new NebulaApiError("Не удалось скачать зашифрованный файл", response.status);
+      return { file: result.file, encryptedBlob: await response.blob() };
+    },
     listConversations: () => request("/v1/conversations"),
     listMembers: conversationId => request("/v1/conversations/" + encodeURIComponent(conversationId) + "/members"),
     listMessages: (conversationId, { after = "0", limit = 100 } = {}) =>
