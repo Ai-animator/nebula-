@@ -13,6 +13,38 @@ function decodeLegacyBase64(value) {
   return bytes;
 }
 
+async function readLimitedBody(response, maxBytes) {
+  if (!response.body?.getReader) {
+    const bytes = new Uint8Array(await response.arrayBuffer());
+    if (bytes.byteLength > maxBytes) throw new RangeError("Старое вложение превышает допустимый размер");
+    return bytes;
+  }
+  const reader = response.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel();
+        throw new RangeError("Старое вложение превышает допустимый размер");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
+
 function validateLegacyUrl(value) {
   let url;
   try { url = new URL(value); } catch { throw new TypeError("Некорректная ссылка старого вложения"); }
@@ -62,7 +94,7 @@ export async function migrateLegacyEncryptedFile({
     if (!response.ok) throw new Error("Не удалось получить старое зашифрованное вложение");
     const declaredSize = Number(response.headers?.get?.("content-length") || 0);
     if (declaredSize > maxBytes) throw new RangeError("Старое вложение превышает допустимый размер");
-    encryptedBytes = new Uint8Array(await response.arrayBuffer());
+    encryptedBytes = await readLimitedBody(response, maxBytes);
   }
 
   if (!encryptedBytes.byteLength || encryptedBytes.byteLength > maxBytes) {
