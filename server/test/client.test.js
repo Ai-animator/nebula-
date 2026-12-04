@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope, migrateLegacyAccount } from "../../client/nebula-api.js";
+import { createNebulaApi, NebulaApiError, createLocalEncryptionIdentity, deriveDirectMessageKey, encryptEnvelope, decryptEnvelope, migrateLegacyAccount, importLegacyDirectMessages } from "../../client/nebula-api.js";
 
 function jsonResponse(payload, status = 200) {
   return new Response(JSON.stringify(payload), {
@@ -250,4 +250,22 @@ test("NOVA wallet, gift, promo and market methods call the isolated API", async 
     const body = JSON.parse(calls[index].options.body);
     assert.match(body.clientActionId, /^[0-9a-f-]{36}$/i);
   }
+});
+
+test("legacy DM import requires a fresh Firebase token and posts only the peer legacy ID", async () => {
+  let call;
+  const api = {
+    authenticated: true,
+    async importLegacyDm(idToken, peerLegacyProfileId) {
+      call = { idToken, peerLegacyProfileId };
+      return { ok: true, importedCount: 2 };
+    }
+  };
+  const firebaseUser = { async getIdToken(forceRefresh) {
+    assert.equal(forceRefresh, true);
+    return "fresh-firebase-token";
+  } };
+  const result = await importLegacyDirectMessages(api, firebaseUser, "+79991112233");
+  assert.deepEqual(call, { idToken: "fresh-firebase-token", peerLegacyProfileId: "+79991112233" });
+  assert.equal(result.importedCount, 2);
 });
