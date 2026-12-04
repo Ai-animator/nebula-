@@ -20,6 +20,14 @@ This is an isolated backend prototype on the `russian-infrastructure-prep` branc
 
 ## Local development
 
+### Option A — Docker Compose (quickest)
+
+From the `server/` directory, run `docker compose -f compose.yaml up --build`. This starts a disposable local PostgreSQL database and the API on port 8080. Open `http://localhost:8080/health`. The development registration response includes a one-time verification link because SMTP is not configured.
+
+The Compose file contains a deliberately weak local-only database password and development JWT secret. Never expose this stack to the internet or reuse these values for a hosted server. To reset the local test database, stop the stack and remove its `nebula_pgdata` volume; this permanently deletes only that local test data.
+
+### Option B — install locally
+
 1. Install Node.js 22+ and PostgreSQL.
 2. Create an empty local database.
 3. Copy `.env.example` to `.env` and set a random `AUTH_ACCESS_SECRET` (at least 32 bytes).
