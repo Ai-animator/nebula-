@@ -7,6 +7,7 @@ import { pool } from "./db.js";
 import { authenticate, authRoutes } from "./routes/auth.js";
 import { profileRoutes } from "./routes/profile.js";
 import { conversationRoutes } from "./routes/conversations.js";
+import { userRoutes } from "./routes/users.js";
 import { canSendEmail } from "./mailer.js";
 
 const isProduction = process.env.NODE_ENV === "production";
@@ -56,6 +57,7 @@ app.get("/health", async (_request, reply) => {
 await app.register(authRoutes, { prefix: "/v1/auth" });
 await app.register(profileRoutes, { prefix: "/v1" });
 await app.register(conversationRoutes, { prefix: "/v1" });
+await app.register(userRoutes, { prefix: "/v1" });
 
 app.setErrorHandler((error, request, reply) => {
   request.log.error({ err: error }, "Request failed");
