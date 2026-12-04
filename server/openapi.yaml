@@ -4,7 +4,7 @@ info:
   version: 0.1.0
   description: |
     Isolated backend prototype. Not connected to the live NEBULA frontend or Firebase.
-    Chat/event endpoints are intentionally not exposed until participant authorization is designed.
+    This is an isolated backend prototype and is not connected to the live NEBULA frontend or Firebase.
 servers:
   - url: http://localhost:8080
     description: Local development only
@@ -132,13 +132,104 @@ paths:
               properties:
                 name: { type: string, minLength: 1, maxLength: 40 }
                 bio: { type: string, maxLength: 160 }
-                avatar: { type: string, maxLength: 2048 }
+                username: { type: string, pattern: "^[a-zA-Z0-9_]{3,32}$" }
+                bio: { type: string, maxLength: 160 }
+                profileStatus: { type: string, maxLength: 60 }
+                location: { type: string, maxLength: 60 }
+                website: { type: string, maxLength: 160 }
+                avatar: { type: string, maxLength: 600000 }
+                cover: { type: string, maxLength: 600000 }
                 color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
       responses:
         "200": { description: Profile updated }
         "400": { description: Invalid fields }
         "401": { description: Authentication required }
         "404": { description: Profile not found }
+  /v1/me/profile/import-legacy:
+    post:
+      tags: [Profile]
+      summary: Import an allowlisted public profile once after Firebase identity linking
+      description: Requires an authenticated API account with a verified Firebase identity link. Sensitive fields, passwords, phone/email contacts, and private ECDH keys are not accepted.
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [profile]
+              properties:
+                profile:
+                  type: object
+                  additionalProperties: false
+                  minProperties: 1
+                  properties:
+                    name: { type: string, minLength: 1, maxLength: 40 }
+                    username: { type: string, pattern: "^[a-zA-Z0-9_]{3,32}$" }
+                    bio: { type: string, maxLength: 160 }
+                    profileStatus: { type: string, maxLength: 60 }
+                    location: { type: string, maxLength: 60 }
+                    website: { type: string, maxLength: 160 }
+                    avatar: { type: string, maxLength: 600000 }
+                    cover: { type: string, maxLength: 600000 }
+                    color: { type: string, pattern: "^#[0-9a-fA-F]{6}$" }
+      responses:
+        "200": { description: Profile imported }
+        "400": { description: Invalid or empty profile }
+        "409": { description: Firebase link required, profile already imported, or username conflict }
+  /v1/directory:
+    get:
+      tags: [Profile]
+      summary: Search public NEBULA profiles by username or display name
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: query
+          name: q
+          required: true
+          schema: { type: string, minLength: 2, maxLength: 40 }
+      responses:
+        "200": { description: Up to 30 matching public profiles }
+        "400": { description: Search query is too short or too long }
+  /v1/contacts:
+    get:
+      tags: [Profile]
+      summary: List the authenticated user's explicitly saved NEBULA contacts
+      security: [{ bearerAuth: [] }]
+      responses:
+        "200": { description: Saved contacts }
+    post:
+      tags: [Profile]
+      summary: Add a NEBULA user to the authenticated user's private contact list
+      security: [{ bearerAuth: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              additionalProperties: false
+              required: [publicId]
+              properties:
+                publicId: { type: string, minLength: 3, maxLength: 80 }
+                label: { type: string, maxLength: 40 }
+      responses:
+        "201": { description: Contact saved }
+        "400": { description: Invalid user or self-contact }
+        "404": { description: User not found }
+  /v1/contacts/{publicId}:
+    delete:
+      tags: [Profile]
+      summary: Remove a contact from the authenticated user's private contact list
+      security: [{ bearerAuth: [] }]
+      parameters:
+        - in: path
+          name: publicId
+          required: true
+          schema: { type: string, minLength: 3, maxLength: 80 }
+      responses:
+        "200": { description: Contact removed }
+        "404": { description: Contact not found }
   /v1/migration/link-firebase:
     post:
       tags: [Profile]
