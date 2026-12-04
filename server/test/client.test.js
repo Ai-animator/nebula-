@@ -170,3 +170,33 @@ test("legacy account migration imports only allowlisted public profile fields", 
     ["profile", { name: "Old name", username: "old_name", bio: "Hello" }]
   ]);
 });
+
+test("community administration calls use scoped conversation routes", async () => {
+  const calls = [];
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options) => {
+      calls.push({ url, options });
+      return jsonResponse({ ok: true });
+    }
+  });
+  api.setAccessToken("access-token");
+  await api.renameConversation("room-1", "New title");
+  await api.rotateInvite("room-1");
+  await api.setMemberRole("room-1", "nb_user_2", "admin");
+  await api.removeMember("room-1", "nb_user_2");
+  await api.transferOwnership("room-1", "nb_user_2");
+  await api.deleteConversation("room-1");
+  assert.deepEqual(calls.map(x => [x.options.method, x.url]), [
+    ["PATCH", "https://api.example.test/v1/conversations/room-1"],
+    ["POST", "https://api.example.test/v1/conversations/room-1/invite/rotate"],
+    ["PATCH", "https://api.example.test/v1/conversations/room-1/members/nb_user_2"],
+    ["DELETE", "https://api.example.test/v1/conversations/room-1/members/nb_user_2"],
+    ["POST", "https://api.example.test/v1/conversations/room-1/transfer-owner"],
+    ["DELETE", "https://api.example.test/v1/conversations/room-1"]
+  ]);
+  assert.deepEqual(JSON.parse(calls[0].options.body), { title: "New title" });
+  assert.deepEqual(JSON.parse(calls[2].options.body), { role: "admin" });
+  assert.deepEqual(JSON.parse(calls[4].options.body), { newOwnerPublicId: "nb_user_2" });
+  for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer access-token");
+});
