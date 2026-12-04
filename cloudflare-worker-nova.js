@@ -82,6 +82,17 @@ async function verifyToken(request) {
   return claims;
 }
 
+async function signLegacyNovaExport(secret, payload) {
+  const key = await crypto.subtle.importKey(
+    "raw", new TextEncoder().encode(secret),
+    { name: "HMAC", hash: "SHA-256" }, false, ["sign"]
+  );
+  const signature = await crypto.subtle.sign(
+    "HMAC", key, new TextEncoder().encode(JSON.stringify(payload))
+  );
+  return btoa(String.fromCharCode(...new Uint8Array(signature)))
+    .replace(/\\+/g, "-").replace(/\\//g, "_").replace(/=+$/g, "");
+}
 async function ensureUser(DB, uid) {
   await DB.prepare("INSERT OR IGNORE INTO users (user_id) VALUES (?)").bind(uid).run();
 }
@@ -447,6 +458,21 @@ export default {
 
       if (request.method === "GET" && url.pathname === "/profile/gifts") {
         return json(await getPublicGifts(env.DB, String(url.searchParams.get("userId") || "")));
+      }
+
+      if (request.method === "GET" && url.pathname === "/migration/export") {
+        const secret = env.NOVA_MIGRATION_SECRET;
+        if (typeof secret !== "string" || new TextEncoder().encode(secret).length < 32) {
+          return json({ error: "Экспорт NOVA временно не настроен" }, 503);
+        }
+        const payload = {
+          version: 1,
+          firebaseUid: uid,
+          exportedAt: Date.now(),
+          wallet: await getWallet(env.DB, uid)
+        };
+        const signature = await signLegacyNovaExport(secret, payload);
+        return json({ payload, signature });
       }
 
       if (request.method === "GET" && url.pathname === "/wallet") {
