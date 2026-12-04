@@ -670,3 +670,28 @@ test("legacy NOVA migration requests a fresh Firebase token and forwards the sig
     workerUrl: "http://insecure.example", fetchImpl: async () => jsonResponse({})
   }), /только с HTTPS/);
 });
+
+
+test("call signaling client sends only conversation-scoped offer and acknowledgement requests", async () => {
+  const calls = [];
+  const api = createNebulaApi({
+    baseUrl: "https://api.example.test",
+    fetchImpl: async (url, options = {}) => {
+      calls.push({ url, options });
+      if (url.includes("/signals?")) return jsonResponse({ signals: [], nextCursor: "0" });
+      return jsonResponse({ ok: true, signalId: "7" }, options.method === "POST" ? 201 : 200);
+    }
+  });
+  api.setAccessToken("call-access");
+  const conversationId = "123e4567-e89b-42d3-a456-426614174001";
+  const signal = { cid: "call-1", k: "offer", video: true, name: "Alice", d: { type: "offer", sdp: "v=0" } };
+  await api.sendCallSignal(conversationId, "nb_peer_123", signal);
+  const pending = await api.listCallSignals(conversationId, { after: "6" });
+  await api.ackCallSignal(conversationId, "7");
+  assert.equal(calls[0].url, "https://api.example.test/v1/conversations/" + conversationId + "/signals");
+  assert.deepEqual(JSON.parse(calls[0].options.body), { targetPublicId: "nb_peer_123", signal });
+  assert.match(calls[1].url, /\/signals\?after=6$/);
+  assert.equal(pending.nextCursor, "0");
+  assert.equal(calls[2].url, "https://api.example.test/v1/conversations/" + conversationId + "/signals/7/ack");
+  for (const call of calls) assert.equal(call.options.headers.Authorization, "Bearer call-access");
+});
