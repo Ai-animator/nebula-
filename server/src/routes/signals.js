@@ -2,7 +2,7 @@ import { z } from "zod";
 import { pool } from "../db.js";
 
 const conversationParams = z.object({ conversationId: z.string().uuid() });
-const signalParams = z.object({ conversationId: z.string().uuid(), signalId: z.string().regex(/^\\d{1,18}$/) });
+const signalParams = z.object({ conversationId: z.string().uuid(), signalId: z.string().regex(/^\d{1,18}$/) });
 const signalBody = z.object({
   targetPublicId: z.string().trim().min(3).max(80),
   signal: z.object({
@@ -73,7 +73,7 @@ export async function signalRoutes(app) {
   }, async (request, reply) => {
     const params = conversationParams.safeParse(request.params);
     const afterRaw = String(request.query?.after ?? "0");
-    if (!params.success || !/^\\d{1,18}$/.test(afterRaw)) {
+    if (!params.success || !/^\d{1,18}$/.test(afterRaw)) {
       return reply.code(400).send({ error: "Некорректный курсор сигналов" });
     }
     if (!await activeDirectMember(params.data.conversationId, request.auth.publicId)) {
