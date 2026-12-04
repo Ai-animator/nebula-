@@ -11,30 +11,25 @@ const registerSchema = z.object({
   password: z.string().min(10).max(128),
   displayName: z.string().trim().min(1).max(40)
 }).strict();
-
 const loginSchema = z.object({
   email: z.string().trim().email().max(254),
   password: z.string().min(1).max(128)
 }).strict();
-
 const verifySchema = z.object({ token: z.string().min(30).max(200) }).strict();
+
 const refreshDays = Math.min(90, Math.max(1, Number(process.env.REFRESH_TOKEN_TTL_DAYS || 30)));
 const cookieName = "nebula_refresh";
 
 function setRefreshCookie(reply, token) {
   reply.setCookie(cookieName, token, {
-    path: "/v1/auth",
-    httpOnly: true,
+    path: "/v1/auth", httpOnly: true,
     secure: process.env.COOKIE_SECURE === "true" || process.env.NODE_ENV === "production",
-    sameSite: "strict",
-    maxAge: refreshDays * 24 * 60 * 60
+    sameSite: "strict", maxAge: refreshDays * 86400
   });
 }
-
 function clearRefreshCookie(reply) {
   reply.clearCookie(cookieName, { path: "/v1/auth" });
 }
-
 async function issueSession(publicId, reply) {
   const sessionId = newId();
   const refresh = newOpaqueToken();
@@ -56,6 +51,10 @@ export async function authRoutes(app) {
   }, async (request, reply) => {
     const parsed = registerSchema.safeParse(request.body);
     if (!parsed.success) return reply.code(400).send({ error: "Некорректные данные регистрации" });
+    if (!canSendEmail() && !(process.env.NODE_ENV !== "production" && process.env.DEV_SHOW_VERIFICATION_LINK === "true")) {
+      return reply.code(503).send({ error: "Почтовый сервер не настроен. Регистрация временно недоступна." });
+    }
+
     const email = parsed.data.email.toLowerCase();
     const publicId = `nb_${newId().replaceAll("-", "").slice(0, 20)}`;
     const authSubject = newId();
@@ -93,29 +92,50 @@ export async function authRoutes(app) {
       try {
         await sendVerificationEmail(email, verificationToken);
       } catch (error) {
+        // Do not leave an account that cannot complete verification.
+        await pool.query("DELETE FROM app_users WHERE public_id=$1", [publicId]);
         request.log.error({ err: error }, "Verification email delivery failed");
-        return reply.code(503).send({ error: "Аккаунт создан, но письмо не отправлено. Повторите позже или обратитесь в поддержку." });
+        return reply.code(503).send({ error: "Не удалось отправить письмо. Попробуйте позже." });
       }
       return reply.code(201).send({ ok: true, verificationRequired: true });
     }
 
-    if (process.env.NODE_ENV !== "production" && process.env.DEV_SHOW_VERIFICATION_LINK === "true") {
-      const base = (process.env.API_PUBLIC_URL || "http://localhost:8080").replace(/\/$/, "");
-      return reply.code(201).send({
-        ok: true,
-        verificationRequired: true,
-        developmentVerificationUrl: `${base}/v1/auth/verify-email?token=${encodeURIComponent(verificationToken)}`
-      });
-    }
-
-    return reply.code(503).send({ error: "Почтовый сервер не настроен. Регистрация временно недоступна." });
+    const base = (process.env.API_PUBLIC_URL || "http://localhost:8080").replace(/\/$/, "");
+    return reply.code(201).send({
+      ok: true,
+      verificationRequired: true,
+      developmentVerificationUrl: `${base}/v1/auth/verify-email#token=${encodeURIComponent(verificationToken)}`
+    });
   });
 
-  app.get("/verify-email", async (request, reply) => {
-    const parsed = verifySchema.safeParse({ token: request.query?.token });
-    if (!parsed.success) return reply.code(400).type("text/plain; charset=utf-8").send("Ссылка подтверждения некорректна.");
+  // The token is in the URL fragment, not the request URL, so it is not sent to
+  // server/proxy access logs. The page posts it in the request body.
+  app.get("/verify-email", async (_request, reply) => {
+    return reply.type("text/html; charset=utf-8").send(`<!doctype html>
+<html lang="ru"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Подтверждение NEBULA</title><body style="font:16px system-ui;padding:32px;max-width:560px;margin:auto">
+<h2 id="status">Подтверждаем почту…</h2><p id="detail">Не закрывайте страницу.</p>
+<script>
+(async()=>{
+ const token=new URLSearchParams(location.hash.slice(1)).get("token");
+ history.replaceState(null,"",location.pathname);
+ const status=document.getElementById("status"), detail=document.getElementById("detail");
+ if(!token){status.textContent="Ссылка неполная";detail.textContent="Откройте ссылку из письма ещё раз.";return;}
+ try{
+  const response=await fetch(location.pathname,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({token})});
+  const data=await response.json();
+  status.textContent=response.ok?"Почта подтверждена ✓":"Не удалось подтвердить почту";
+  detail.textContent=response.ok?"Теперь можно войти в NEBULA.":(data.error||"Ссылка недействительна или устарела.");
+ }catch(_){status.textContent="Нет соединения";detail.textContent="Попробуйте открыть ссылку позже.";}
+})();
+</script></body></html>`);
+  });
+
+  app.post("/verify-email", async (request, reply) => {
+    const parsed = verifySchema.safeParse(request.body);
+    if (!parsed.success) return reply.code(400).send({ error: "Ссылка подтверждения некорректна" });
     const tokenHash = hashToken(parsed.data.token);
-    const result = await inTransaction(async client => {
+    const verified = await inTransaction(async client => {
       const found = await client.query(
         "SELECT id, public_id FROM email_verification_tokens WHERE token_hash=$1 AND used_at IS NULL AND expires_at > now() FOR UPDATE",
         [tokenHash]
@@ -126,8 +146,8 @@ export async function authRoutes(app) {
       await client.query("UPDATE email_verification_tokens SET used_at=now() WHERE id=$1", [row.id]);
       return true;
     });
-    if (!result) return reply.code(400).type("text/html; charset=utf-8").send("<h1>Ссылка недействительна или устарела</h1>");
-    return reply.type("text/html; charset=utf-8").send("<meta name=\"viewport\" content=\"width=device-width\"><h1>Почта подтверждена ✓</h1><p>Теперь можно войти в NEBULA.</p>");
+    if (!verified) return reply.code(400).send({ error: "Ссылка недействительна или устарела" });
+    return reply.send({ ok: true });
   });
 
   app.post("/login", {
@@ -137,15 +157,14 @@ export async function authRoutes(app) {
     if (!parsed.success) return reply.code(400).send({ error: "Проверьте почту и пароль" });
     const email = parsed.data.email.toLowerCase();
     const result = await pool.query(
-      "SELECT c.public_id, c.password_hash, c.email_verified_at FROM auth_credentials c WHERE c.email=$1",
+      "SELECT public_id, password_hash, email_verified_at FROM auth_credentials WHERE email=$1",
       [email]
     );
     const row = result.rows[0];
     const valid = row ? await verifyPassword(row.password_hash, parsed.data.password) : false;
     if (!valid) return reply.code(401).send({ error: "Неверная почта или пароль" });
     if (!row.email_verified_at) return reply.code(403).send({ error: "Сначала подтвердите почту" });
-    const tokens = await issueSession(row.public_id, reply);
-    return reply.send({ ok: true, ...tokens });
+    return reply.send({ ok: true, ...await issueSession(row.public_id, reply) });
   });
 
   app.post("/refresh", async (request, reply) => {
@@ -180,21 +199,21 @@ export async function authRoutes(app) {
     clearRefreshCookie(reply);
     return reply.send({ ok: true });
   });
+}
 
-  app.decorate("authenticate", async (request, reply) => {
-    const header = request.headers.authorization || "";
-    const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(header);
-    if (!match) return reply.code(401).send({ error: "Требуется вход" });
-    try {
-      const claims = await readAccessToken(match[1]);
-      const session = await pool.query(
-        "SELECT 1 FROM auth_sessions WHERE session_id=$1 AND public_id=$2 AND revoked_at IS NULL AND expires_at > now()",
-        [claims.sessionId, claims.publicId]
-      );
-      if (!session.rowCount) return reply.code(401).send({ error: "Сессия истекла" });
-      request.auth = claims;
-    } catch {
-      return reply.code(401).send({ error: "Требуется повторный вход" });
-    }
-  });
+export async function authenticate(request, reply) {
+  const header = request.headers.authorization || "";
+  const match = /^Bearer ([A-Za-z0-9._~-]+)$/.exec(header);
+  if (!match) return reply.code(401).send({ error: "Требуется вход" });
+  try {
+    const claims = await readAccessToken(match[1]);
+    const session = await pool.query(
+      "SELECT 1 FROM auth_sessions WHERE session_id=$1 AND public_id=$2 AND revoked_at IS NULL AND expires_at > now()",
+      [claims.sessionId, claims.publicId]
+    );
+    if (!session.rowCount) return reply.code(401).send({ error: "Сессия истекла" });
+    request.auth = claims;
+  } catch {
+    return reply.code(401).send({ error: "Требуется повторный вход" });
+  }
 }
