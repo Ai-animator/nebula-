@@ -3,6 +3,7 @@ import { z } from "zod";
 import { inTransaction, pool } from "../db.js";
 
 const FIREBASE_PROJECT_ID = String(process.env.FIREBASE_PROJECT_ID || "").trim();
+const FIREBASE_WEB_API_KEY = String(process.env.FIREBASE_WEB_API_KEY || "").trim();
 const FIREBASE_ISSUER = FIREBASE_PROJECT_ID
   ? `https://securetoken.google.com/${FIREBASE_PROJECT_ID}`
   : "";
@@ -10,11 +11,14 @@ const FIREBASE_JWKS = createRemoteJWKSet(
   new URL("https://www.googleapis.com/service_accounts/v1/jwk/securetoken@system.gserviceaccount.com")
 );
 const linkSchema = z.object({
-  idToken: z.string().min(100).max(8192)
+  idToken: z.string().min(100).max(8192),
+  legacyProfileId: z.string().trim().min(1).max(254).refine(value => !value.includes("/"))
 }).strict();
 
 async function verifyFreshFirebaseToken(idToken) {
-  if (!FIREBASE_PROJECT_ID) throw Object.assign(new Error("Firebase linking is not configured"), { statusCode: 503 });
+  if (!FIREBASE_PROJECT_ID || !FIREBASE_WEB_API_KEY) {
+    throw Object.assign(new Error("Firebase linking is not configured"), { statusCode: 503 });
+  }
   let payload;
   try {
     ({ payload } = await jwtVerify(idToken, FIREBASE_JWKS, {
@@ -39,48 +43,88 @@ async function verifyFreshFirebaseToken(idToken) {
   return { uid, authTime, signInProvider: payload.firebase.sign_in_provider };
 }
 
+async function verifyLegacyProfileOwner(idToken, uid, legacyProfileId) {
+  const url = new URL(
+    `https://firestore.googleapis.com/v1/projects/${encodeURIComponent(FIREBASE_PROJECT_ID)}/databases/(default)/documents/profiles/${encodeURIComponent(legacyProfileId)}`
+  );
+  url.searchParams.set("key", FIREBASE_WEB_API_KEY);
+  let response;
+  try {
+    response = await fetch(url, {
+      headers: { Authorization: "Bearer " + idToken, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000)
+    });
+  } catch {
+    throw Object.assign(new Error("Не удалось проверить старый профиль Firebase. Попробуйте позже."), { statusCode: 503 });
+  }
+  if (response.status === 404) {
+    throw Object.assign(new Error("Старый профиль Firebase не найден"), { statusCode: 404 });
+  }
+  if (!response.ok) {
+    throw Object.assign(new Error("Firebase не разрешил проверить принадлежность старого профиля"), { statusCode: response.status === 401 ? 401 : 403 });
+  }
+  const document = await response.json();
+  const fields = document.fields || {};
+  if (fields.uid?.stringValue !== uid || fields.id?.stringValue !== legacyProfileId) {
+    throw Object.assign(new Error("Этот профиль NEBULA не принадлежит вошедшему аккаунту Firebase"), { statusCode: 403 });
+  }
+  return true;
+}
+
 export async function legacyIdentityRoutes(app) {
   app.post("/migration/link-firebase", {
     preHandler: app.authenticate,
     config: { rateLimit: { max: 5, timeWindow: "15 minutes" } }
   }, async (request, reply) => {
     const parsed = linkSchema.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: "Некорректный токен старого аккаунта" });
+    if (!parsed.success) return reply.code(400).send({ error: "Укажите действующий токен и ID старого профиля" });
 
     let identity;
     try {
       identity = await verifyFreshFirebaseToken(parsed.data.idToken);
+      await verifyLegacyProfileOwner(parsed.data.idToken, identity.uid, parsed.data.legacyProfileId);
     } catch (error) {
-      return reply.code(error.statusCode || 401).send({ error: error.statusCode === 503 ? "Привязка Firebase пока не настроена на сервере" : error.message });
+      const status = error.statusCode || 401;
+      return reply.code(status).send({
+        error: status === 503 ? "Проверка Firebase временно недоступна или не настроена" : error.message
+      });
     }
 
     try {
       const result = await inTransaction(async client => {
         const byFirebase = await client.query(
-          "SELECT public_id, linked_at FROM legacy_identities WHERE provider='firebase' AND provider_subject=$1 FOR UPDATE",
+          "SELECT public_id,legacy_profile_id,linked_at FROM legacy_identities WHERE provider='firebase' AND provider_subject=$1 FOR UPDATE",
           [identity.uid]
         );
         if (byFirebase.rowCount) {
           const row = byFirebase.rows[0];
-          return row.public_id === request.auth.publicId
-            ? { status: "same", linkedAt: row.linked_at }
-            : { status: "firebase-used" };
+          if (row.public_id !== request.auth.publicId) return { status: "firebase-used" };
+          if (row.legacy_profile_id !== parsed.data.legacyProfileId) return { status: "profile-mismatch" };
+          return { status: "same", linkedAt: row.linked_at };
         }
 
+        const byProfile = await client.query(
+          "SELECT public_id FROM legacy_identities WHERE provider='firebase' AND legacy_profile_id=$1 FOR UPDATE",
+          [parsed.data.legacyProfileId]
+        );
+        if (byProfile.rowCount) return { status: "profile-used" };
+
         const byAccount = await client.query(
-          "SELECT provider_subject, linked_at FROM legacy_identities WHERE provider='firebase' AND public_id=$1 FOR UPDATE",
+          "SELECT provider_subject,legacy_profile_id,linked_at FROM legacy_identities WHERE provider='firebase' AND public_id=$1 FOR UPDATE",
           [request.auth.publicId]
         );
         if (byAccount.rowCount) return { status: "account-used" };
 
         const inserted = await client.query(
-          "INSERT INTO legacy_identities(provider,provider_subject,public_id) VALUES('firebase',$1,$2) RETURNING linked_at",
-          [identity.uid, request.auth.publicId]
+          "INSERT INTO legacy_identities(provider,provider_subject,public_id,legacy_profile_id) VALUES('firebase',$1,$2,$3) RETURNING linked_at",
+          [identity.uid, request.auth.publicId, parsed.data.legacyProfileId]
         );
         return { status: "linked", linkedAt: inserted.rows[0].linked_at };
       });
 
       if (result.status === "firebase-used") return reply.code(409).send({ error: "Этот старый аккаунт Firebase уже привязан к другой учётной записи NEBULA" });
+      if (result.status === "profile-used") return reply.code(409).send({ error: "Этот старый профиль NEBULA уже связан с другой учётной записью" });
+      if (result.status === "profile-mismatch") return reply.code(409).send({ error: "К этому Firebase-аккаунту уже привязан другой профиль NEBULA" });
       if (result.status === "account-used") return reply.code(409).send({ error: "К этой учётной записи NEBULA уже привязан другой старый аккаунт" });
       return reply.code(result.status === "linked" ? 201 : 200).send({
         ok: true,
