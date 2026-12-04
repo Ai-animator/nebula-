@@ -74,6 +74,10 @@ test("ECDH P-256 peers derive compatible AES-GCM keys and exchange encrypted env
   const alice = await createLocalEncryptionIdentity();
   const bob = await createLocalEncryptionIdentity();
   assert.equal(alice.privateKey.extractable, false);
+  assert.deepEqual(Object.keys(alice.publicKey).sort(), ["crv", "kty", "x", "y"]);
+  assert.equal(alice.publicKey.crv, "P-256");
+  assert.equal(alice.publicKey.x.length, 43);
+  assert.equal(alice.publicKey.y.length, 43);
   const aliceKey = await deriveDirectMessageKey(alice.privateKey, bob.publicKey);
   const bobKey = await deriveDirectMessageKey(bob.privateKey, alice.publicKey);
   const payload = { op: "m", kind: "text", text: "hello nebula" };
