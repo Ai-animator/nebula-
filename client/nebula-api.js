@@ -180,7 +180,8 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
 export async function createLocalEncryptionIdentity() {
   if (!globalThis.crypto?.subtle) throw new Error("Для шифрования нужен современный браузер и HTTPS");
   const pair = await crypto.subtle.generateKey({ name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]);
-  const publicKey = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const exported = await crypto.subtle.exportKey("jwk", pair.publicKey);
+  const publicKey = { kty: exported.kty, crv: exported.crv, x: exported.x, y: exported.y };
   const fingerprint = await sha256Hex(`ECDH-P256:${publicKey.x}:${publicKey.y}`);
   return { privateKey: pair.privateKey, publicKey, fingerprint };
 }
@@ -218,7 +219,8 @@ export async function adoptLegacyEncryptionIdentity(api, publicId, publicJwk, pr
       !publicJwk.x || !publicJwk.y || !privateJwk?.d) {
     throw new TypeError("Старый ключ NEBULA не является парой ECDH P-256");
   }
-  const fingerprint = await sha256Hex(`ECDH-P256:${publicJwk.x}:${publicJwk.y}`);
+  const cleanPublicJwk = { kty: publicJwk.kty, crv: publicJwk.crv, x: publicJwk.x, y: publicJwk.y };
+  const fingerprint = await sha256Hex(`ECDH-P256:${cleanPublicJwk.x}:${cleanPublicJwk.y}`);
   const existing = await keyStore("readonly", store => store.get(KEY_RECORD));
   if (existing && existing.fingerprint !== fingerprint) {
     throw new Error("На этом устройстве уже сохранён другой ключ NEBULA. Не заменяем его автоматически.");
@@ -228,13 +230,13 @@ export async function adoptLegacyEncryptionIdentity(api, publicId, publicJwk, pr
   if (serverUser.encryption && serverUser.encryption.fingerprint !== fingerprint) {
     throw new Error("Ключ на сервере отличается от старого ключа Firebase. Миграцию останавливаем, чтобы не потерять доступ к перепискам.");
   }
-  if (!serverUser.encryption) await api.registerEncryptionKey(publicJwk);
+  if (!serverUser.encryption) await api.registerEncryptionKey(cleanPublicJwk);
   if (existing) return existing;
 
   const privateKey = await crypto.subtle.importKey(
     "jwk", privateJwk, { name: "ECDH", namedCurve: "P-256" }, false, ["deriveKey"]
   );
-  const identity = { privateKey, publicKey: publicJwk, fingerprint };
+  const identity = { privateKey, publicKey: cleanPublicJwk, fingerprint };
   await keyStore("readwrite", store => store.put(identity, KEY_RECORD));
   return identity;
 }
@@ -242,7 +244,7 @@ export async function adoptLegacyEncryptionIdentity(api, publicId, publicJwk, pr
 
 const LEGACY_PROFILE_FIELDS = [
   "name", "username", "bio", "profileStatus", "location",
-  "website", "avatar", "cover", "color"
+  "website", "avatar", "cover", "color", "hiddenGiftIds"
 ];
 
 // Call only after the user has recently reauthenticated with Firebase.
