@@ -45,7 +45,7 @@ export async function contactRoutes(app) {
        SELECT $1,u.public_id,$3 FROM app_users u
         WHERE u.public_id=$2 AND u.disabled_at IS NULL
        ON CONFLICT(owner_public_id,contact_public_id)
-       DO UPDATE SET label=EXCLUDED.label
+       DO UPDATE SET label=COALESCE(EXCLUDED.label,user_contacts.label)
        RETURNING contact_public_id,label,created_at`,
       [request.auth.publicId, parsed.data.publicId, parsed.data.label || null]
     );
