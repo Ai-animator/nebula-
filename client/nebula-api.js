@@ -129,6 +129,7 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     removeContact: publicId => request("/v1/contacts/" + encodeURIComponent(publicId), { method: "DELETE" }),
     linkFirebaseIdentity: (idToken, legacyProfileId) => request("/v1/migration/link-firebase", { method: "POST", body: JSON.stringify({ idToken, legacyProfileId }) }),
     listLegacyIdentities: () => request("/v1/migration/legacy-identities"),
+    importLegacyDm: (idToken, peerLegacyProfileId) => request("/v1/migration/import-dm", { method: "POST", body: JSON.stringify({ idToken, peerLegacyProfileId }) }),
     getUser: publicId => request("/v1/users/" + encodeURIComponent(publicId)),
     registerEncryptionKey: publicKey => request("/v1/me/encryption-key", { method: "PUT", body: JSON.stringify({ publicKey }) }),
     getNovaWallet: () => request("/v1/wallet"),
@@ -267,6 +268,16 @@ export async function migrateLegacyAccount(api, firebaseUser, legacyUser) {
     await adoptLegacyEncryptionIdentity(api, account.id, legacyUser.pub, legacyUser.priv);
   }
   return { account, link, encryptionMigrated: Boolean(legacyUser.pub && legacyUser.priv) };
+}
+
+
+export async function importLegacyDirectMessages(api, firebaseUser, peerLegacyProfileId) {
+  if (!api?.authenticated || !firebaseUser?.getIdToken ||
+      typeof peerLegacyProfileId !== "string" || !peerLegacyProfileId) {
+    throw new TypeError("Нужны активная сессия NEBULA API, Firebase-пользователь и ID старого собеседника");
+  }
+  const idToken = await firebaseUser.getIdToken(true);
+  return api.importLegacyDm(idToken, peerLegacyProfileId);
 }
 
 export async function deriveDirectMessageKey(privateKey, peerPublicJwk) {
