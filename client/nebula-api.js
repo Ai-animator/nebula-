@@ -216,6 +216,14 @@ export function createNebulaApi({ baseUrl, fetchImpl = globalThis.fetch } = {}) 
     listMembers: conversationId => request("/v1/conversations/" + encodeURIComponent(conversationId) + "/members"),
     listMessages: (conversationId, { after = "0", limit = 100 } = {}) =>
       request("/v1/conversations/" + encodeURIComponent(conversationId) + "/messages?after=" + encodeURIComponent(after) + "&limit=" + encodeURIComponent(limit)),
+    sendCallSignal: (conversationId, targetPublicId, signal) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/signals", {
+        method: "POST", body: JSON.stringify({ targetPublicId, signal })
+      }),
+    listCallSignals: (conversationId, { after = "0" } = {}) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/signals?after=" + encodeURIComponent(after)),
+    ackCallSignal: (conversationId, signalId) =>
+      request("/v1/conversations/" + encodeURIComponent(conversationId) + "/signals/" + encodeURIComponent(signalId) + "/ack", { method: "POST" }),
     sendEnvelope: (conversationId, clientMessageId, envelope) =>
       request("/v1/conversations/" + encodeURIComponent(conversationId) + "/messages", {
         method: "POST", body: JSON.stringify({ clientMessageId, envelope })
